@@ -20,6 +20,10 @@ const prog=(t,f)=>{if(S.quiet)return;for(const[a,b]of[['pbt','pbi'],['bt','bi']]
 const busy=t=>{const e=$('#busy');if(e)e.className=t?'on':'';if(t)prog(t,.03)};
 async function work(t,f){busy(t);try{return await f()}finally{busy()}}
 const fmt=i=>i?i.split('-').reverse().join('.'):'',toISO=t=>{t=(t||'').trim();if(!t)return'';const r=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(!r)return null;const d=new Date(+r[3],r[2]-1,+r[1]);return d.getDate()==r[1]&&d.getMonth()==r[2]-1?`${r[3]}-${r[2].padStart(2,'0')}-${r[1].padStart(2,'0')}`:null};
+// Dauer: «4:30», «4.30», «4» (Minuten), «1:02:30» → Sekunden; leer → 0; ungültig → NaN
+const parseDur=v=>{v=String(v||'').trim().replace(/\s*(min\.?|minuten|')\s*$/i,'');if(!v)return 0;const p=v.split(/[:.]/).map(Number);if(p.length>3||p.some(n=>!Number.isInteger(n)||n<0))return NaN;if(p.length===1)return p[0]*60;if(p.length===2)return p[1]<60?p[0]*60+p[1]:NaN;return p[1]<60&&p[2]<60?p[0]*3600+p[1]*60+p[2]:NaN};
+const fmtDur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
+const fmtTotal=s=>{const mi=Math.round(s/60);return mi>=60?`${Math.floor(mi/60)} Std. ${mi%60} Min.`:`${mi} Min.`};
 // Gemeinsame Namenserkennung für Datei- und Ordnernamen nach dem Muster «Titel_Komponist arr. Arrangeur_Stimme.pdf»
 // Liefert {t: Titel, c: Komponist, a: Arrangeur, part: Stimme/Partitur oder ''}
 const INSTR=/^(partitur|stimmen?|score|direktion|conductor|trompete|trumpet|cornet|kornett|fl(ü|u)gelhorn|horn|posaune|trombone|tuba|bass|euphonium|bariton|baritone|klarinette|clarinet|fl(ö|o)te|flute|oboe|fagott|sax\w*|schlagzeug|percussion|drums|pauken)\b/i;

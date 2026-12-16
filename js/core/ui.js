@@ -3,8 +3,9 @@
 //   VIEWS[name] = () => html      eigene Ansicht im Hauptbereich (S.view = name)
 //   NAV.push({view, label, count}) eigener Eintrag in der Seitenleiste
 //   Object.assign(A, {...})        eigene Aktionen für data-a="..."
+//   DETAIL.push(x => html)        eigener Abschnitt in der Detailansicht eines Stücks
 //   SAFE.add('aktion')             Aktion auch während der Hintergrund-Aktualisierung erlauben
-const VIEWS={},NAV=[];
+const VIEWS={},NAV=[],DETAIL=[];
 // Anmeldeseite; ist schon ein Archiv offen (S.root), wird es angezeigt und man kann zurück, ohne die Verbindung zu trennen
 function gate(msg){const li=!!acct,cu=li&&S.root,loc=localStorage.getItem('na_loc')||'';$('#app').innerHTML=`<div class="gate"><img src="${ICON}" width="72" height="72" alt="" class="gico"><h1>Notenarchiv</h1>${cu?`<div class="gcur pan"><small class="mu">Aktuell verbunden</small><br><div id="curpath"><b>${esc(S.root.name)}</b><br><small class="mu">Ort wird ermittelt …</small></div>${loc?`<small class="gloc mu">${esc(loc)}</small>`:''}</div>`:''}<p>${msg||(li?(cu?'Um einen anderen Ordner zu verbinden, gib dessen Freigabelink oder den Pfad in deinem eigenen OneDrive ein.':'Angemeldet als '+esc(acct.username)+'. Gib den Freigabelink des Archivordners ein oder den Pfad in deinem eigenen OneDrive (zum Beispiel Noten/Archiv).'):'Melde dich mit deinem Microsoft-Konto an, um das Archiv in OneDrive zu verwalten.')}</p>${li?`<input id="loc" placeholder="Freigabelink oder OneDrive-Pfad" value="${cu?'':esc(loc)}"><button class="b p" data-a="connect">Verbinden</button>${cu?`<button class="b" data-a="back">Zurück zu «${esc(S.root.name)}»</button>`:''}<button class="b" data-a="logout">Abmelden</button>`:'<button class="b p" data-a="login">Mit Microsoft anmelden</button>'}<small class="o6 mu">Version ${VER}</small></div>`}
 const shell=()=>{$('#app').innerHTML=`<div id="scrim" data-a="menu"></div><nav id="nav"></nav><main><header><button class="b menu" data-a="menu" aria-label="Menü">☰</button><div class="sb"><input id="q" placeholder="Suchen: Titel, Komponist, Besetzung, PDF …" autocomplete="off"><button class="x" data-a="qclr" hidden aria-label="Suche löschen">✕</button></div><button class="b p" data-a="newp">Neues Stück</button><button class="b" data-a="reload" title="Archiv neu einlesen">↻</button></header><div id="wrap"><section id="body"></section><aside id="detail"></aside></div></main><dialog id="dlg"></dialog><div id="busy"><div class="pb"><i id="bi"></i></div><span id="bt"></span></div><div id="toast"></div><div id="chip"></div>`;
@@ -23,7 +24,7 @@ const A={
  sel(v){S.view='pieces';S.sel=v;S.edit=false;render()},close(){S.sel=null;render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
  reload,
  miss(){S.miss=!S.miss;render()},
- fclr(){S.fc=S.fa=S.fd='';S.miss=false;S.nop=false;S.fav=false;render()},
+ fclr(){S.fc=S.fa=S.fd=S.ns='';S.miss=false;S.nop=false;S.fav=false;render()},
  qclr(){S.q='';const q=$('#q');q.value='';$('.sb .x').hidden=true;q.focus();render()},
  theme(){const o=['auto','light','dark'],n=o[(o.indexOf(localStorage.getItem('na_theme')||'auto')+1)%3];localStorage.setItem('na_theme',n);applyTheme();render()},
  menu(){document.body.classList.toggle('nav')},
@@ -39,7 +40,7 @@ const setVals=o=>{for(const k in o){const e=$('#detail #'+k);if(e)e.value=o[k]}c
 const dirty=()=>!!(S.edit&&S.ef&&$('#detail #e_t')&&JSON.stringify(formVals())!==S.ef);
 const discard=async()=>!dirty()||await sure('Änderungen verwerfen?','Die Änderungen an diesem Stück sind noch nicht gespeichert.','Verwerfen');
 // Aktionen ausführen: gesperrt während der Hintergrund-Aktualisierung; Aktionen, die das Stück verlassen, fragen bei ungespeicherten Änderungen nach
-const LEAVE=new Set(['sel','close','nav','genre','csel','choose','newp','delp','flt']);
+const LEAVE=new Set(['sel','close','nav','genre','csel','choose','newp','delp','flt','hshow','hnew']);
 async function run(n,v){if(!A[n])return;if(S.stale&&!SAFE.has(n))return toast('Das Archiv wird noch im Hintergrund aktualisiert, einen Moment bitte.',1);const lv=LEAVE.has(n)&&!(n==='sel'&&v===S.sel);if(lv){if(!await discard())return;S.edit=false}try{await A[n](v)}catch(er){if(er.name!=='AbortError')toast(er.message,1)}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)run(a.dataset.a,a.dataset.v)});
 // Tastatur: Enter speichert bzw. löst den Hauptknopf im Dialog aus, Enter/Leertaste bedienen Kacheln und Listen, Esc schließt

@@ -25,6 +25,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
+  statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
 js/main.js                  Start der App, muss immer als letzte Datei geladen werden
 ```
 
@@ -41,6 +42,7 @@ Ein neues Modul hängt sich über vier Stellen in die App ein, alle in `js/core/
 | Eigene Ansicht im Hauptbereich | `VIEWS.meineansicht = () => '<div class="bar"><h1>…</h1></div>…'` |
 | Eintrag in der Seitenleiste | `NAV.push({view:'meineansicht', label:'Mein Modul', count:()=>S.data.length})` (`count` ist optional) |
 | Aktionen für Knöpfe | `Object.assign(A, { meineAktion(v){ … render() } })`, im HTML `<button data-a="meineAktion" data-v="…">` |
+| Abschnitt in der Detailansicht eines Stücks | `DETAIL.push(x => '<h3>…</h3>…')` |
 | Aktion während Hintergrund-Aktualisierung erlauben | `SAFE.add('meineAktion')` (nur für Aktionen, die nichts verändern) |
 
 ## Beispiel: neues Modul

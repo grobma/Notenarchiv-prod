@@ -12,6 +12,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Vorschläge:** Komponist und Arrangeur aus dem Ordnernamen oder aus der ersten PDF-Seite
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
+- **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
@@ -84,7 +85,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.9.0** (16.12.2026)
+Aktuell: **1.10.0** (16.12.2026)
+
+- 1.10.0: Dauer pro Stück (auch aus einer Demoaufnahme übernehmen) und Gesamtdauer im Konzert; neue Ansicht «Statistik» mit allen Aufführungen, Meistgespielt und «Aufführung nachtragen»; bei jedem Stück «x× gespielt, zuletzt am …»; Filter «Nie gespielt / Seit … Jahren nicht gespielt» und Sortierung nach Aufführungen und Dauer. Aufführungen bleiben erhalten, wenn ein Konzert gelöscht wird.
 
 - 1.9.0: Stücke werden direkt auf dem OneDrive-Server ins Konzert kopiert (viel schneller), Hinweis und «Aktualisieren», wenn PDFs im Archiv geändert wurden, gemeinsame Namenserkennung für Einsortieren und Vorschläge, Abmelden leert den Zwischenspeicher, Darstellung vollständig in der CSS-Datei
 
