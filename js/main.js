@@ -1,0 +1,3 @@
+// Start: Anmeldung prüfen und zuletzt verbundenes Archiv öffnen. Muss als letzte Datei geladen werden.
+(async()=>{if(typeof msal==='undefined')return gate('Die Anmeldebibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.');
+ try{msalApp=new msal.PublicClientApplication({auth:{clientId:CFG.clientId,authority:CFG.authority,redirectUri:location.origin+location.pathname.replace(/index\.html$/,'')},cache:{cacheLocation:'localStorage'}});const r=await msalApp.handleRedirectPromise();acct=(r&&r.account)||msalApp.getAllAccounts()[0];if(!acct)return gate();const loc=localStorage.getItem('na_loc');if(loc)return linkTo(loc);gate()}catch(e){gate('Anmeldefehler: '+esc(e.message))}})();
