@@ -85,7 +85,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.11.0** (16.12.2026)
+Aktuell: **1.12.0** (16.12.2026)
+
+- 1.12.0: Statistik neu gestaltet: Zeitraum wählbar (alle, 10, 5, 2 Jahre), Kennzahlen, Meistgespielt als breite Rangliste mit Balken, kompakte Aufführungsliste nach Jahr, neue Bereiche «Nach Genre», «Komponisten» und «Wiederentdecken» (seit über 5 Jahren nicht mehr gespielt)
 
 - 1.11.0: Kompakte Filter (ein Knopf mit ausklappbarem Feld, aktive Filter als Chips mit ✕), Sortieren durch Klick auf die Spaltenüberschriften der Liste (nochmals klicken kehrt die Richtung um) oder über die Auswahl neben dem Filter, Umschalter Kacheln/Liste als Symbole
 

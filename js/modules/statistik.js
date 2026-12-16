@@ -31,12 +31,26 @@ function progDur(c){let s=0,miss=0;for(const i of c.items){const x=byId(srcOf(c,
 // Detailansicht eines Stücks
 DETAIL.push(x=>{const p=plays(x);return`<h3>Aufführungen</h3>${p.length?`<p class="mu mb6">${p.length}× gespielt, zuletzt am ${fmt(p[0].date)}</p>`+p.map(h=>`<div class="it"><span>${esc(h.name)}<small>${fmt(h.date)}</small></span></div>`).join(''):'<span class="mu">Noch nie an einem Konzert gespielt.</span>'}`});
 
-// Ansicht «Statistik»
-VIEWS.statistik=()=>{const hl=hList(),cnt=new Map();for(const h of hl)for(const i of h.items){const r=cnt.get(i.id)||{n:0,last:'',i};r.n++;if(h.date>r.last)r.last=h.date;cnt.set(i.id,r)}
- const top=[...cnt.values()].sort((a,b)=>b.n-a.n||b.last.localeCompare(a.last)).slice(0,15),never=S.data.filter(x=>!cnt.has(x.id)).length,years=[...new Set(hl.map(h=>h.date.slice(0,4)))];
- return`<div class="bar"><h1>Statistik<small>${hl.length} Aufführungen</small></h1><button class="b p" data-a="hnew">Aufführung nachtragen</button></div>
- <div class="cg"><div class="pan"><h3>Meistgespielt</h3>${top.map(r=>{const x=byId(r.i.id);return`<div class="it">${x?`<a data-a="sel" data-v="${esc(x.id)}">${esc(hTitle(r.i))}</a>`:`<span>${esc(r.i.t)} <small>gelöscht</small></span>`}<small>${r.n}× · zuletzt ${fmt(r.last)}</small></div>`}).join('')||'<span class="mu">Noch keine Aufführungen.</span>'}${never?`<div class="mt"><a data-a="flt" data-v="never">${never} Stücke noch nie gespielt</a></div>`:''}</div>
- <div class="pan"><h3>Alle Aufführungen</h3>${years.map(y=>`<h6>${y}</h6>`+hl.filter(h=>h.date.startsWith(y)).map(h=>`<div class="it"><a data-a="hshow" data-v="${h.k}">${esc(h.name)}</a><small>${fmt(h.date)} · ${h.items.length} Stücke${h.c&&S.C.some(c=>c.name===h.c)?'':' · ohne Ordner'}</small></div>`).join('')).join('')||'<span class="mu">Vergangene Konzerte erscheinen hier automatisch. Ältere Konzerte kannst du nachtragen.</span>'}</div></div>`};
+// Ansicht «Statistik»: Kennzahlen, Meistgespielt (mit Balken), Aufführungen nach Jahr, Genres, Komponisten, Wiederentdecken. Zeitraum wählbar.
+const SP=[['','Alle Jahre'],['10','10 Jahre'],['5','5 Jahre'],['2','2 Jahre']];
+function statData(){const all=hList(),from=S.hp?(()=>{const y=new Date();y.setFullYear(y.getFullYear()-+S.hp);return y.toLocaleDateString('sv-SE')})():'',hl=all.filter(h=>h.date>=from),cnt=new Map(),last=new Map();
+ for(const h of all)for(const i of h.items)if(!last.has(i.id)||h.date>last.get(i.id))last.set(i.id,h.date);
+ for(const h of hl)for(const i of h.items){const r=cnt.get(i.id)||{n:0,last:'',i};r.n++;if(h.date>r.last)r.last=h.date;cnt.set(i.id,r)}
+ return{all,hl,cnt,last,from}}
+const hbar=(v,max,h)=>`<span class="hbw"><span class="hb" style="width:${Math.max(4,Math.round(v/max*100))}%;--h:${h}"></span></span>`;
+VIEWS.statistik=()=>{const{all,hl,cnt,last}=statData(),top=[...cnt.values()].sort((a,b)=>b.n-a.n||b.last.localeCompare(a.last)||hTitle(a.i).localeCompare(hTitle(b.i),'de')),max=top.length?top[0].n:1,
+ never=S.data.filter(x=>!last.has(x.id)).length,items=hl.reduce((a,h)=>a+h.items.length,0),
+ old=(()=>{const y=new Date();y.setFullYear(y.getFullYear()-5);const lim=y.toLocaleDateString('sv-SE');return S.data.filter(x=>last.has(x.id)&&last.get(x.id)<lim).sort((a,b)=>last.get(a.id).localeCompare(last.get(b.id))).slice(0,8)})(),
+ gen=new Map(),comp=new Map();for(const h of hl)for(const i of h.items){const x=byId(i.id);gen.set(x?x.g:'',(gen.get(x?x.g:'')||0)+1);const c=x&&m(x).composer;if(c)comp.set(c,(comp.get(c)||0)+1)}
+ const gs=[...gen].filter(([g])=>g).sort((a,b)=>b[1]-a[1]),cs=[...comp].sort((a,b)=>b[1]-a[1]).slice(0,8),gmax=gs.length?gs[0][1]:1,cmax=cs.length?cs[0][1]:1,shown=S.hall?top:top.slice(0,12),years=[...new Set(hl.map(h=>h.date.slice(0,4)))],st=(n,l,a)=>`<div class="st${a?' lnk" '+a:'"'}><b>${n}</b><span>${l}</span></div>`;
+ if(!all.length)return`<div class="bar"><h1>Statistik</h1><button class="b p" data-a="hnew">Aufführung nachtragen</button></div><div class="pan"><p class="mu">Noch keine Aufführungen. Konzerte erscheinen hier automatisch, sobald ihr Datum vorbei ist. Ältere Konzerte kannst du mit «Aufführung nachtragen» erfassen.</p></div>`;
+ return`<div class="bar"><h1>Statistik</h1><div class="row tools"><div class="seg txt">${SP.map(([v,l])=>`<button class="${(S.hp||'')===v?'on':''}" data-a="hper" data-v="${v}">${l}</button>`).join('')}</div><button class="b p" data-a="hnew">Aufführung nachtragen</button></div></div>
+ <div class="stats">${st(hl.length,'Aufführungen')}${st(cnt.size,'verschiedene Stücke gespielt')}${st(hl.length?(items/hl.length).toFixed(1).replace('.0','').replace('.',','):'–','Stücke pro Konzert im Schnitt')}${st(never,'Stücke noch nie gespielt',never?'data-a="flt" data-v="never"':'')}</div>
+ <div class="sg"><div class="pan"><h3>Meistgespielt</h3>${shown.map((r,k)=>{const x=byId(r.i.id);return`<div class="hr"${x?` data-a="sel" data-v="${esc(x.id)}"`:''}><span class="hn">${k+1}</span><span class="ht"><b>${esc(hTitle(r.i))}</b><small>${x?esc([m(x).composer,nice(x.g)].filter(Boolean).join(' · ')):'Gelöschtes Stück'}</small></span>${hbar(r.n,max,x?hue(x.g):0)}<span class="hc">${r.n}×</span><small class="hl">${fmt(r.last)}</small></div>`}).join('')||'<span class="mu">Im gewählten Zeitraum keine Aufführungen.</span>'}${top.length>12?`<div class="mt"><button class="b sm" data-a="hall">${S.hall?'Weniger anzeigen':`Alle ${top.length} anzeigen`}</button></div>`:''}</div>
+ <div class="pan"><h3>Aufführungen</h3><div class="hpl">${years.map(y=>{const hy=hl.filter(h=>h.date.startsWith(y));return`<h6>${y}</h6>`+hy.map(h=>`<div class="hp" data-a="hshow" data-v="${h.k}"><span>${esc(h.name)}</span><small>${fmt(h.date).slice(0,6)} · ${h.items.length} St.</small></div>`).join('')}).join('')}</div></div></div>
+ <div class="sg3"><div class="pan"><h3>Nach Genre</h3>${gs.map(([g,n])=>`<div class="hr2"><span>${esc(nice(g))}</span>${hbar(n,gmax,hue(g))}<span class="hc">${n}</span></div>`).join('')||'<span class="mu">–</span>'}</div>
+ <div class="pan"><h3>Komponisten</h3>${cs.map(([c,n])=>`<div class="hr2"><span>${esc(c)}</span>${hbar(n,cmax,220)}<span class="hc">${n}</span></div>`).join('')||'<span class="mu">Noch keine Komponisten erfasst.</span>'}</div>
+ <div class="pan"><h3>Wiederentdecken</h3><p class="mu mb6">Gespielt, aber seit über 5 Jahren nicht mehr</p>${old.map(x=>`<div class="hr2" data-a="sel" data-v="${esc(x.id)}"><span>${esc(m(x).title)}</span><small class="mu">zuletzt ${last.get(x.id).slice(0,4)}</small></div>`).join('')||'<span class="mu">Keine solchen Stücke.</span>'}</div></div>`};
 NAV.push({view:'statistik',label:'Statistik',count:()=>Object.keys(H()).length||null});
 
 // Dialog für eine Aufführung: anzeigen, nachtragen, bearbeiten
@@ -51,6 +65,8 @@ const hKeep=()=>{if($('#h_n')){HE.name=$('#h_n').value;HE.date=$('#h_d').value}}
 document.addEventListener('input',e=>{if(e.target.id==='h_q'&&HE){HE.q=e.target.value;hKeep();const p=e.target.selectionStart;hDlg();const i=$('#h_q');i.focus();i.setSelectionRange(p,p)}});
 
 Object.assign(A,{
+ hper(v){S.hp=v;render()},
+ hall(){S.hall=!S.hall;render()},
  hnew(){HE={k:'',name:'',date:'',items:[],q:''};hDlg();$('#h_n').focus()},
  hshow(k){const h=H()[k];if(!h)return;if(h.c&&S.C.some(c=>c.name===h.c))return A.csel(h.c);HE={k,name:h.name,date:h.date,items:h.items.map(i=>({...i})),q:''};hDlg()},
  hadd(id){hKeep();const x=byId(id);HE.items.push({id,t:m(x).title});HE.q='';hDlg();$('#h_q').focus()},
@@ -69,3 +85,4 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').re
 // Dauer einer Audiodatei in Sekunden: zuerst aus den OneDrive-Angaben, sonst aus dem Datei-Kopf
 async function audioDur(h){const j=await gf(`/drives/${h.drive}/items/${h.id}`);if(j.audio&&j.audio.duration)return j.audio.duration/1000;const u=j['@microsoft.graph.downloadUrl']||j['@content.downloadUrl'];if(!u)return 0;
  return new Promise(o=>{const a=new Audio();const t=setTimeout(()=>o(0),20000);a.preload='metadata';a.onloadedmetadata=()=>{clearTimeout(t);o(isFinite(a.duration)?a.duration:0)};a.onerror=()=>{clearTimeout(t);o(0)};a.src=u})}
+SAFE.add('hper');SAFE.add('hall');
