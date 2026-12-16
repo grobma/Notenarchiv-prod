@@ -84,7 +84,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.7.2** (16.12.2026)
+Aktuell: **1.7.3** (16.12.2026)
+
+- 1.7.3: «Anderen Ordner verbinden» zeigt zuerst den aktuell verbundenen Ordner, mit «Zurück» ohne Trennen
 
 - 1.7.2: Fehlerkorrekturen: Platzhalter-Cover auf dem Handy, Cover immer als JPG (auch HEIC/GIF), kein Vermischen von Ordnern beim Verschieben, Sonderzeichen nur im Ordnernamen ersetzt, gleicher Stückname in verschiedenen Genres im Konzert, gleichzeitiges Speichern wird zusammengeführt, Datum «Nächstes Konzert», Speicher der PDF-Ansicht
 - 1.7.1: Aufteilung in Module, Funktionen wie 1.7.0

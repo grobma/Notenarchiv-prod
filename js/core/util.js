@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nice=s=>s.replace(/^\d+_/,'').replace(/_/g,' ');
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
-const toast=(t,err)=>{const e=$('#toast');e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',3200)};
+const toast=(t,err)=>{const e=$('#toast')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'toast'}));e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',3200)};
 const db=()=>new Promise((o,e)=>{const r=indexedDB.open('notenarchiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>o(r.result);r.onerror=e});
 const idb=async(k,v)=>{const d=await db();return new Promise(o=>{const s=d.transaction('h',v?'readwrite':'readonly').objectStore('h'),r=v?s.put(v,k):s.get(k);r.onsuccess=()=>o(r.result)})};
 const pickFiles=(acc,mul)=>new Promise(o=>{const i=document.createElement('input');i.type='file';i.accept=acc;i.multiple=mul;i.onchange=()=>o([...i.files]);i.click()});
