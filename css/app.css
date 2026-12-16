@@ -92,3 +92,9 @@ button.ni{width:100%;border:0;background:none;font:inherit;text-align:left;align
 dialog p.mu{margin:0 0 4px}
 @media(max-width:900px){.ftog{display:inline-block}.fl:not(.open){display:none}.prog .mini[data-a=cmove]{display:none}}
 .it>.grip{flex:none}
+/* 1.9.0: frühere Inline-Angaben */
+.f1{flex:1 1 130px}.f2{flex:2 1 200px}.lk{padding:0;cursor:pointer}.p10{padding:10px}.mt8{margin-top:8px}.mb6{margin-bottom:6px}.mb10{margin-bottom:10px}.lead{margin-top:-8px}
+.aud{width:100%;margin-top:6px}.wrap{flex-wrap:wrap}.full{flex-basis:100%}
+.pdff{width:100%;height:calc(100% - 46px);border:0;border-radius:8px;background:#fff}.pdfm{display:block;text-align:center;padding:14px;margin-top:20px}
+.gloc{word-break:break-all;opacity:.7;display:block;margin-top:6px}.gcur{text-align:left;margin:0}.o6{opacity:.6}.o55{opacity:.55}.gico{margin:0 auto;border-radius:18px}.brc{color:var(--br)}
+.warn{background:color-mix(in srgb,var(--br) 14%,var(--card));border-radius:10px;padding:10px 12px;margin-bottom:8px;gap:10px;align-items:center}

@@ -11,10 +11,17 @@ const IC={del:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true
 // Einheitliche Rückfrage im Stil der App. ask(Titel, Text als HTML, [[Wert, Beschriftung, Klasse], …]) liefert den Wert oder null (Abbruch/Esc)
 function ask(title,text,btns){return new Promise(ok=>{let d=$('#ask');if(!d){d=document.createElement('dialog');d.id='ask';document.body.appendChild(d)}let val=null;d.innerHTML=`<h2>${esc(title)}</h2><p class="mu">${text}</p><div class="row dlgb">${btns.map(([,l,k],i)=>`<button class="b ${k||''}" data-ask="${i}">${esc(l)}</button>`).join('')}</div>`;d.onclick=e=>{const b=e.target.closest('[data-ask]');if(b){val=btns[+b.dataset.ask][0];d.close()}};d.onclose=()=>ok(val);d.showModal()})}
 const sure=(title,text,label)=>ask(title,text,[[false,'Abbrechen'],[true,label||'Löschen','dgf']]).then(v=>v===true);
-const db=()=>new Promise((o,e)=>{const r=indexedDB.open('notenarchiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>o(r.result);r.onerror=e});
+let DBP;const db=()=>DBP||(DBP=new Promise((o,e)=>{const r=indexedDB.open('notenarchiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>o(r.result);r.onerror=()=>{DBP=null;e(r.error)}}));
+// Zwischenspeicher im Browser leeren (beim Abmelden)
+const idbClear=async()=>{try{const d=await db();await new Promise(o=>{const t=d.transaction('h','readwrite');t.objectStore('h').clear();t.oncomplete=t.onerror=o})}catch{}};
 const idb=async(k,v)=>{const d=await db();return new Promise(o=>{const s=d.transaction('h',v?'readwrite':'readonly').objectStore('h'),r=v?s.put(v,k):s.get(k);r.onsuccess=()=>o(r.result)})};
 const pickFiles=(acc,mul)=>new Promise(o=>{const i=document.createElement('input');i.type='file';i.accept=acc;i.multiple=mul;i.onchange=()=>o([...i.files]);i.click()});
 const prog=(t,f)=>{if(S.quiet)return;for(const[a,b]of[['pbt','pbi'],['bt','bi']]){const e=$('#'+a),i=$('#'+b);if(e)e.textContent=t;if(i&&f!=null)i.style.width=Math.round(f*100)+'%'}};
 const busy=t=>{const e=$('#busy');if(e)e.className=t?'on':'';if(t)prog(t,.03)};
 async function work(t,f){busy(t);try{return await f()}finally{busy()}}
 const fmt=i=>i?i.split('-').reverse().join('.'):'',toISO=t=>{t=(t||'').trim();if(!t)return'';const r=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(!r)return null;const d=new Date(+r[3],r[2]-1,+r[1]);return d.getDate()==r[1]&&d.getMonth()==r[2]-1?`${r[3]}-${r[2].padStart(2,'0')}-${r[1].padStart(2,'0')}`:null};
+// Gemeinsame Namenserkennung für Datei- und Ordnernamen nach dem Muster «Titel_Komponist arr. Arrangeur_Stimme.pdf»
+// Liefert {t: Titel, c: Komponist, a: Arrangeur, part: Stimme/Partitur oder ''}
+const INSTR=/^(partitur|stimmen?|score|direktion|conductor|trompete|trumpet|cornet|kornett|fl(ü|u)gelhorn|horn|posaune|trombone|tuba|bass|euphonium|bariton|baritone|klarinette|clarinet|fl(ö|o)te|flute|oboe|fagott|sax\w*|schlagzeug|percussion|drums|pauken)\b/i;
+const ARR=/^(.*?)\s*\b(?:arranged by|arrangiert von|arrangement|bearbeitet von|bearbeitung|arr\.|arr\b|bearb\.|bearb\b)\s*[:\-]?\s*(.+)$/i;
+function parseName(n){const a=String(n).replace(/\.pdf$/i,'').split('_').map(s=>s.trim()).filter(Boolean);let part='';if(a.length>=3||(a.length===2&&INSTR.test(a[1])))part=a.pop();const r={t:a[0]||'',c:'',a:'',part},rest=a.slice(1).join(' ').trim();if(rest){const q=rest.match(ARR);if(q){r.c=q[1].trim();r.a=q[2].trim()}else r.c=rest}return r}

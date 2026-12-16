@@ -10,10 +10,11 @@ css/app.css                 gesamtes Aussehen, inkl. Handy-Ansicht und Dunkelmod
 js/core/                    Kern, wird von allen Modulen gebraucht
   config.js                 Version (VER, VERD), Client-ID (CFG), Icon, Design-Umschaltung
   util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work),
-                            IndexedDB, Dateiauswahl, Datum (fmt)
+                            IndexedDB (idb, idbClear), Dateiauswahl, Datum (fmt), Namenserkennung (parseName)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
-  onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF), Archiv verbinden
+  onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF; GD.copyTo kopiert
+                            auf dem Server), Archiv verbinden, lesbarer Ort (rootPath)
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),
                             Hintergrund-Warteschlange (enq), Schnellstart-Index, moveDir, copyDir, folderFor
   ui.js                     Anmeldeseite (gate), Grundgerüst (shell), render(), Kern-Aktionen A, Ereignisse
@@ -73,7 +74,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
-- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` aus `audio.js` auf, und die Detailansicht im Archiv-Modul zeigt die Konzerte. Wer ein Modul entfernt, muss diese Stellen prüfen.
+- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Detailansicht im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`. Wer ein Modul entfernt, muss diese Stellen prüfen.
 
 ## Testen
 
