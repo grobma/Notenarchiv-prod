@@ -85,7 +85,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.10.0** (16.12.2026)
+Aktuell: **1.11.0** (16.12.2026)
+
+- 1.11.0: Kompakte Filter (ein Knopf mit ausklappbarem Feld, aktive Filter als Chips mit ✕), Sortieren durch Klick auf die Spaltenüberschriften der Liste (nochmals klicken kehrt die Richtung um) oder über die Auswahl neben dem Filter, Umschalter Kacheln/Liste als Symbole
 
 - 1.10.0: Dauer pro Stück (auch aus einer Demoaufnahme übernehmen) und Gesamtdauer im Konzert; neue Ansicht «Statistik» mit allen Aufführungen, Meistgespielt und «Aufführung nachtragen»; bei jedem Stück «x× gespielt, zuletzt am …»; Filter «Nie gespielt / Seit … Jahren nicht gespielt» und Sortierung nach Aufführungen und Dauer. Aufführungen bleiben erhalten, wenn ein Konzert gelöscht wird.
 
