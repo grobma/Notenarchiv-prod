@@ -2,7 +2,15 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nice=s=>s.replace(/^\d+_/,'').replace(/_/g,' ');
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
-const toast=(t,err)=>{const e=$('#toast')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'toast'}));e.textContent=t;e.className='show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',3200)};
+// Meldungen: Erfolg verschwindet nach 3 s, Fehler bleiben stehen bis zum Antippen. Bei offenem Dialog erscheint die Meldung über dem Dialog.
+const toast=(t,err)=>{let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast'}const host=document.querySelector('dialog[open]')||document.body;if(e.parentElement!==host)host.appendChild(e);e.innerHTML=esc(t)+(err?'<span class="tx" aria-hidden="true">✕</span>':'');e.className='show'+(err?' err':'');e.onclick=()=>e.className='';clearTimeout(toast.t);if(!err)toast.t=setTimeout(()=>e.className='',3200)};
+// Symbole: Löschen (Papierkorb), Entfernen, Griff zum Ziehen
+const IC={del:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ rm:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 12h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+ grip:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>'};
+// Einheitliche Rückfrage im Stil der App. ask(Titel, Text als HTML, [[Wert, Beschriftung, Klasse], …]) liefert den Wert oder null (Abbruch/Esc)
+function ask(title,text,btns){return new Promise(ok=>{let d=$('#ask');if(!d){d=document.createElement('dialog');d.id='ask';document.body.appendChild(d)}let val=null;d.innerHTML=`<h2>${esc(title)}</h2><p class="mu">${text}</p><div class="row dlgb">${btns.map(([,l,k],i)=>`<button class="b ${k||''}" data-ask="${i}">${esc(l)}</button>`).join('')}</div>`;d.onclick=e=>{const b=e.target.closest('[data-ask]');if(b){val=btns[+b.dataset.ask][0];d.close()}};d.onclose=()=>ok(val);d.showModal()})}
+const sure=(title,text,label)=>ask(title,text,[[false,'Abbrechen'],[true,label||'Löschen','dgf']]).then(v=>v===true);
 const db=()=>new Promise((o,e)=>{const r=indexedDB.open('notenarchiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>o(r.result);r.onerror=e});
 const idb=async(k,v)=>{const d=await db();return new Promise(o=>{const s=d.transaction('h',v?'readwrite':'readonly').objectStore('h'),r=v?s.put(v,k):s.get(k);r.onsuccess=()=>o(r.result)})};
 const pickFiles=(acc,mul)=>new Promise(o=>{const i=document.createElement('input');i.type='file';i.accept=acc;i.multiple=mul;i.onchange=()=>o([...i.files]);i.click()});

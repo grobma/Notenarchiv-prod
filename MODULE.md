@@ -9,7 +9,8 @@ index.html                  Einstieg: lädt CSS und Skripte in fester Reihenfolg
 css/app.css                 gesamtes Aussehen, inkl. Handy-Ansicht und Dunkelmodus
 js/core/                    Kern, wird von allen Modulen gebraucht
   config.js                 Version (VER, VERD), Client-ID (CFG), Icon, Design-Umschaltung
-  util.js                   $, esc, toast, Fortschritt (prog, busy, work), IndexedDB, Dateiauswahl, Datum
+  util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work),
+                            IndexedDB, Dateiauswahl, Datum (fmt)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
   onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF), Archiv verbinden
@@ -64,6 +65,13 @@ Dann in `index.html` vor `main.js` eintragen:
 - **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
 - **Dateien und Ordner:** über die Methoden von `GD`/`GF` (`getDirectoryHandle`, `getFileHandle`, `move`, `rename`, `del`) bzw. `put()`; längere Vorgänge mit `work('Text …', async()=>{…})` für den Fortschrittsbalken, Hintergrundarbeit mit `enq('Text', async()=>{…})`.
 - **Anzeigen:** Ansichten liefern HTML-Text; Werte aus dem Archiv immer mit `esc()` einsetzen. Nach einer Änderung `render()` aufrufen.
+- **Einheitliche Bedienung:**
+  - Rückfragen nur mit `await sure('Titel?', 'Text', 'Löschen')` (roter Knopf) oder `await ask(...)` mit eigenen Knöpfen, nie mit `confirm()` oder `prompt()`.
+  - Löschen mit `IC.del` (Papierkorb), aus einer Liste entfernen mit `IC.rm`, Schliessen mit ✕. Knöpfe dafür: `<button class="mini del" … title="…" aria-label="…">`.
+  - Dialoge in `#dlg`: Knöpfe unten rechts in `<div class="row dlgb">`, zuerst «Abbrechen» (`data-a="dclose"`), dann der Hauptknopf mit Klasse `b p`. Enter löst den Hauptknopf aus.
+  - Meldungen mit `toast('Text')`, Fehler mit `toast('Text', 1)`; Fehler bleiben stehen, bis man sie antippt.
+  - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
+  - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
 - **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` aus `audio.js` auf, und die Detailansicht im Archiv-Modul zeigt die Konzerte. Wer ein Modul entfernt, muss diese Stellen prüfen.
 

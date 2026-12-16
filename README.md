@@ -7,11 +7,11 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 ## Funktionen
 
 - **Archiv:** Genre-Ordner → Stückordner → PDFs, optional `cover.jpg`
-- **Suchen und filtern:** Titel, Komponist, Arrangeur, Schwierigkeit, «Metadaten fehlen», Favoriten
+- **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
 - **Stückdaten:** Titel, Komponist, Arrangeur, Besetzung, Schwierigkeit, Bemerkungen
 - **Vorschläge:** Komponist und Arrangeur aus dem Ordnernamen oder aus der ersten PDF-Seite
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
-- **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einzuordnen», mit Vorschlag für Titel, Komponist und Arrangeur
+- **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden kopiert. Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
@@ -84,7 +84,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.7.4** (16.12.2026)
+Aktuell: **1.8.0** (16.12.2026)
+
+- 1.8.0: Einheitliche Bedienung: Rückfragen im Stil der App, Papierkorb fürs Löschen, gleiches Formular für «Neues Stück» und «Bearbeiten», Stücke mit «+ Hinzufügen» ins Konzert, Warnung bei ungespeicherten Änderungen, Enter speichert, Esc schliesst, Zurück-Taste, Fehlermeldungen bleiben stehen, Datumsauswahl, Programm durch Ziehen sortieren, anklickbare Pflegeliste, erweiterte Suche, Filter «Ohne PDF», zuklappbare Filter auf dem Handy, Bedienung mit Tastatur
 
 - 1.7.4: Beim Wechseln wird der Ort des Archivs im Klartext angezeigt (z. B. «Noten › Archiv», OneDrive von …)
 

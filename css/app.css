@@ -68,3 +68,27 @@ header{padding:10px 12px;gap:8px}#q{min-width:0}#body{padding:0 12px 24px}#detai
 .r{grid-template-columns:1fr 36px}.r span:nth-child(2),.r span:nth-child(3),.r span:nth-child(4){display:none}
 .cg{grid-template-columns:1fr}select[data-f]{flex:1;min-width:140px}.b{min-height:40px}input,select,textarea{font-size:16px}
 dialog.wide{width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;border-radius:0;padding:12px}.bar h1{font-size:24px}dl{grid-template-columns:90px 1fr}#busy{min-width:0;width:90vw}}
+/* 1.8.0: einheitliche Bedienung */
+button.ni{width:100%;border:0;background:none;font:inherit;text-align:left;align-items:center}
+.b.dgf{background:var(--dg);color:#fff;border-color:var(--dg);font-weight:600}
+.b.sm{padding:4px 10px;font-size:13px;white-space:nowrap}
+.dlgb{justify-content:flex-end;margin-top:16px}
+.mb{margin-bottom:12px}.mt{margin-top:10px}
+.mini svg{display:block}.mini.del:hover{color:var(--dg);background:color-mix(in srgb,var(--dg) 12%,transparent)}
+.favb{font-size:20px;color:var(--br)}
+.notes{white-space:pre-wrap}
+.dfoot{margin-top:22px;padding-top:14px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.dfoot a{text-decoration:underline dotted;cursor:pointer}
+.obar{display:block;width:100%;text-align:left;margin:0 0 14px;padding:10px 14px}
+.clist{padding:8px}.clist h6{margin:8px 10px 4px}.clist h6:first-child{margin-top:2px}
+.row.sp{justify-content:space-between}
+.nr{width:22px;text-align:right;flex:none}
+.grip{cursor:grab;touch-action:none;color:var(--mu);display:flex;padding:4px 2px;flex:none}
+.prog .it.drag{background:var(--soft);border-radius:8px;box-shadow:0 4px 14px #0002}
+.fl{margin:-6px 0 10px}
+.ftog{display:none}
+#toast.err.show{pointer-events:auto;cursor:pointer}#toast .tx{margin-left:12px;opacity:.85}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+dialog p.mu{margin:0 0 4px}
+@media(max-width:900px){.ftog{display:inline-block}.fl:not(.open){display:none}.prog .mini[data-a=cmove]{display:none}}
+.it>.grip{flex:none}
