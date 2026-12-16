@@ -84,7 +84,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.7.3** (16.12.2026)
+Aktuell: **1.7.4** (16.12.2026)
+
+- 1.7.4: Beim Wechseln wird der Ort des Archivs im Klartext angezeigt (z. B. «Noten › Archiv», OneDrive von …)
 
 - 1.7.3: «Anderen Ordner verbinden» zeigt zuerst den aktuell verbundenen Ordner, mit «Zurück» ohne Trennen
 
