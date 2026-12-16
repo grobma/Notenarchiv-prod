@@ -71,7 +71,7 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 - HTML, CSS und JavaScript in mehreren Dateien, ohne Build-Schritt. Aufbau und Anleitung für neue Module: [MODULE.md](MODULE.md)
 - Anmeldung mit [MSAL Browser](https://github.com/AzureAD/microsoft-authentication-library-for-js), Dateizugriff über die Microsoft Graph API (v1.0)
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
-- Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, wird neu geladen und die Änderung muss wiederholt werden.
+- Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
 - Lesen der PDF-Texte mit [pdf.js](https://mozilla.github.io/pdf.js/), nur bei «Aus PDF lesen»
 - Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
 
@@ -84,4 +84,7 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.7.1** (16.12.2026), Aufteilung in Module, Funktionen wie 1.7.0
+Aktuell: **1.7.2** (16.12.2026)
+
+- 1.7.2: Fehlerkorrekturen: Platzhalter-Cover auf dem Handy, Cover immer als JPG (auch HEIC/GIF), kein Vermischen von Ordnern beim Verschieben, Sonderzeichen nur im Ordnernamen ersetzt, gleicher Stückname in verschiedenen Genres im Konzert, gleichzeitiges Speichern wird zusammengeführt, Datum «Nächstes Konzert», Speicher der PDF-Ansicht
+- 1.7.1: Aufteilung in Module, Funktionen wie 1.7.0

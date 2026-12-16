@@ -10,7 +10,8 @@ css/app.css                 gesamtes Aussehen, inkl. Handy-Ansicht und Dunkelmod
 js/core/                    Kern, wird von allen Modulen gebraucht
   config.js                 Version (VER, VERD), Client-ID (CFG), Icon, Design-Umschaltung
   util.js                   $, esc, toast, Fortschritt (prog, busy, work), IndexedDB, Dateiauswahl, Datum
-  state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), base, inC, bad
+  state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
+                            base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
   onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF), Archiv verbinden
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),
                             Hintergrund-Warteschlange (enq), Schnellstart-Index, moveDir, copyDir, folderFor
