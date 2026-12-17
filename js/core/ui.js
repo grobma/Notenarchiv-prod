@@ -21,7 +21,7 @@ function render(){if(!$('#nav'))return;document.body.classList.remove('nav');con
 const SAFE=new Set(['qclr','fclr','nav','genre','sel','close','favf','mode','miss','theme','menu','csel','otog','cancel','dclose','reopen','choose','back','flt','ftog','logout','login','connect','reload','sugName','ptab','pmenu']);
 const A={
  nav(v){S.view=v;S.genre='';S.sel=null;S.st=null;render()},genre(v){S.view='pieces';S.genre=v;S.sel=null;S.st=null;S.oo=!S.data.some(x=>x.g===v);render()},
- sel(v){S.st=null;S.lsTop=S.view==='pieces'&&!S.sel?($('#body')||{}).scrollTop||0:0;S.view='pieces';S.sel=v;S.edit=false;S.pm=false;render()},close(){S.sel=null;S.pm=false;render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
+ sel(v){if(v!==S.sel)S.tab='';S.st=null;S.lsTop=S.view==='pieces'&&!S.sel?($('#body')||{}).scrollTop||0:0;S.view='pieces';S.sel=v;S.edit=false;S.pm=false;render()},close(){S.sel=null;S.pm=false;render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
  reload,
  miss(){S.miss=!S.miss;render()},
  fclr(){S.fc=S.fa=S.fd=S.ns=S.nst='';S.miss=false;S.nop=false;S.fav=false;render()},

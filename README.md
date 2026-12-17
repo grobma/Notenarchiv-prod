@@ -15,6 +15,9 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
+- **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
+- **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
+- **Besetzung** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen; gilt für das ganze Archiv
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
 - **Schnell:** Änderungen erscheinen sofort, Speichern und Umbenennen laufen im Hintergrund. Beim Start wird der zuletzt bekannte Stand angezeigt und im Hintergrund aktualisiert.
 - Hell, dunkel oder automatisch, für Handy und Computer
@@ -27,7 +30,9 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │   └── Radetzky/               ← Stück
 │       ├── Partitur.pdf
 │       ├── Trompete 1.pdf
-│       └── cover.jpg           (optional)
+│       ├── cover.jpg           (optional)
+│       ├── _stimmen.json       ← erkannte Stimmen (Modul Stimmen)
+│       └── Stimmen/            ← Einzel-PDFs pro Stimme (optional)
 ├── Aktuelle Literatur/         ← Konzerte, hier haben die Mitglieder Lesezugriff
 │   └── Frühjahrskonzert 2027/
 │       ├── 01 - Radetzky/
@@ -55,7 +60,7 @@ Es wird kein Client Secret benötigt und es darf auch keines in die Datei.
 
 Die App muss über **https** ausgeliefert werden, zum Beispiel mit GitHub Pages:
 
-1. `index.html` zusammen mit den Ordnern `css/` und `js/` veröffentlichen. Die Dateien gehören zusammen.
+1. `index.html` zusammen mit den Ordnern `css/`, `js/` und `lib/` veröffentlichen. Die Dateien gehören zusammen.
 2. In den Repository-Einstellungen unter *Pages* den Branch auswählen.
 3. Die Adresse des Ordners (z. B. `https://<name>.github.io/<repo>/`, mit Schrägstrich am Ende) als Umleitungs-URI bei der App-Registrierung eintragen. Die App verwendet diese Adresse auch dann, wenn sie über `…/index.html` aufgerufen wird.
 
@@ -74,6 +79,7 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
 - Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
 - Lesen der PDF-Texte mit [pdf.js](https://mozilla.github.io/pdf.js/), nur bei «Aus PDF lesen»
+- Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
 - Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
 
 ## Bekannte Grenzen
@@ -82,10 +88,14 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 - Die Vorschläge aus Datei- und Ordnernamen erwarten ein Muster wie `Titel_Komponist arr. Arrangeur_Stimme.pdf` (Erkennung in `parseName`, `js/core/util.js`).
 - Auf dem iPhone verhindern manchmal Cookie-Einstellungen oder In-App-Browser die Anmeldung. Dann den Link direkt in Safari öffnen.
 - Die lokale Variante `Notenarchiv.html` (Ordner auf dem Computer) ist nicht auf dem Stand dieser Version.
+- Versionen vor 2.0.0 kennen die Besetzung (`cfg`) und die Stimmen-Zusammenfassung (`st`) in `_notenarchiv.json` nicht und entfernen sie beim Speichern. Deshalb nicht parallel mit einer älteren Version am selben Archiv arbeiten. `_stimmen.json` und der Ordner `Stimmen` bleiben in jedem Fall erhalten.
+- Die Stimmen-Erkennung kennt nur die englische Texterkennung; deutsche Stimmennamen funktionieren trotzdem über die Namensliste. Auf dem Handy ist sie langsam.
 
 ## Version
 
-Aktuell: **1.13.2** (17.12.2026)
+Aktuell: **2.0.0** (17.12.2026)
+
+- 2.0.0: Neue Stückseite mit Reitern statt Seitenpanel; Modul «Stimmen» (Stimmen erkennen und zuteilen, Einzel-PDFs im Ordner `Stimmen`, Stimmen-Ansicht, fehlende Stimmen, Filter); Besetzung in den Einstellungen; Stimmen werden beim Kopieren ins Konzert mitkopiert und bei Änderungen als «im Archiv geändert» gemeldet
 
 - 1.13.2: Einstellungen zeigen den ganzen Pfad des Archivordners
 

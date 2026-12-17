@@ -13,6 +13,9 @@ js/core/                    Kern, wird von allen Modulen gebraucht
                             IndexedDB (idb, idbClear), Dateiauswahl, Datum (fmt), Namenserkennung (parseName)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
+  noten.js                  Notenstimmen ohne Oberfläche: Bibliotheken laden (needLib), Besetzung (bes, BES_BB, vName,
+                            vMissing), Stimmenerkennung (voiceOf, matchVoice), Seitenanalyse mit Texterkennung,
+                            Bereiche/Schnitte, Sitzung NT, Speichern/Laden (ntSerialize, ntRestore), PDF einer Stimme (ntPdf)
   onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF; GD.copyTo kopiert
                             auf dem Server), Archiv verbinden, lesbarer Ort (rootPath)
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),
@@ -20,13 +23,16 @@ js/core/                    Kern, wird von allen Modulen gebraucht
   ui.js                     Anmeldeseite (gate), Grundgerüst (shell), render(), Kern-Aktionen A, Ereignisse
 js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   uebersicht.js             Startseite
-  archiv.js                 Stückliste, Filter, Cover, Detailansicht, Bearbeiten, PDFs, neues Stück
+  archiv.js                 Stückliste, Filter, Cover, Stückseite mit Reitern, Bearbeiten, PDFs, neues Stück
   einsortieren.js           lose PDFs zu Stücken machen
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
-  einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js)
+  einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
+  stimmen.js                Stimmen erkennen und zuteilen (Ansicht stimmen, S.st = 'list'|'edit'), Einzel-PDFs im
+                            Unterordner Stimmen, Reiter «Noten» (stTab), Filter «Stimmen nicht erkannt/unvollständig»
+lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html
 js/main.js                  Start der App, muss immer als letzte Datei geladen werden
 ```
 
@@ -43,7 +49,7 @@ Ein neues Modul hängt sich über vier Stellen in die App ein, alle in `js/core/
 | Eigene Ansicht im Hauptbereich | `VIEWS.meineansicht = () => '<div class="bar"><h1>…</h1></div>…'` |
 | Eintrag in der Seitenleiste | `NAV.push({view:'meineansicht', label:'Mein Modul', count:()=>S.data.length})` (`count` ist optional) |
 | Aktionen für Knöpfe | `Object.assign(A, { meineAktion(v){ … render() } })`, im HTML `<button data-a="meineAktion" data-v="…">` |
-| Abschnitt in der Detailansicht eines Stücks | `DETAIL.push(x => '<h3>…</h3>…')` |
+| Reiter auf der Stückseite | `DETAIL.push({id:'meinreiter', label:'Mein Reiter', html:x=>'…', count:x=>3})` (`count` optional). Eine einfache Funktion `x=>html` erscheint im Reiter «Angaben». |
 | Aktion während Hintergrund-Aktualisierung erlauben | `SAFE.add('meineAktion')` (nur für Aktionen, die nichts verändern) |
 
 ## Beispiel: neues Modul
@@ -66,7 +72,7 @@ Dann in `index.html` vor `main.js` eintragen:
 
 ## Regeln für Änderungen
 
-- **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
+- **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, gemeinsame Einstellungen in `S.M.cfg`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
 - **Dateien und Ordner:** über die Methoden von `GD`/`GF` (`getDirectoryHandle`, `getFileHandle`, `move`, `rename`, `del`) bzw. `put()`; längere Vorgänge mit `work('Text …', async()=>{…})` für den Fortschrittsbalken, Hintergrundarbeit mit `enq('Text', async()=>{…})`.
 - **Anzeigen:** Ansichten liefern HTML-Text; Werte aus dem Archiv immer mit `esc()` einsetzen. Nach einer Änderung `render()` aufrufen.
 - **Einheitliche Bedienung:**
@@ -77,7 +83,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
-- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Detailansicht im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`. Wer ein Modul entfernt, muss diese Stellen prüfen.
+- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. Wer ein Modul entfernt, muss diese Stellen prüfen.
 
 ## Testen
 

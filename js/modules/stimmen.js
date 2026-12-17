@@ -52,8 +52,8 @@ const stDirty=()=>!!(ED&&ED.dirty&&S.view==='stimmen'&&S.st==='edit');
 function stLeave(){if(ED){ED=null;NT=null;ntFree()}}
 async function stStart(x,force){
  if(!x.pdfs.length)return toast('Das Stück hat keine PDFs',1);
- if(matchMedia('(max-width:900px)').matches&&!await ask('Stimmen auf dem Handy erkennen?','Die Texterkennung braucht viel Rechenleistung und dauert auf dem Handy deutlich länger als am Computer. Bitte die App währenddessen offen lassen.',[[false,'Abbrechen'],[true,'Trotzdem starten','p']]))return;
  let j=null;if(!force){if(SJ&&SJ.id===x.id&&SJ.j)j=SJ.j;else try{j=JSON.parse(await(await(await x.dir.getFileHandle(STF)).getFile()).text())}catch{}}
+ if(!j&&matchMedia('(max-width:900px)').matches&&!await ask('Stimmen auf dem Handy erkennen?','Die Texterkennung braucht viel Rechenleistung und dauert auf dem Handy deutlich länger als am Computer. Bitte die App währenddessen offen lassen.',[[false,'Abbrechen'],[true,'Trotzdem starten','p']]))return;
  stLeave();let n=0;
  await work('Stimmen werden vorbereitet …',async()=>{
   prog('Bibliotheken werden geladen …',.02);await needLib('pdf');NT=ntNew();
