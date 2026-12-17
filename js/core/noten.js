@@ -1,0 +1,288 @@
+// Kern für Notenstimmen (aus «Notendruck» übernommen): Besetzung, Stimmenerkennung, Seitenanalyse mit Texterkennung,
+// Bereiche und Schnittlinien, Stimmen über mehrere Seiten, PDF einer Stimme erzeugen. Keine Oberfläche.
+// Die Bibliotheken in lib/ (pdf.js, pdf-lib, Tesseract) werden erst mit needLib() geladen.
+
+/* ---------- Bibliotheken bei Bedarf laden ---------- */
+const LIBS={pdf:'lib/pdf.min.js',pdflib:'lib/pdf-lib.min.js',ocr:'lib/tesseract.min.js'},LP={};
+const libUrl=p=>new URL(p,location.href).href;
+const loadJs=src=>new Promise((o,e)=>{const s=document.createElement('script');s.src=src;s.onload=o;s.onerror=()=>{s.remove();e(new Error('Bibliothek konnte nicht geladen werden ('+src+'). Bitte Internetverbindung prüfen.'))};document.head.appendChild(s)});
+async function needLib(...ks){await Promise.all(ks.map(k=>LP[k]||(LP[k]=loadJs(LIBS[k]).catch(e=>{delete LP[k];throw e}))));if(window.pdfjsLib&&!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=libUrl('lib/pdf.worker.min.js')}
+
+/* ---------- Besetzung ---------- */
+// Register mit Stimmen. k: Schlüssel (eingebaute Erkennung für die Brass-Band-Schlüssel), n: Name, w: zusätzliche Suchwörter
+const BES_BB=[
+ {g:'Kornette',v:[{k:'sop',n:'Es-Sopran-Kornett'},{k:'solo',n:'Solo-Kornett'},{k:'rep',n:'Repiano-Kornett'},{k:'c2',n:'2. Kornett'},{k:'c3',n:'3. Kornett'},{k:'flg',n:'Flügelhorn'}]},
+ {g:'Hörner und Mittelstimmen',v:[{k:'hs',n:'Solo-Es-Horn'},{k:'h1',n:'1. Es-Horn'},{k:'h2',n:'2. Es-Horn'},{k:'b1',n:'1. Bariton'},{k:'b2',n:'2. Bariton'},{k:'eu',n:'Euphonium'}]},
+ {g:'Posaunen',v:[{k:'t1',n:'1. Posaune'},{k:'t2',n:'2. Posaune'},{k:'bt',n:'Bassposaune'}]},
+ {g:'Bässe',v:[{k:'eb',n:'Es-Bass'},{k:'bb',n:'B-Bass'}]},
+ {g:'Percussion',v:[{k:'pc',n:'Percussion'}]},
+ {g:'Dirigent',v:[{k:'sc',n:'Partitur'}]}];
+const BN=Object.fromEntries(BES_BB.flatMap(g=>g.v.map(v=>[v.k,v.n])));
+const bes=()=>(S.M.cfg&&Array.isArray(S.M.cfg.bes))?S.M.cfg.bes:BES_BB;
+const besVoices=()=>bes().flatMap(g=>g.v.map(v=>({...v,g:g.g})));
+// Name eines Schlüssels: «c2», «pc#2» (zweite Percussion-Stimme), «x:Alphorn» (eigener Name)
+const vName=k=>{const[b,n]=String(k).split('#'),v=besVoices().find(x=>x.k===b),nm=b.startsWith('x:')?b.slice(2):v?v.n:BN[b]||b;return n?(/\d/.test(nm)?`${nm} (${n})`:`${nm} ${n}`):nm};
+const vBase=k=>String(k).split('#')[0];
+// Stimmen der Besetzung, die in einer Liste von Schlüsseln fehlen
+const vMissing=ks=>{const h=new Set(ks.map(vBase));return besVoices().filter(v=>!h.has(v.k)).map(v=>v.n)};
+const scoreKey=()=>besVoices().some(v=>v.k==='sc')?'sc':'x:Partitur';
+
+/* ---------- Stimmenerkennung aus einer Beschriftung ---------- */
+const KW=['CORNET','KORNETT','PISTON','TROMPETE','TRUMPET','FLUGELHORN','BUGLE','TENORHORN','HORN','BARITON','BARITONE','EUPHONIUM','POSAUNE','TROMBONE','BASS','TUBA','SOPRANO','SOPRAN','REPIANO','PERCUSSION','SCHLAGZEUG','PAUKEN','TIMPANI','GLOCKENSPIEL','XYLOPHON','DRUMS','SCORE','PARTITUR','DIREKTION'];
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;let pr=Array.from({length:n+1},(_,j)=>j);
+ for(let i=1;i<=m;i++){const cu=[i];for(let j=1;j<=n;j++)cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1));pr=cu}return pr[n]}
+// Lesefehler tolerieren: längere Wörter durch den ähnlichsten Instrumentennamen ersetzen
+function fuzzyFix(raw){
+ return raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/[ÜÚ]/g,'U').replace(/[ÖÓ]/g,'O').replace(/[A-Z]{6,}/g,w=>{
+  if(KW.includes(w))return w;
+  let best=null,bd=99;for(const k of KW){if(k.length<6)continue;const d=lev(w,k);if(d<bd){bd=d;best=k}}
+  if(bd<=Math.floor(w.length*.25))return best;
+  const f=KW.find(k=>k.length>w.length&&(k.includes(w.slice(1))||k.includes(w.slice(0,-1))));if(f)return f;
+  return w});
+}
+// eingebaute Erkennung für Brass Band; liefert einen Schlüssel aus BES_BB oder null
+function matchVoice(raw){
+ raw=fuzzyFix(raw);
+ const t=' '+raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/Ü/g,'U').replace(/COMET/g,'CORNET').replace(/TROMP/g,'CORNET TROMP').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
+ const has=w=>t.includes(' '+w);
+ const ord=()=>/ (2|2ND|ND|2D|ZND|IND|II|SECOND|ZWEITE)/.test(t)?2:/ (3|3RD|RD|III|THIRD|DRITTE)/.test(t)?3:/ (1|1ST|IST|LST|ST|I|FIRST|ERSTE)/.test(t)?1:0;
+ if(/ (FULL )?SCORE|PARTITUR|DIREKTION|CONDUCTOR/.test(t))return'sc';
+ if(has('FLUGEL')||has('FLUEGEL')||has('FLUGL')||has('BUGLE'))return'flg';
+ if(has('SOPRAN')&&!has('SAXOPHON'))return'sop';
+ if(has('REPIAN')||has('RIPIEN'))return'rep';
+ if(has('TENORHORN')){if(/ IN (ES|EB) /.test(t))return ord()===2?'h2':'h1';return ord()===2?'b2':'b1'}
+ if(has('PISTON'))return/ IN (ES|EB) /.test(t)?'sop':ord()===2?'c2':ord()===3?'c3':'solo';
+ if(has('TUBA'))return/ IN (B|BB) /.test(t)?'bb':'eb';
+ if(has('EUPHON'))return'eu';
+ if(has('TIMPAN')||has('PAUKE')||has('PERCUS')||has('SCHLAG')||has('DRUM')||has('GLOCKEN')||has('XYLO')||has('MARIMBA')||has('VIBRA'))return'pc';
+ if(/BASS ?TROM|BASS ?POSAUN/.test(t))return'bt';
+ if(has('TROMB')||has('POSAUN'))return ord()===2?'t2':'t1';
+ if(has('BARIT'))return ord()===2?'b2':'b1';
+ if(has('CORNET')||has('KORNET')){if(has('SOLO'))return'solo';if(/ IN (ES|EB) /.test(t))return'sop';const o=ord();return o===2?'c2':o===3?'c3':'solo'}
+ if(/HORN|HOM |HORM/.test(t)){if(has('SOLO'))return'hs';return ord()===2?'h2':'h1'}
+ if(/BASS|BAS5/.test(t)){if(/ IN (B|BB) /.test(t))return'bb';if(/ IN (ES|EB) /.test(t))return'eb';const q=t.match(/ (\S+) BAS/);const c=q?q[1][0]:'';return c==='B'||c==='8'?'bb':'eb'}
+ return null;
+}
+// musste die Erkennung raten? (Nummer oder Stimmung fehlt)
+function isUnsure(raw,v){
+ const t=' '+raw.toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
+ if(v==='solo')return!/ SOLO /.test(t)&&!/ (1|1ST|IST|FIRST) /.test(t);
+ if(['h1','t1','b1'].includes(v))return!/ (1|1ST|IST|LST|FIRST|ERSTE|I) /.test(t);
+ if(v==='eb')return!/ (E|EB|ES|E FLAT|EFLAT|EP)( |-)?BAS| IN (ES|EB) /.test(t);
+ if(v==='bb')return!/ (B|BB|8B|B FLAT|BFLAT)( |-)?BAS| IN (B|BB) /.test(t);
+ return false;
+}
+function normLabel(t){return String(t||'').toUpperCase().replace(/[ÄÀÁ]/g,'A').replace(/[ÖÓ]/g,'O').replace(/[ÜÚ]/g,'U')
+ .replace(/COMET/g,'CORNET').replace(/\bTROMP(ETE|ET)?\b\.?/g,'TROMPETE').replace(/[^A-Z0-9+]/g,' ').replace(/\s+/g,' ').trim()}
+// Stimme zu einer Beschriftung in der aktuellen Besetzung: zuerst eigene Suchwörter (längstes gewinnt), dann eingebaute Erkennung
+function voiceOf(t){const n=' '+normLabel(t)+' ',vs=besVoices();let best=null,bl=0;
+ for(const v of vs)for(const w of v.w||[]){const q=normLabel(w);if(q&&q.length>bl&&n.includes(' '+q+' ')){best=v.k;bl=q.length}}
+ if(best)return best;
+ const k=matchVoice(t);return k&&vs.some(v=>v.k===k)?k:null}
+const TITLE_RX=/\b(duet|duett|trio|quartet|quartett|feature|featuring|concerto|konzert|solo for|solo mit|arranged|arr\.|copyright)\b/i;
+
+/* ---------- Sitzung: geladene PDFs eines Stücks und ihre Seiten ---------- */
+// NT.docs: [{n: Dateiname, mod, bytes, pdf, layout, score}]
+// NT.pages: [{d, i, base, fix, rot, w, h, paper, probe, lines, H, wh, th, mid, cutMode, regions, cuts, warn, err}]
+// NT.ovr: Bereich (sigR) → {items:[{v}]}, von Hand gesetzte Instrumente; NT.segs/NT.asg: Stimmen-Einheiten und Zuteilung
+let NT=null;
+const ntNew=()=>({docs:[],pages:[],ovr:new Map(),segs:[],asg:{}});
+const sigR=(P,y0)=>NT.docs[P.d].n+':'+P.i+':'+(+y0).toFixed(3);
+
+/* ---------- Texterkennung (2 parallel) ---------- */
+const ocrW=[null,null];
+const getOcr=i=>ocrW[i]||(ocrW[i]=Tesseract.createWorker('eng',1,{workerPath:libUrl('lib/ocr-worker.js'),corePath:'https://local/core',langPath:'https://local/lang',cacheMethod:'none',workerBlobURL:false}));
+async function ntFree(){for(let i=0;i<2;i++){const w=ocrW[i];ocrW[i]=null;if(w)try{await(await w).terminate()}catch{}}}
+async function renderTo(page,rot,scale,crop){
+ const vp=page.getViewport({scale,rotation:rot}),c=document.createElement('canvas'),cw=crop?crop.w:1,ch=crop?crop.h:1;
+ c.width=Math.round(vp.width*cw);c.height=Math.round(vp.height*ch);
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ await page.render({canvasContext:ctx,viewport:vp}).promise;return c}
+// Notenlinien waagrecht? sonst Seite um 90° gedreht
+async function staffAxis(page,rot){
+ const v1=page.getViewport({scale:1,rotation:rot}),c=await renderTo(page,rot,700/Math.max(v1.width,v1.height));
+ const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,row=new Float32Array(H),col=new Float32Array(W);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(d[(y*W+x)*4]<190){row[y]++;col[x]++}}
+ let rs=0,cs=0;for(let y=0;y<H;y++)if(row[y]>W*.45)rs++;for(let x=0;x<W;x++)if(col[x]>H*.45)cs++;
+ return cs>rs*1.5&&cs>=5?'v':'h'}
+// Zeile an grossen Wortabständen auftrennen (Beschriftung links, «Arranged by» rechts)
+function chunks(l,W){const out=[];let cur=null;
+ for(const w of l.words){if(cur&&(w.bbox.x0-cur.x1)>W*.08){out.push(cur);cur=null}
+  if(!cur)cur={t:w.text,x0:w.bbox.x0,x1:w.bbox.x1,y0:w.bbox.y0,y1:w.bbox.y1,c:[w.confidence]};
+  else{cur.t+=' '+w.text;cur.x1=w.bbox.x1;cur.y0=Math.min(cur.y0,w.bbox.y0);cur.y1=Math.max(cur.y1,w.bbox.y1);cur.c.push(w.confidence)}}
+ if(cur)out.push(cur);
+ return out.map(c=>({...c,conf:c.c.reduce((a,b)=>a+b,0)/c.c.length,n:c.t.split(' ').length}))}
+const linesOf=data=>{const o=[];for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)o.push(l);return o};
+// schnelle Probe oben links: wie gut lesbar, Stimme gefunden?
+async function probeTop(page,rot,wi){
+ const v1=page.getViewport({scale:1,rotation:rot}),c=await renderTo(page,rot,1240/Math.min(v1.width,v1.height),{w:.45,h:v1.width>v1.height?.6:.35});
+ const r=await(await getOcr(wi)).recognize(c,{},{blocks:true});
+ let v=null,t='',sum=0,nl=0;
+ for(const l of linesOf(r.data)){if((l.text.match(/\p{L}/gu)||[]).length>=3){sum+=l.confidence;nl++}
+  if(!v&&l.confidence>=50){for(const ch of chunks(l,c.width)){if(TITLE_RX.test(ch.t))continue;const m=voiceOf(ch.t);if(m){v=m;t=ch.t;break}}}}
+ return{v,t,conf:nl?sum/nl:0}}
+// Bilder einer Seite: kleine Vorschau und mittlere Ansicht
+function thumbs(P,c){const mk=w=>{const t=document.createElement('canvas');t.width=w;t.height=Math.round(c.height*w/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.72)};P.th=mk(170);P.mid=mk(480)}
+// ganze Seite lesen: Zeilen mit Lage, dazu weisse Zeilen (für Schnittlinien) und Vorschaubilder
+async function readFull(P,page,wi){
+ const v1=page.getViewport({scale:1,rotation:P.rot}),c=await renderTo(page,P.rot,1240/Math.min(v1.width,v1.height));
+ const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,wh=[];let s=-1;
+ for(let y=0;y<=H;y++){let white=false;if(y<H){let n=0;for(let x=0;x<W;x+=2)if(d[(y*W+x)*4]<160)n++;white=n/(W/2)<.004}if(white&&s<0)s=y;if(!white&&s>=0){wh.push([s,y]);s=-1}}
+ thumbs(P,c);
+ const r=await(await getOcr(wi)).recognize(c,{},{blocks:true});
+ P.lines=linesOf(r.data).flatMap(l=>chunks(l,W)).map(c=>({t:c.t.trim(),conf:c.conf,n:c.n,x0:c.x0/W,x1:c.x1/W,y0:c.y0/H,y1:c.y1/H})).filter(l=>l.t);
+ P.H=H;P.wh=wh}
+function paper(w,h){
+ const L=Math.max(w,h),Sm=Math.min(w,h),near=(a,b)=>Math.abs(a-b)<b*.06;
+ const nm=near(L,842)&&near(Sm,595)?'A4':near(L,595)&&near(Sm,420)?'A5':near(L,1191)&&near(Sm,842)?'A3':near(L,792)&&near(Sm,612)?'Letter':Math.round(Sm/2.835)+'×'+Math.round(L/2.835)+' mm';
+ return{nm,q:w>h}}
+const fmtTxt=P=>`${P.paper.nm} ${P.paper.q?'quer':'hoch'}`;
+// eine Seite analysieren; fix = von Hand gesetzte Drehung
+async function analyzePage(P,wi,fix){
+ const page=await NT.docs[P.d].pdf.getPage(P.i),base=page.rotate||0;P.base=base;
+ if(fix===undefined){
+  const cand=(await staffAxis(page,base))==='v'?[90,270]:[0,180];let best=null;
+  for(const f of cand){const pr=await probeTop(page,(base+f)%360,wi),sc=(pr.v?200:0)+pr.conf+(best?-15:0);if(!best||sc>best.sc)best={f,sc,pr};if(pr.v)break}
+  fix=best.f;P.probe=best.pr;
+ }else P.probe=await probeTop(page,(base+fix)%360,wi);
+ P.fix=fix;P.rot=(base+fix)%360;
+ const vp=page.getViewport({scale:1,rotation:P.rot});P.w=vp.width;P.h=vp.height;P.paper=paper(P.w,P.h);
+ await readFull(P,page,wi);P.err=false;P.big=null}
+// Vorschaubilder ohne Texterkennung (beim Laden einer gespeicherten Erkennung)
+async function ntThumb(P){const page=await NT.docs[P.d].pdf.getPage(P.i),v1=page.getViewport({scale:1,rotation:P.rot});thumbs(P,await renderTo(page,P.rot,480/v1.width))}
+async function ntBig(P){if(P.big)return P.big;const page=await NT.docs[P.d].pdf.getPage(P.i),c=await renderTo(page,P.rot,1100/Math.max(P.w,P.h));return P.big=c.toDataURL('image/jpeg',.85)}
+
+/* ---------- Beschriftungen, Bereiche, Schnitt ---------- */
+function labelsOf(P){
+ const labs=[],raws=[];
+ for(const l of P.lines||[]){
+  if(l.conf<50||TITLE_RX.test(l.t))continue;
+  const y=(l.y0+l.y1)/2,h=l.y1-l.y0,v=l.n<=6?voiceOf(l.t):null;
+  if(v)labs.push({v,items:[{v}],t:l.t,y,x:l.x0,h,unsure:l.conf<70||isUnsure(l.t,v)});
+  else{const ch=l.t.replace(/\s/g,''),le=(ch.match(/\p{L}/gu)||[]).length;
+   if(l.x0<.15&&l.n<=4&&le>=4&&le/ch.length>=.8&&l.conf>=60&&!/andante|allegro|moderato|tempo|march|marsch|mute|straight|harmon|cup|open|muted|solo$|rit|rall|accel|cresc|dim|tutti|maestoso|lento|vivace|presto|largo|fine|coda|trio|segno|divisi|unis|sempre|poco|molto|legato|staccato|marcato|espress|dolce|swing|fill|break/i.test(l.t))raws.push({t:l.t,y,x:l.x0,h})}
+ }
+ const pv=P.probe&&P.probe.v&&besVoices().some(v=>v.k===P.probe.v)?P.probe.v:null;
+ if(pv&&!labs.some(l=>l.y<.4&&l.t===P.probe.t)&&!labs.some(l=>l.v===pv&&l.y<.4)){
+  const ln=(P.lines||[]).find(l=>l.t===P.probe.t);
+  labs.push({t:P.probe.t,y:ln?(ln.y0+ln.y1)/2:.15,x:ln?ln.x0:.05,h:ln?ln.y1-ln.y0:Math.max(.012,...labs.map(l=>l.h)),v:pv,items:[{v:pv}],unsure:isUnsure(P.probe.t,pv)})}
+ const maxH=Math.max(0,...labs.map(l=>l.h));labs.forEach(l=>l.small=l.h<maxH*.65);
+ return{labs,raws}}
+// längste weisse Zeilenfolge zwischen a und b (relativ); null wenn keine saubere Lücke
+function gap(P,a,b){if(!P.H)return null;const H=P.H,y0=Math.max(0,Math.floor(a*H)),y1=Math.min(H,Math.ceil(b*H));let best=null;
+ for(const[s,e]of P.wh||[]){const s2=Math.max(s,y0),e2=Math.min(e,y1);if(e2-s2>0&&(!best||e2-s2>best.len))best={len:e2-s2,c:(s2+e2)/2}}
+ return best&&best.len>=H*.006?best.c/H:null}
+const whereTxt=(x,y)=>(y<.33?'oben':y<.66?'Mitte':'unten')+' '+(x<.33?'links':x>.66?'rechts':'Mitte');
+// gleiche Titelzeile weiter unten = zweiter Kopf (z. B. zwei Marschkarten auf einer Seite)
+function titleRepeat(P){
+ const CUE=/mute|muted|andante|allegro|moderato|tempo|solo|tutti|cresc|dim|rit|straight|open|cup|harmon/i;
+ const ok=l=>{const c=(l.x0+l.x1)/2;return l.conf>=40&&(l.t.match(/\p{L}/gu)||[]).length>=8&&c>.2&&c<.8&&!CUE.test(l.t)};
+ const ls=P.lines||[],head=ls.filter(l=>l.y0<.2&&ok(l));if(!head.length)return null;
+ const maxH=Math.max(...head.map(l=>l.y1-l.y0)),titles=head.filter(l=>l.y1-l.y0>=maxH*.7),words=t=>normLabel(t).split(' ').filter(w=>w.length>=4);
+ for(const l of ls){if(l.y0<.35||l.y0>.85||!ok(l))continue;const n=normLabel(l.t),hh=l.y1-l.y0,wn=words(l.t);
+  if(titles.some(t=>{const tn=normLabel(t.t),th=t.y1-t.y0;if(hh<th*.6||hh>th*1.6)return false;
+   if(lev(tn,n)<=Math.max(2,Math.floor(n.length*.3)))return true;
+   const tw=words(t.t);return wn.filter(w=>tw.some(x=>lev(x,w)<=1)).length>=2}))return l.y0}
+ return null}
+// Bereiche einer Seite bilden; Vorlage der Datei: auto | one | two | card; P.cutMode: auto | none | force
+function regionsOf(P,demote,layout){
+ const{labs,raws}=labelsOf(P),dm=l=>demote.has(l.v+'@'+Math.round(l.y*10));
+ const prim=labs.filter(l=>!l.small&&!dm(l)).sort((a,b)=>a.y-b.y),small=labs.filter(l=>l.small||dm(l));
+ const cl=[];for(const l of prim){const c=cl[cl.length-1];if(c&&l.y-c.y<.1)c.ls.push(l);else cl.push({y:l.y,ls:[l]})}
+ P.warn=[];
+ const mk=(y0,y1)=>{const ls=cl.filter(c=>c.y>=y0&&c.y<y1).flatMap(c=>c.ls),first=ls[0];
+  const notes=small.filter(s=>s.y>=y0&&s.y<y1).map(s=>`${s.small?'kleiner Hinweis':'Kopfzeile'} «${s.t}» (${s.items.map(i=>vName(i.v)).join(' + ')})`);
+  let r=null;if(!ls.length){const rw=raws.find(w=>w.y>=y0&&w.y<y0+.3);if(rw)r=rw.t}
+  const items=[];for(const l of ls)for(const it of l.items)if(!items.some(x=>x.v===it.v))items.push({...it});
+  return{y0,y1,items,lab:first?first.t:r,r,where:first?whereTxt(first.x,first.y):'',notes,unsure:!first||ls.some(l=>l.unsure)}};
+ let cuts=[];const half=()=>gap(P,.35,.65)??.5;
+ if(P.cutMode==='force')cuts=[gap(P,.3,.7)??.5];
+ else if(P.cutMode==='none'||layout==='one'||layout==='card')cuts=[];
+ else if(layout==='two')cuts=[half()];
+ else if(!P.paper.q&&P.paper.nm!=='A5'){
+  // automatisch: Titel zweimal = zwei Stimmen; Schnitt in der Lücke über dem zweiten Titel
+  const tr=titleRepeat(P);
+  if(tr!==null)cuts=[gap(P,tr-.08,tr)??Math.max(.05,tr-.01)];
+  const heads=tr!==null?[]:cl.map(c=>c.y);
+  for(let j=1;j<heads.length;j++){if(heads[j]-heads[j-1]<.25)continue;
+   const c=gap(P,Math.max(heads[j-1]+.08,heads[j]-.2),heads[j]);
+   if(c===null){P.warn.push('Zwei Stimmen, aber keine saubere Lücke zum Schneiden: ganze Seite.');cuts=[];break}
+   cuts.push(c)}
+ }
+ if(!cl.length&&!cuts.length){const rw=raws.find(w=>w.y<.3);P.regions=rw||layout==='card'?[mk(0,1)]:[];P.regions.forEach(r=>r.card=P.paper.nm==='A5'||layout==='card');P.cuts=[];return}
+ const ys=[0,...cuts,1],reg=[];for(let k=0;k<ys.length-1;k++)reg.push(mk(ys[k],ys[k+1]));
+ reg.forEach(r=>r.card=cuts.length>0||P.paper.nm==='A5'||layout==='card');
+ P.regions=reg;P.cuts=cuts}
+// Titel/Kopfzeilen, die auf vielen Seiten an gleicher Stelle stehen, nicht als Stimme werten
+function demoteSet(d){
+ const ps=NT.pages.filter(P=>P.d===d),cntm={},per={};
+ for(const P of ps){const seen=new Set();for(const l of labelsOf(P).labs){if(l.small)continue;const k=l.v+'@'+Math.round(l.y*10);if(!seen.has(k)){seen.add(k);cntm[k]=(cntm[k]||0)+1}}per[P.i]=seen}
+ const lim=Math.max(3,ps.length*.5),out=new Set();
+ for(const k in cntm)if(cntm[k]>=lim&&ps.every(P=>[...per[P.i]].some(x=>x!==k)))out.add(k);
+ return out}
+function resolveDoc(d){
+ const doc=NT.docs[d],ps=NT.pages.filter(P=>P.d===d);
+ if(doc.score){const k=scoreKey();for(const P of ps){P.regions=P.i===1?[{y0:0,y1:1,items:[{v:k}],lab:'Partitur (aus Dateiname)',where:'',notes:[]}]:[];P.cuts=[];P.warn=[]}return}
+ const dm=demoteSet(d);
+ for(const P of ps){if(P.err){P.regions=[];P.cuts=[];P.warn=['Seite konnte nicht gelesen werden.'];continue}regionsOf(P,dm,doc.layout||'auto');if(dm.size&&P.i===1)P.warn.push('Wiederkehrende Kopfzeile nicht als Stimme gewertet.')}}
+
+/* ---------- Stimmen-Einheiten über Seiten ---------- */
+function buildSegs(){
+ const out=[];
+ NT.docs.forEach((doc,d)=>{let cur=null;
+  for(const P of NT.pages.filter(P=>P.d===d)){const pi=NT.pages.indexOf(P);
+   if(!P.regions.length){if(cur&&!cur.card)cur.parts.push({p:pi,y0:0,y1:1});else{cur={parts:[{p:pi,y0:0,y1:1}],items:[],lab:null,r:null,card:P.paper.nm==='A5'};out.push(cur)}continue}
+   for(const R of P.regions){cur={parts:[{p:pi,y0:R.y0,y1:R.y1}],items:R.items||[],lab:R.lab,r:R.r,card:R.card};out.push(cur)}}});
+ return out}
+// von Hand gewählte Instrumente auf die Bereiche anwenden
+function applyOverrides(){
+ for(const P of NT.pages){
+  const set=(R,o)=>{R.items=o.items.map(i=>({...i}));R.manual=true};
+  for(const R of P.regions){const o=NT.ovr.get(sigR(P,R.y0));if(o)set(R,o)}
+  if(!P.regions.length){const o=NT.ovr.get(sigR(P,0));if(o&&o.items.length){const R={y0:0,y1:1,lab:null,r:null,where:'',notes:[],card:P.paper.nm==='A5',added:true};set(R,o);P.regions=[R]}}}}
+function rebuild(){
+ for(const P of NT.pages)if(P.regions.length===1&&P.regions[0].added&&!NT.ovr.get(sigR(P,0)))P.regions=[];
+ applyOverrides();NT.segs=buildSegs();NT.asg={};
+ // Instrument in mehreren Bereichen: nummerieren in der Reihenfolge der Noten (Percussion 1, 2 …)
+ const occ={};NT.segs.forEach((s,i)=>s.items.forEach(it=>{const l=occ[it.v]=occ[it.v]||[];if(!l.includes(i))l.push(i)}));
+ for(const v in occ){const l=occ[v];if(l.length===1)NT.asg[v]=l[0];else l.forEach((i,n)=>NT.asg[v+'#'+(n+1)]=i)}}
+// Schlüssel in Besetzungsreihenfolge, danach eigene Namen
+function ntKeys(){const ks=Object.keys(NT.asg),order=besVoices().map(v=>v.k),rank=k=>{const i=order.indexOf(vBase(k));return i<0?999:i};
+ return ks.sort((a,b)=>rank(a)-rank(b)||+(a.split('#')[1]||0)-+(b.split('#')[1]||0)||NT.asg[a]-NT.asg[b])}
+const segLabel=s=>{const a=s.parts[0],b=s.parts[s.parts.length-1],P=NT.pages[a.p],Q=NT.pages[b.p],pg=P.i===Q.i?`S. ${P.i}`:`S. ${P.i}–${Q.i}`;
+ const part=a.y0>0||a.y1<1?(a.y0===0?' oben':a.y1===1?' unten':' Mitte'):'';return`${NT.docs[P.d].n.replace(/\.pdf$/i,'')} · ${pg}${part}`};
+// Ergebnis: Stimmen mit ihren Teilen (Datei, Seite, Drehung, Bereich)
+const ntVoices=()=>ntKeys().map(k=>{const s=NT.segs[NT.asg[k]];return{k,n:vName(k),src:segLabel(s),parts:s.parts.map(a=>{const P=NT.pages[a.p];return{f:NT.docs[P.d].n,i:P.i,r:P.rot,y0:+a.y0.toFixed(4),y1:+a.y1.toFixed(4)}})}});
+
+/* ---------- Speichern und Laden (Datei _stimmen.json im Stückordner) ---------- */
+const r4=v=>Math.round(v*1e4)/1e4;
+function ntSerialize(){return{v:1,d:new Date().toLocaleDateString('sv-SE'),
+ files:NT.docs.map(d=>({n:d.n,mod:d.mod||0,layout:d.layout||'auto',score:!!d.score})),
+ pages:NT.pages.map(P=>({f:NT.docs[P.d].n,i:P.i,base:P.base||0,fix:P.fix||0,w:r4(P.w),h:r4(P.h),cut:P.cutMode||'auto',err:P.err?1:0,probe:P.probe||null,H:P.H||0,wh:P.wh||[],
+  lines:(P.lines||[]).map(l=>[l.t,Math.round(l.conf),l.n,r4(l.x0),r4(l.x1),r4(l.y0),r4(l.y1)])})),
+ ovr:[...NT.ovr].map(([k,o])=>[k,o.items.map(i=>i.v)]),
+ voices:ntVoices()}}
+// gespeicherte Seiten einer Datei übernehmen (ohne Texterkennung); liefert false, wenn sie nicht passt
+function ntRestore(j,d){const doc=NT.docs[d],ps=(j.pages||[]).filter(p=>p.f===doc.n);if(!ps.length||ps.length!==doc.pdf.numPages)return false;
+ const fi=(j.files||[]).find(f=>f.n===doc.n);if(fi){doc.layout=fi.layout||'auto';doc.score=!!fi.score}
+ for(const p of ps){const rot=(p.base+p.fix)%360;NT.pages.push({d,i:p.i,base:p.base,fix:p.fix,rot,w:p.w,h:p.h,paper:paper(p.w,p.h),probe:p.probe,H:p.H,wh:p.wh,err:!!p.err,cutMode:p.cut||'auto',regions:[],cuts:[],warn:[],
+  lines:p.lines.map(([t,conf,n,x0,x1,y0,y1])=>({t,conf,n,x0,x1,y0,y1}))})}
+ return true}
+const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))})};
+
+/* ---------- PDF einer Stimme erzeugen ---------- */
+// src(f) liefert die Bytes einer Original-Datei. Jeder Teil wird in seiner Grösse übernommen (A5 bleibt A5).
+async function ntPdf(parts,src,cache={}){
+ const{PDFDocument,degrees}=PDFLib,out=await PDFDocument.create();
+ for(const a of parts){const key=a.f+'|'+a.i+'|'+a.r;
+  if(!cache[key]){if(!cache[a.f])cache[a.f]=PDFDocument.load(await src(a.f),{ignoreEncryption:true});
+   const sd=await cache[a.f],nd=await PDFDocument.create(),[e]=await nd.embedPages([sd.getPage(a.i-1)]),w=e.width,h=e.height,r=a.r||0;
+   if(r===90)nd.addPage([h,w]).drawPage(e,{x:0,y:w,rotate:degrees(-90)});
+   else if(r===180)nd.addPage([w,h]).drawPage(e,{x:w,y:h,rotate:degrees(180)});
+   else if(r===270)nd.addPage([h,w]).drawPage(e,{x:h,y:0,rotate:degrees(90)});
+   else nd.addPage([w,h]).drawPage(e,{x:0,y:0});
+   cache[key]=PDFDocument.load(await nd.save())}
+  const np=(await cache[key]).getPage(0),{width:W,height:H}=np.getSize();
+  const ep=await out.embedPage(np,{left:0,right:W,bottom:H*(1-a.y1),top:H*(1-a.y0)});
+  out.addPage([W,H*(a.y1-a.y0)]).drawPage(ep,{x:0,y:0,width:ep.width,height:ep.height})}
+ return out.save()}
