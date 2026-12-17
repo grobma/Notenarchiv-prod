@@ -85,7 +85,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.12.0** (16.12.2026)
+Aktuell: **1.13.0** (17.12.2026)
+
+- 1.13.0: Einstellungen (Link unten in der Seitenleiste): Darstellung automatisch/hell/dunkel und 10 Akzentfarben, gespeichert pro Browser; dazu Ordner, Konto und Version
 
 - 1.12.0: Statistik neu gestaltet: Zeitraum wählbar (alle, 10, 5, 2 Jahre), Kennzahlen, Meistgespielt als breite Rangliste mit Balken, kompakte Aufführungsliste nach Jahr, neue Bereiche «Nach Genre», «Komponisten» und «Wiederentdecken» (seit über 5 Jahren nicht mehr gespielt)
 
