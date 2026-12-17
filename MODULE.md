@@ -25,6 +25,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
+  einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
 js/main.js                  Start der App, muss immer als letzte Datei geladen werden
 ```
