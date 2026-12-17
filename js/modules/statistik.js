@@ -29,7 +29,7 @@ function histConcert(o,n){for(const h of Object.values(H()))if(h.c===o){h.c=n;h.
 function progDur(c){let s=0,miss=0;for(const i of c.items){const x=byId(srcOf(c,i)),d=x&&m(x).dur;if(d)s+=d;else miss++}return{s,miss}}
 
 // Detailansicht eines Stücks
-DETAIL.push(x=>{const p=plays(x);return`<h3>Aufführungen</h3>${p.length?`<p class="mu mb6">${p.length}× gespielt, zuletzt am ${fmt(p[0].date)}</p>`+p.map(h=>`<div class="it"><span>${esc(h.name)}<small>${fmt(h.date)}</small></span></div>`).join(''):'<span class="mu">Noch nie an einem Konzert gespielt.</span>'}`});
+DETAIL.push({id:'auff',label:'Aufführungen',count:x=>plays(x).length||'',html:x=>{const p=plays(x);return`${p.length?`<p class="mu mb6">${p.length}× gespielt, zuletzt am ${fmt(p[0].date)}</p>`+p.map(h=>`<div class="it"><span>${esc(h.name)}<small>${fmt(h.date)}</small></span></div>`).join(''):'<span class="mu">Noch nie an einem Konzert gespielt.</span>'}`}});
 
 // Ansicht «Statistik»: Kennzahlen, Meistgespielt (mit Balken), Aufführungen nach Jahr, Genres, Komponisten, Wiederentdecken. Zeitraum wählbar.
 const SP=[['','Alle Jahre'],['10','10 Jahre'],['5','5 Jahre'],['2','2 Jahre']];

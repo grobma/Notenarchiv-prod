@@ -1,4 +1,4 @@
-// Modul Archiv: Stückliste, Filter, Cover, Detailansicht, gemeinsames Stück-Formular, PDFs, neues Stück
+// Modul Archiv: Stückliste, Filter, Cover, Stückseite mit Reitern, gemeinsames Stück-Formular, PDFs, neues Stück
 let NF=[];
 const cvs=(x,t)=>`--h:${hue(x.g)}`+(x.cover?`;background-image:url(${x.cover})`:'');
 const art=(x,t)=>{if(x.cover)return'';const k=hue(t+'~')%4,L=n=>[...Array(5)].map((_,i)=>n(i)).join('');let s;
@@ -42,14 +42,25 @@ const DIF=['','Leicht','Mittel','Schwer'];
 function pform(d,g,neu){const gs=genres(),ins=[...new Set(S.data.map(x=>m(x).instr).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
  return`<label>Titel<input id="e_t" value="${esc(d.title)}"></label><label>Genre<select id="e_g" onchange="$('#e_ngw').hidden=this.value!==''">${gs.map(q=>`<option value="${esc(q)}" ${q===g?'selected':''}>${esc(nice(q))}</option>`).join('')}<option value="" ${gs.length?'':'selected'}>Neues Genre anlegen</option></select></label><label id="e_ngw" ${gs.length?'hidden':''}>Name des neuen Genres<input id="e_ng"></label><div class="two"><label>Komponist<input id="e_c" value="${esc(d.composer)}"></label><label>Arrangeur<input id="e_a" value="${esc(d.arranger)}"></label></div><div class="row mb"><button class="b" data-a="sugName">${neu?'Vorschlag aus Dateiname':'Vorschlag aus Ordnername'}</button><button class="b" data-a="sugPdf">Aus PDF lesen</button></div><div id="sug"></div><label>Besetzung<input id="e_i" value="${esc(d.instr)}" list="e_il"><datalist id="e_il">${ins.map(i=>`<option value="${esc(i)}">`).join('')}</datalist></label><label>Schwierigkeit<select id="e_d">${DIF.map(v=>`<option ${v===d.difficulty?'selected':''} value="${v}">${v||'Nicht angegeben'}</option>`).join('')}</select></label><div class="row al"><label class="f1">Dauer<input id="e_du" value="${fmtDur(d.dur)}" placeholder="z. B. 4:30"></label>${neu?'':'<button class="b mb10" data-a="sugDur">Aus Demoaufnahme</button>'}</div><label>Bemerkungen<textarea id="e_n" rows="3">${esc(d.notes)}</textarea></label>`}
 const pvals=()=>{const g=i=>($('#'+i).value||'').trim();return{title:g('e_t'),genre:$('#e_g').value||fname(g('e_ng')),composer:g('e_c'),arranger:g('e_a'),instr:g('e_i'),difficulty:g('e_d'),notes:g('e_n'),dur:parseDur(g('e_du'))}};
-function detail(x){const d=m(x);
- const head=`<div class="dh"><h2>${esc(d.title)}</h2><button class="mini favb" data-a="fav" data-v="${esc(x.id)}" title="${d.fav?'Aus Favoriten entfernen':'Zu Favoriten'}">${d.fav?'★':'☆'}</button><button class="mini" data-a="close" title="Schließen" aria-label="Schließen">✕</button></div><div class="big cv ${x.cover?'':'ph'}" style="${cvs(x,d.title)}">${art(x,d.title)}</div>`;
- if(S.edit)return head+pform(d,x.g,false)+`<div class="row dlgb"><button class="b" data-a="cancel">Abbrechen</button><button class="b p" data-a="saveEdit">Speichern</button></div>`;
- const ord=(c,k)=>(c.date||'9999')+c.name,cs=[...S.C].sort((a,b)=>ord(b).localeCompare(ord(a)));
- return head+`<dl><dt>Komponist</dt><dd>${esc(d.composer||'–')}</dd><dt>Arrangeur</dt><dd>${esc(d.arranger||'–')}</dd><dt>Besetzung</dt><dd>${esc(d.instr||'–')}</dd><dt>Genre</dt><dd>${esc(nice(x.g))}</dd><dt>Schwierigkeit</dt><dd>${esc(d.difficulty||'–')}</dd><dt>Dauer</dt><dd>${d.dur?fmtDur(d.dur):'–'}</dd></dl>${d.notes?`<p class="notes">${esc(d.notes)}</p>`:''}<div class="row"><button class="b p" data-a="edit">Bearbeiten</button><button class="b" data-a="cv">${x.cover?'Cover ändern':'Cover wählen'}</button>${x.cover?`<button class="mini del" data-a="cvdel" title="Cover entfernen" aria-label="Cover entfernen">${IC.del}</button>`:''}<a class="b" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent([d.title,d.composer,d.arranger].filter(Boolean).join(' '))}">Im Internet suchen</a></div>
- <h3>PDFs (${x.pdfs.length})</h3>${x.pdfs.map((f,i)=>`<div class="it"><a data-a="pdf" data-v="${i}" title="${esc(f.n)}">${esc(f.n)}</a><button class="mini del" data-a="delpdf" data-v="${i}" title="PDF löschen" aria-label="PDF löschen">${IC.del}</button></div>`).join('')||'<span class="mu">Noch keine PDFs.</span>'}<div class="mt"><button class="b" data-a="addpdf">PDFs hinzufügen</button></div>
- <h3>Konzerte</h3>${cs.map(c=>{const n=inC(c,x);return`<div class="it"><span>${esc(c.name)}<small>${c.date?fmt(c.date):'Ohne Datum'}${n?' · im Programm':''}</small></span>${n?`<button class="b sm" data-a="rmc" data-v="${esc(c.name)}">Entfernen</button>`:`<button class="b sm" data-a="cput" data-v="${esc(c.name)}">+ Hinzufügen</button>`}</div>`}).join('')||'<span class="mu">Noch kein Konzert angelegt.</span>'}
- ${DETAIL.map(f=>f(x)).join('')}<div class="dfoot">${x.dir?(x.dir.web?`<a class="mu" href="${esc(x.dir.web)}" target="_blank" rel="noopener">Ordner in OneDrive öffnen ↗</a>`:`<a class="mu" data-a="od">Ordner in OneDrive öffnen ↗</a>`):''}<button class="b dg" data-a="delp">Stück löschen</button></div>`}
+// Stückseite: Kopf mit Cover und wichtigsten Angaben, darunter Reiter (Noten, Angaben, Konzerte und Reiter aus Modulen)
+const TABS=[{id:'noten',label:'Noten'},{id:'angaben',label:'Angaben'},{id:'konzerte',label:'Konzerte'}];
+// PDFs eines Stücks (wird auch vom Modul Stimmen verwendet)
+const pdfsHtml=x=>`${x.pdfs.map((f,i)=>`<div class="it"><a data-a="pdf" data-v="${i}" title="${esc(f.n)}">${esc(f.n)}</a><button class="mini del" data-a="delpdf" data-v="${i}" title="PDF löschen" aria-label="PDF löschen">${IC.del}</button></div>`).join('')||'<span class="mu">Noch keine PDFs.</span>'}<div class="mt"><button class="b" data-a="addpdf">PDFs hinzufügen</button></div>`;
+const pmenu=(x,d)=>`<div class="pmenu" role="menu"><button role="menuitem" data-a="cv">${x.cover?'Cover ändern':'Cover wählen'}</button>${x.cover?'<button role="menuitem" data-a="cvdel">Cover entfernen</button>':''}<a role="menuitem" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent([d.title,d.composer,d.arranger].filter(Boolean).join(' '))}">Im Internet suchen ↗</a>${x.dir?(x.dir.web?`<a role="menuitem" href="${esc(x.dir.web)}" target="_blank" rel="noopener">Ordner in OneDrive öffnen ↗</a>`:'<button role="menuitem" data-a="od">Ordner in OneDrive öffnen ↗</button>'):''}<hr><button role="menuitem" class="dgt" data-a="delp">Stück löschen</button></div>`;
+function ptabs(x){const ext=DETAIL.filter(t=>t&&t.id);return[...TABS,...ext]}
+function piece(x){const d=m(x),tabs=ptabs(x),t=tabs.find(k=>k.id===S.tab)||tabs[0],p=hasStat()?plays(x):[];
+ const facts=[d.difficulty,d.dur?fmtDur(d.dur):'',d.instr,p.length?`${p.length}× gespielt, zuletzt ${fmt(p[0].date)}`:''].filter(Boolean);
+ const top=`<div class="ptop"><button class="b" data-a="close">← ${esc(S.genre?nice(S.genre):'Stücke')}</button>${S.edit?'':`<div class="row"><button class="mini favb" data-a="fav" data-v="${esc(x.id)}" title="${d.fav?'Aus Favoriten entfernen':'Zu Favoriten'}" aria-label="${d.fav?'Aus Favoriten entfernen':'Zu Favoriten'}">${d.fav?'★':'☆'}</button><button class="b p" data-a="edit">Bearbeiten</button><div class="mwrap"><button class="b mbtn" data-a="pmenu" aria-label="Weitere Aktionen" aria-haspopup="menu" aria-expanded="${!!S.pm}">⋯</button>${S.pm?pmenu(x,d):''}</div></div>`}</div>`;
+ const hero=`<div class="phero"><div class="big cv ${x.cover?'':'ph'}" style="${cvs(x,d.title)}">${art(x,d.title)}</div><div class="pinfo"><span class="gtag" style="--h:${hue(x.g)}">${esc(nice(x.g))}</span><h1>${esc(d.title)}</h1><p class="mu">${esc([d.composer,d.arranger&&'arr. '+d.arranger].filter(Boolean).join(' · ')||'Komponist und Arrangeur nicht angegeben')}</p>${facts.length?`<div class="facts">${facts.map(f=>`<span>${esc(f)}</span>`).join('')}</div>`:''}</div></div>`;
+ if(S.edit)return`<div id="detail" class="ppage">${top}${hero}<div class="pan pedit"><h3>Angaben bearbeiten</h3><div class="pcols">${pform(d,x.g,false)}</div><div class="row dlgb"><button class="b" data-a="cancel">Abbrechen</button><button class="b p" data-a="saveEdit">Speichern</button></div></div></div>`;
+ return`<div id="detail" class="ppage">${top}${hero}<div class="ptabs" role="tablist">${tabs.map(k=>{const c=k.count?k.count(x):'';return`<button role="tab" aria-selected="${k===t}" class="${k===t?'on':''}" data-a="ptab" data-v="${k.id}">${esc(k.label)}${c!==''&&c!=null?`<small>${c}</small>`:''}</button>`}).join('')}</div><div class="pan ptab">${tabHtml(t,x)}</div></div>`}
+function tabHtml(t,x){const d=m(x);
+ if(t.id==='noten')return typeof stTab==='function'?stTab(x):`<h3>PDFs</h3>${pdfsHtml(x)}`;
+ if(t.id==='angaben')return`<dl><dt>Titel</dt><dd>${esc(d.title)}</dd><dt>Komponist</dt><dd>${esc(d.composer||'–')}</dd><dt>Arrangeur</dt><dd>${esc(d.arranger||'–')}</dd><dt>Besetzung</dt><dd>${esc(d.instr||'–')}</dd><dt>Genre</dt><dd>${esc(nice(x.g))}</dd><dt>Schwierigkeit</dt><dd>${esc(d.difficulty||'–')}</dd><dt>Dauer</dt><dd>${d.dur?fmtDur(d.dur):'–'}</dd><dt>Ordner</dt><dd>${esc(x.g+' / '+x.p)}</dd></dl>${d.notes?`<h3>Bemerkungen</h3><p class="notes">${esc(d.notes)}</p>`:''}${DETAIL.filter(f=>typeof f==='function').map(f=>f(x)).join('')}`;
+ if(t.id==='konzerte'){const ord=c=>(c.date||'9999')+c.name,cs=[...S.C].sort((a,b)=>ord(b).localeCompare(ord(a))),inn=cs.filter(c=>inC(c,x)),out=cs.filter(c=>!inC(c,x));
+  return`<h3>Im Programm von</h3>${inn.map(c=>`<div class="it"><span><a data-a="csel" data-v="${esc(c.name)}">${esc(c.name)}</a><small>${c.date?fmt(c.date):'Ohne Datum'}</small></span><button class="b sm" data-a="rmc" data-v="${esc(c.name)}">Entfernen</button></div>`).join('')||'<span class="mu">Das Stück ist in keinem Konzert.</span>'}
+  ${out.length?`<h3>Zu Konzert hinzufügen</h3><div class="row"><select id="pcsel" class="f2" aria-label="Konzert wählen"><option value="">Konzert wählen …</option>${out.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}${c.date?' · '+fmt(c.date):''}</option>`).join('')}</select><button class="b" data-a="pcadd">Hinzufügen</button></div>`:S.C.length?'':'<p class="mu">Noch kein Konzert angelegt.</p>'}`}
+ return t.html?t.html(x):''}
 Object.assign(A,{
  fav(v){const d=m(byId(v));S.M.pieces[v]={...d,fav:!d.fav};render();saveM()},
  edit(){S.edit=true;render()},cancel(){S.edit=false;render()},
@@ -75,6 +86,9 @@ Object.assign(A,{
   await work('Stück wird angelegt …',async()=>{let gd=S.gh[g];if(!gd){gd=await S.root.getDirectoryHandle(g,{create:true});S.gh[g]=gd;if(!S.G.includes(g))S.G.push(g)}const pd=await gd.getDirectoryHandle(fn,{create:true}),pdfs=[];for(let k=0;k<fl.length;k++){prog(`${fl[k].name} (${k+1} von ${fl.length})`,k/fl.length);pdfs.push({n:fl[k].name,h:await put(pd,fl[k].name,fl[k])})}pdfs.sort((a,b)=>a.n.localeCompare(b.n,'de'));S.data.push({id:g+'/'+fn,g,p:fn,dir:pd,gdir:gd,pdfs,cover:'',cf:null,cfid:'',mod:Date.now()});S.data.sort((a,b)=>a.p.localeCompare(b.p,'de'))});
   S.M.pieces[g+'/'+fn]=meta;saveM();$('#dlg').close();S.view='pieces';S.genre='';S.sel=g+'/'+fn;render();toast(fn!==tf?`Stück angelegt, Ordner heisst «${fn}», weil der Titel schon existiert`:'Stück angelegt')},
  cput(v){return addToC(v,byId(S.sel))},
+ pcadd(){const v=($('#pcsel')||{}).value;if(!v)return toast('Bitte zuerst ein Konzert wählen',1);return addToC(v,byId(S.sel))},
+ ptab(v){S.tab=v;render()},
+ pmenu(){S.pm=!S.pm;render()},
  nopf(){S.nop=!S.nop;render()},
  fx(k){if(k==='fav'||k==='miss'||k==='nop')S[k]=false;else S[k]='';render()},
  srt(k){if((S.sort||'title')===k)S.sdir=-(S.sdir||sdef(k));else{S.sort=k;S.sdir=sdef(k)}render()},
@@ -82,10 +96,13 @@ Object.assign(A,{
  flt(v){S.fc=S.fa=S.fd='';S.fav=false;S.q='';const q=$('#q');if(q)q.value='';S.miss=v==='miss';S.nop=v==='nop';S.ns=v==='never'?'never':'';S.fopen=false;S.view='pieces';S.genre='';S.sel=null;render()},
  async od(){const x=byId(S.sel),j=await gf(`/drives/${x.dir.drive}/items/${x.dir.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')},
 });
-VIEWS.pieces=pieces;
+VIEWS.pieces=()=>{const x=S.sel&&byId(S.sel);return x?piece(x):pieces()};
 
 // Filterfeld schliessen bei Klick daneben; Sortieren über die Auswahl
 document.addEventListener('click',e=>{if(S.fopen&&!e.target.closest('.fwrap')&&!e.target.closest('dialog')){S.fopen=false;render()}});
 document.addEventListener('change',e=>{if(e.target.id==='ssel'){S.sort=e.target.value;S.sdir=sdef(S.sort);render()}});
 SAFE.add('fx');SAFE.add('srt');
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.fopen&&!document.querySelector('dialog[open]')){S.fopen=false;render()}});
+// Menü ⋯ schliessen bei Klick daneben
+document.addEventListener('click',e=>{if(S.pm&&!e.target.closest('.mbtn')){S.pm=false;const p=$('.pmenu');if(p)p.remove();const b=$('.mbtn');if(b)b.setAttribute('aria-expanded','false')}});
+SAFE.add('ptab');SAFE.add('pmenu');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.pm){S.pm=false;render();return}if(e.key==='Escape'&&S.fopen&&!document.querySelector('dialog[open]')){S.fopen=false;render()}});
