@@ -20,11 +20,11 @@ function render(){if(!$('#nav'))return;document.body.classList.remove('nav');con
  const x=S.view==='pieces'&&S.sel&&byId(S.sel);if(x&&S.edit){if(fv)setVals(fv);if(!S.ef)S.ef=JSON.stringify(formVals())}else S.ef=null;if(x)loadCover(x);lazy();if(!S.stale){clearTimeout(snapSave.t);snapSave.t=setTimeout(()=>snapSave(),1500)}tabs();hist();const sk=S.view+'|'+(S.sel||'')+'|'+(S.st||'');if(sk!==render.k){const b=$('#body');if(b)b.scrollTop=S.view==='pieces'&&!S.sel?(S.lsTop||0):0;render.k=sk}}
 const SAFE=new Set(['qclr','fclr','nav','genre','sel','close','favf','mode','miss','theme','menu','csel','otog','cancel','dclose','reopen','choose','back','flt','ftog','logout','login','connect','reload','sugName','ptab','pmenu']);
 const A={
- nav(v){S.view=v;S.genre='';S.sel=null;render()},genre(v){S.view='pieces';S.genre=v;S.oo=!S.data.some(x=>x.g===v);render()},
- sel(v){S.lsTop=S.view==='pieces'&&!S.sel?($('#body')||{}).scrollTop||0:0;S.view='pieces';S.sel=v;S.edit=false;S.pm=false;render()},close(){S.sel=null;S.pm=false;render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
+ nav(v){S.view=v;S.genre='';S.sel=null;S.st=null;render()},genre(v){S.view='pieces';S.genre=v;S.sel=null;S.st=null;S.oo=!S.data.some(x=>x.g===v);render()},
+ sel(v){S.st=null;S.lsTop=S.view==='pieces'&&!S.sel?($('#body')||{}).scrollTop||0:0;S.view='pieces';S.sel=v;S.edit=false;S.pm=false;render()},close(){S.sel=null;S.pm=false;render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
  reload,
  miss(){S.miss=!S.miss;render()},
- fclr(){S.fc=S.fa=S.fd=S.ns='';S.miss=false;S.nop=false;S.fav=false;render()},
+ fclr(){S.fc=S.fa=S.fd=S.ns=S.nst='';S.miss=false;S.nop=false;S.fav=false;render()},
  qclr(){S.q='';const q=$('#q');q.value='';$('.sb .x').hidden=true;q.focus();render()},
  theme(){const o=['auto','light','dark'],n=o[(o.indexOf(localStorage.getItem('na_theme')||'auto')+1)%3];localStorage.setItem('na_theme',n);applyTheme();render()},
  menu(){document.body.classList.toggle('nav')},
@@ -37,11 +37,11 @@ const A={
 // Formular im Detailbereich: Inhalt bleibt bei render() erhalten, ungespeicherte Änderungen werden erkannt
 const formVals=()=>{const o={};document.querySelectorAll('#detail [id^=e_]').forEach(e=>{if(e.matches('input,select,textarea'))o[e.id]=e.value});return o};
 const setVals=o=>{for(const k in o){const e=$('#detail #'+k);if(e)e.value=o[k]}const g=$('#detail #e_g'),w=$('#detail #e_ngw');if(g&&w)w.hidden=g.value!==''};
-const dirty=()=>!!(S.edit&&S.ef&&$('#detail #e_t')&&JSON.stringify(formVals())!==S.ef);
+const dirty=()=>!!(S.edit&&S.ef&&$('#detail #e_t')&&JSON.stringify(formVals())!==S.ef)||(typeof stDirty==='function'&&stDirty());
 const discard=async()=>!dirty()||await sure('Änderungen verwerfen?','Die Änderungen an diesem Stück sind noch nicht gespeichert.','Verwerfen');
 // Aktionen ausführen: gesperrt während der Hintergrund-Aktualisierung; Aktionen, die das Stück verlassen, fragen bei ungespeicherten Änderungen nach
 const LEAVE=new Set(['sel','close','nav','genre','csel','choose','newp','delp','flt','hshow','hnew']);
-async function run(n,v){if(!A[n])return;if(S.stale&&!SAFE.has(n))return toast('Das Archiv wird noch im Hintergrund aktualisiert, einen Moment bitte.',1);const lv=LEAVE.has(n)&&!(n==='sel'&&v===S.sel);if(lv){if(!await discard())return;S.edit=false}try{await A[n](v)}catch(er){if(er.name!=='AbortError')toast(er.message,1)}}
+async function run(n,v){if(!A[n])return;if(S.stale&&!SAFE.has(n))return toast('Das Archiv wird noch im Hintergrund aktualisiert, einen Moment bitte.',1);const lv=LEAVE.has(n)&&!(n==='sel'&&v===S.sel);if(lv){if(!await discard())return;S.edit=false;if(S.st==='edit'&&typeof stLeave==='function'){stLeave();S.st=null}}try{await A[n](v)}catch(er){if(er.name!=='AbortError')toast(er.message,1)}}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(a)run(a.dataset.a,a.dataset.v)});
 // Tastatur: Enter speichert bzw. löst den Hauptknopf im Dialog aus, Enter/Leertaste bedienen Kacheln und Listen, Esc schließt
 const tabs=()=>document.querySelectorAll('[data-a]:not(button):not(a[href]):not(input):not(select):not(#scrim):not([tabindex])').forEach(e=>{e.tabIndex=0;e.setAttribute('role','button')});
@@ -51,11 +51,11 @@ document.addEventListener('keydown',async e=>{const t=e.target;
  if((e.key==='Enter'||e.key===' ')&&t.matches('[data-a]:not(button):not(a[href]):not(input):not(select):not(textarea)')){e.preventDefault();t.click();return}
  if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(document.body.classList.contains('nav'))return A.menu();if(t.matches('input,textarea,select')&&!t.closest('#detail'))return;if(S.edit){if(await discard())A.cancel()}else if(S.sel&&S.view==='pieces')A.close()}});
 // Zurück-Taste von Browser und Handy: wechselt zur vorherigen Ansicht, schließt zuerst Dialog oder Menü
-const navKey=()=>({v:S.view,g:S.genre,s:S.sel,c:S.cid});let HS=false;
+const navKey=()=>({v:S.view,g:S.genre,s:S.sel,c:S.cid,t:S.st||null});let HS=false;
 function hist(){const k=navKey(),j=JSON.stringify(k);if(j===hist.last)return;if(hist.last&&!HS)history.pushState(k,'');else history.replaceState(k,'');hist.last=j}
 window.addEventListener('popstate',async e=>{const k=e.state;if(!k||!$('#nav')||!hist.last)return;const keep=()=>history.pushState(JSON.parse(hist.last),'');
  const dl=[...document.querySelectorAll('dialog[open]')].pop();if(dl){dl.close();return keep()}
  if(document.body.classList.contains('nav')){document.body.classList.remove('nav');return keep()}
  if(!await discard())return keep();
- HS=true;S.view=k.v;S.genre=k.g;S.sel=k.s;S.cid=k.c;S.edit=false;render();HS=false});
+ if(S.st==='edit'&&typeof stLeave==='function')stLeave();HS=true;S.view=k.v;S.genre=k.g;S.sel=k.s;S.cid=k.c;S.st=k.t||null;S.edit=false;render();HS=false});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;render()}});

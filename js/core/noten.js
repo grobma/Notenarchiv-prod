@@ -142,7 +142,7 @@ async function analyzePage(P,wi,fix){
  const page=await NT.docs[P.d].pdf.getPage(P.i),base=page.rotate||0;P.base=base;
  if(fix===undefined){
   const cand=(await staffAxis(page,base))==='v'?[90,270]:[0,180];let best=null;
-  for(const f of cand){const pr=await probeTop(page,(base+f)%360,wi),sc=(pr.v?200:0)+pr.conf+(best?-15:0);if(!best||sc>best.sc)best={f,sc,pr};if(pr.v)break}
+  for(const f of cand){const pr=await probeTop(page,(base+f)%360,wi),sc=(pr.v?200:0)+pr.conf+(best?-30:0);if(!best||sc>best.sc)best={f,sc,pr};if(pr.v)break}
   fix=best.f;P.probe=best.pr;
  }else P.probe=await probeTop(page,(base+fix)%360,wi);
  P.fix=fix;P.rot=(base+fix)%360;
@@ -275,14 +275,17 @@ const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))
 async function ntPdf(parts,src,cache={}){
  const{PDFDocument,degrees}=PDFLib,out=await PDFDocument.create();
  for(const a of parts){const key=a.f+'|'+a.i+'|'+a.r;
-  if(!cache[key]){if(!cache[a.f])cache[a.f]=PDFDocument.load(await src(a.f),{ignoreEncryption:true});
-   const sd=await cache[a.f],nd=await PDFDocument.create(),[e]=await nd.embedPages([sd.getPage(a.i-1)]),w=e.width,h=e.height,r=a.r||0;
+  if(!cache[key])cache[key]=(async()=>{if(!cache[a.f])cache[a.f]=PDFDocument.load(await src(a.f),{ignoreEncryption:true});
+   const sd=await cache[a.f],sp=sd.getPage(a.i-1),r=a.r||0,nd=await PDFDocument.create();if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}   // leere Seite ohne Inhalt
+   const[e]=await nd.embedPages([sp]);
+   const w=e.width,h=e.height;
    if(r===90)nd.addPage([h,w]).drawPage(e,{x:0,y:w,rotate:degrees(-90)});
    else if(r===180)nd.addPage([w,h]).drawPage(e,{x:w,y:h,rotate:degrees(180)});
    else if(r===270)nd.addPage([h,w]).drawPage(e,{x:h,y:0,rotate:degrees(90)});
    else nd.addPage([w,h]).drawPage(e,{x:0,y:0});
-   cache[key]=PDFDocument.load(await nd.save())}
-  const np=(await cache[key]).getPage(0),{width:W,height:H}=np.getSize();
-  const ep=await out.embedPage(np,{left:0,right:W,bottom:H*(1-a.y1),top:H*(1-a.y0)});
-  out.addPage([W,H*(a.y1-a.y0)]).drawPage(ep,{x:0,y:0,width:ep.width,height:ep.height})}
+   const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}})();
+  const c=await cache[key];
+  if(c.blank){out.addPage([c.W,c.H*(a.y1-a.y0)]);continue}
+  const ep=await out.embedPage(c.np,{left:0,right:c.W,bottom:c.H*(1-a.y1),top:c.H*(1-a.y0)});
+  out.addPage([c.W,c.H*(a.y1-a.y0)]).drawPage(ep,{x:0,y:0,width:ep.width,height:ep.height})}
  return out.save()}
