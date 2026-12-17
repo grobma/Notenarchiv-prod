@@ -85,7 +85,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.13.0** (17.12.2026)
+Aktuell: **1.13.1** (17.12.2026)
+
+- 1.13.1: «Anderen Ordner verbinden» nur noch in den Einstellungen
 
 - 1.13.0: Einstellungen (Link unten in der Seitenleiste): Darstellung automatisch/hell/dunkel und 10 Akzentfarben, gespeichert pro Browser; dazu Ordner, Konto und Version
 
