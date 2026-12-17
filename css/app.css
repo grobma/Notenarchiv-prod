@@ -155,3 +155,4 @@ label.ck input{width:auto}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sw i{background:var(--swd);color:#0b1220}:root:not([data-theme=light]) .sw.on i,:root:not([data-theme=light]) .sw:hover i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--swd)}}
 :root[data-theme=dark] .sw i{background:var(--swd);color:#0b1220}:root[data-theme=dark] .sw.on i,:root[data-theme=dark] .sw:hover i{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--swd)}
 @media(max-width:600px){.sw i{width:34px;height:34px}.sw{font-size:11px}}
+.setg .it>span{min-width:0}.fpath{display:block;font-weight:600;word-break:break-word;margin-top:2px}

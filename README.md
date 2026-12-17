@@ -85,7 +85,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **1.13.1** (17.12.2026)
+Aktuell: **1.13.2** (17.12.2026)
+
+- 1.13.2: Einstellungen zeigen den ganzen Pfad des Archivordners
 
 - 1.13.1: «Anderen Ordner verbinden» nur noch in den Einstellungen
 
