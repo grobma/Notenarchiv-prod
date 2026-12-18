@@ -11,7 +11,7 @@ async function needLib(...ks){await Promise.all(ks.map(k=>LP[k]||(LP[k]=loadJs(L
 /* ---------- Besetzung ---------- */
 // Register mit Stimmen. k: Schlüssel (eingebaute Erkennung für die Brass-Band-Schlüssel), n: Name, w: zusätzliche Suchwörter
 const BES_BB=[
- {g:'Kornette',v:[{k:'sop',n:'Es-Sopran-Kornett'},{k:'solo',n:'Solo-Kornett'},{k:'rep',n:'Repiano-Kornett'},{k:'c2',n:'2. Kornett'},{k:'c3',n:'3. Kornett'},{k:'flg',n:'Flügelhorn'}]},
+ {g:'Cornets',v:[{k:'sop',n:'Es-Sopran-Cornet'},{k:'solo',n:'Solo-Cornet'},{k:'rep',n:'Repiano-Cornet'},{k:'c2',n:'2. Cornet'},{k:'c3',n:'3. Cornet'},{k:'flg',n:'Flügelhorn'}]},
  {g:'Hörner und Mittelstimmen',v:[{k:'hs',n:'Solo-Es-Horn'},{k:'h1',n:'1. Es-Horn'},{k:'h2',n:'2. Es-Horn'},{k:'b1',n:'1. Bariton'},{k:'b2',n:'2. Bariton'},{k:'eu',n:'Euphonium'}]},
  {g:'Posaunen',v:[{k:'t1',n:'1. Posaune'},{k:'t2',n:'2. Posaune'},{k:'bt',n:'Bassposaune'}]},
  {g:'Bässe',v:[{k:'eb',n:'Es-Bass'},{k:'bb',n:'B-Bass'}]},
@@ -19,6 +19,10 @@ const BES_BB=[
  {g:'Dirigent',v:[{k:'sc',n:'Partitur'}]}];
 const BN=Object.fromEntries(BES_BB.flatMap(g=>g.v.map(v=>[v.k,v.n])));
 const bes=()=>(S.M.cfg&&Array.isArray(S.M.cfg.bes))?S.M.cfg.bes:BES_BB;
+// Vorlagen für die Besetzung (für alle in _notenarchiv.json unter cfg.tpl: [{n: Name, bes}]); ohne gespeicherte Vorlagen: Brass Band
+const tpls=()=>(S.M.cfg&&Array.isArray(S.M.cfg.tpl))?S.M.cfg.tpl:[{n:'Brass Band',bes:BES_BB}];
+// aus Korrekturen gelernt (cfg.learn): gelesene Beschriftung (normLabel) → Schlüssel, '' = keine Stimme
+const learned=()=>(S.M.cfg&&S.M.cfg.learn)||{};
 const besVoices=()=>bes().flatMap(g=>g.v.map(v=>({...v,g:g.g})));
 // Name eines Schlüssels: «c2», «pc#2» (zweite Percussion-Stimme), «x:Alphorn» (eigener Name)
 const vName=k=>{const[b,n]=String(k).split('#'),v=besVoices().find(x=>x.k===b),nm=b.startsWith('x:')?b.slice(2):v?v.n:BN[b]||b;return n?(/\d/.test(nm)?`${nm} (${n})`:`${nm} ${n}`):nm};
@@ -75,7 +79,9 @@ function isUnsure(raw,v){
 function normLabel(t){return String(t||'').toUpperCase().replace(/[ÄÀÁ]/g,'A').replace(/[ÖÓ]/g,'O').replace(/[ÜÚ]/g,'U')
  .replace(/COMET/g,'CORNET').replace(/\bTROMP(ETE|ET)?\b\.?/g,'TROMPETE').replace(/[^A-Z0-9+]/g,' ').replace(/\s+/g,' ').trim()}
 // Stimme zu einer Beschriftung in der aktuellen Besetzung: zuerst eigene Suchwörter (längstes gewinnt), dann eingebaute Erkennung
-function voiceOf(t){const n=' '+normLabel(t)+' ',vs=besVoices();let best=null,bl=0;
+function voiceOf(t){const L=learned(),q=normLabel(t),vs=besVoices();
+ if(q&&Object.prototype.hasOwnProperty.call(L,q)){const k=L[q];return k&&(k.startsWith('x:')||vs.some(v=>v.k===k))?k:null}
+ const n=' '+q+' ';let best=null,bl=0;
  for(const v of vs)for(const w of v.w||[]){const q=normLabel(w);if(q&&q.length>bl&&n.includes(' '+q+' ')){best=v.k;bl=q.length}}
  if(best)return best;
  const k=matchVoice(t);return k&&vs.some(v=>v.k===k)?k:null}
@@ -194,7 +200,7 @@ function regionsOf(P,demote,layout){
   const notes=small.filter(s=>s.y>=y0&&s.y<y1).map(s=>`${s.small?'kleiner Hinweis':'Kopfzeile'} «${s.t}» (${s.items.map(i=>vName(i.v)).join(' + ')})`);
   let r=null;if(!ls.length){const rw=raws.find(w=>w.y>=y0&&w.y<y0+.3);if(rw)r=rw.t}
   const items=[];for(const l of ls)for(const it of l.items)if(!items.some(x=>x.v===it.v))items.push({...it});
-  return{y0,y1,items,lab:first?first.t:r,r,where:first?whereTxt(first.x,first.y):'',notes,unsure:!first||ls.some(l=>l.unsure)}};
+  return{y0,y1,items,lab:first?first.t:r,r,lh:first?first.h:0,where:first?whereTxt(first.x,first.y):'',notes,unsure:!first||ls.some(l=>l.unsure)}};
  let cuts=[];const half=()=>gap(P,.35,.65)??.5;
  if(P.cutMode==='force')cuts=[gap(P,.3,.7)??.5];
  else if(P.cutMode==='none'||layout==='one'||layout==='card')cuts=[];
@@ -224,22 +230,32 @@ function resolveDoc(d){
  const doc=NT.docs[d],ps=NT.pages.filter(P=>P.d===d);
  if(doc.score){const k=scoreKey();for(const P of ps){P.regions=P.i===1?[{y0:0,y1:1,items:[{v:k}],lab:'Partitur (aus Dateiname)',where:'',notes:[]}]:[];P.cuts=[];P.warn=[]}return}
  const dm=demoteSet(d);
- for(const P of ps){if(P.err){P.regions=[];P.cuts=[];P.warn=['Seite konnte nicht gelesen werden.'];continue}regionsOf(P,dm,doc.layout||'auto');if(dm.size&&P.i===1)P.warn.push('Wiederkehrende Kopfzeile nicht als Stimme gewertet.')}}
+ for(const P of ps){if(P.err){P.regions=[];P.cuts=[];P.warn=['Seite konnte nicht gelesen werden.'];continue}regionsOf(P,dm,doc.layout||'auto');if(dm.size&&P.i===1)P.warn.push('Wiederkehrende Kopfzeile nicht als Stimme gewertet.')}
+ // Beschriftung deutlich kleiner als die grössten im ganzen PDF = Kopfzeile einer Folgeseite
+ const mx=Math.max(0,...ps.flatMap(P=>P.regions.map(r=>r.lh||0)));ps.forEach(P=>P.regions.forEach(r=>r.small=r.lh>0&&r.lh<mx*.7))}
 
 /* ---------- Stimmen-Einheiten über Seiten ---------- */
+// Stimmen-Einheiten über Seiten. Seite ohne Beschriftung = Fortsetzung der vorherigen Stimme.
+// Bereich mit Stimme «>» (von Hand) = Fortsetzung. Automatisch Fortsetzung: einziger Bereich oben auf der Seite, gleiche
+// Stimme wie die vorherige, die bis zum Seitenende ging, und gleiche Beschriftung oder kleine Kopfzeile (z. B. «2nd Cornet – 2»).
+const isCont=R=>!!R&&((R.items||[]).length===1&&R.items[0].v==='>'||(!R.manual&&R.cont));
 function buildSegs(){
- const out=[];
+ const out=[],same=(a,b)=>a.length&&a.length===b.length&&a.every(i=>b.some(j=>j.v===i.v));
  NT.docs.forEach((doc,d)=>{let cur=null;
   for(const P of NT.pages.filter(P=>P.d===d)){const pi=NT.pages.indexOf(P);
-   if(!P.regions.length){if(cur&&!cur.card)cur.parts.push({p:pi,y0:0,y1:1});else{cur={parts:[{p:pi,y0:0,y1:1}],items:[],lab:null,r:null,card:P.paper.nm==='A5'};out.push(cur)}continue}
-   for(const R of P.regions){cur={parts:[{p:pi,y0:R.y0,y1:R.y1}],items:R.items||[],lab:R.lab,r:R.r,card:R.card};out.push(cur)}}});
+   for(const R of P.regions)R.cont=false;
+   if(!P.regions.length){if(cur)cur.parts.push({p:pi,y0:0,y1:1});else{cur={parts:[{p:pi,y0:0,y1:1}],items:[],lab:null,r:null};out.push(cur)}continue}
+   for(const R of P.regions){const part={p:pi,y0:R.y0,y1:R.y1},last=cur&&cur.parts[cur.parts.length-1];
+    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&(R.small||(R.lab&&cur.lab&&normLabel(R.lab)===normLabel(cur.lab))))R.cont=true;
+    if(isCont(R)){if(cur)cur.parts.push(part);else{cur={parts:[part],items:[],lab:null,r:null};out.push(cur)}continue}
+    cur={parts:[part],items:R.items||[],lab:R.lab,r:R.r};out.push(cur)}}});
  return out}
 // von Hand gewählte Instrumente auf die Bereiche anwenden
 function applyOverrides(){
  for(const P of NT.pages){
-  const set=(R,o)=>{R.items=o.items.map(i=>({...i}));R.manual=true};
+  const set=(R,o)=>{if(R.auto0===undefined)R.auto0=(R.items||[]).map(i=>i.v).join(',');R.items=o.items.map(i=>({...i}));R.manual=true};   // auto0: was die Erkennung gefunden hatte
   for(const R of P.regions){const o=NT.ovr.get(sigR(P,R.y0));if(o)set(R,o)}
-  if(!P.regions.length){const o=NT.ovr.get(sigR(P,0));if(o&&o.items.length){const R={y0:0,y1:1,lab:null,r:null,where:'',notes:[],card:P.paper.nm==='A5',added:true};set(R,o);P.regions=[R]}}}}
+  if(!P.regions.length){const o=NT.ovr.get(sigR(P,0));if(o){const R={y0:0,y1:1,lab:null,r:null,where:'',notes:[],card:P.paper.nm==='A5',added:true};set(R,o);P.regions=[R]}}}}
 function rebuild(){
  for(const P of NT.pages)if(P.regions.length===1&&P.regions[0].added&&!NT.ovr.get(sigR(P,0)))P.regions=[];
  applyOverrides();NT.segs=buildSegs();NT.asg={};

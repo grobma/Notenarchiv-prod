@@ -17,7 +17,8 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
 - **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
-- **Besetzung** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen; gilt für das ganze Archiv
+- **Besetzung und Vorlagen** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen, Vorlagen (z. B. Brass Band, Harmonie) erstellen, bearbeiten und übernehmen; gilt für das ganze Archiv
+- **Lernen aus Korrekturen:** Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung (für alle, in `_notenarchiv.json` unter `cfg.learn`). Gelerntes lässt sich in den Einstellungen ansehen und vergessen.
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
 - **Schnell:** Änderungen erscheinen sofort, Speichern und Umbenennen laufen im Hintergrund. Beim Start wird der zuletzt bekannte Stand angezeigt und im Hintergrund aktualisiert.
 - Hell, dunkel oder automatisch, für Handy und Computer
@@ -93,7 +94,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.0.0** (17.12.2026)
+Aktuell: **2.1.0** (18.12.2026)
+
+- 2.1.0: Vorlagen für die Besetzung (erstellen, bearbeiten, löschen, übernehmen; für alle); Brass-Band-Vorlage mit «Cornet»; Stimmen-Erkennung: «Fortsetzung der vorherigen Stimme» von Hand wählbar, Folgeseiten mit kleiner Kopfzeile oder gleicher Beschriftung werden automatisch als Fortsetzung erkannt, Seiten ohne Beschriftung gehören immer zur vorherigen Stimme; Lernen aus Korrekturen; Stückseite linksbündig, Reiter ohne Scrollbalken
 
 - 2.0.0: Neue Stückseite mit Reitern statt Seitenpanel; Modul «Stimmen» (Stimmen erkennen und zuteilen, Einzel-PDFs im Ordner `Stimmen`, Stimmen-Ansicht, fehlende Stimmen, Filter); Besetzung in den Einstellungen; Stimmen werden beim Kopieren ins Konzert mitkopiert und bei Änderungen als «im Archiv geändert» gemeldet
 
