@@ -80,7 +80,7 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 - Anmeldung mit [MSAL Browser](https://github.com/AzureAD/microsoft-authentication-library-for-js), Dateizugriff über die Microsoft Graph API (v1.0)
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
 - Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
-- Lesen der PDF-Texte mit [pdf.js](https://mozilla.github.io/pdf.js/), nur bei «Aus PDF lesen»
+- Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Aus PDF lesen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
 - Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
 - Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
 
@@ -95,7 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.5.1** (20.12.2026)
+Aktuell: **2.6.0** (20.12.2026)
+
+- 2.6.0: «Aus PDF lesen» funktioniert auch bei Scans: ohne eingebetteten Text wird der obere Teil der ersten Seite mit Texterkennung gelesen; neu auch Vorschlag für den Titel (grösste Schrift oben) und Knopf «T» bei den gelesenen Zeilen; «Arranged by» wurde zu «anged by» gekürzt, behoben; pdf.js kommt aus lib/ statt aus dem Internet
 
 - 2.5.1: Fehler «Expected instance of e, but got instance of undefined» beim Erstellen von Stimmen- und Druck-PDFs behoben: Seiten, die pdf-lib nicht übernehmen kann, werden mit pdf.js als Bild (200 dpi) eingesetzt; Fehlermeldungen nennen Datei und Seite
 
