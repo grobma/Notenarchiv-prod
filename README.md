@@ -95,8 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.8.0** (20.12.2026)
+Aktuell: **2.9.0** (20.12.2026)
 
+- 2.9.0: Hilfe: kleine ?-Zeichen bei Überschriften (antippen zeigt eine kurze Erklärung, «Mehr dazu» die ganze), Maus-Hinweise an wichtigen Knöpfen und ein Hilfe-Assistent (runder ?-Knopf unten rechts). Der Assistent kennt die aktuelle Seite, schlägt passende Fragen vor (z. B. bei Seiten ohne Stimme), beantwortet freie Fragen aus den Hilfetexten (tolerant gegenüber Tippfehlern, ohne Server und ohne KI) und bietet Knöpfe wie «Zuteilung prüfen» oder «Zeig es mir». Alle Texte in `js/modules/hilfe-texte.js`. Auf Handy und Tablet bedienbar (Assistent im Vollbild, Hinweise von unten). ?-Zeichen ausschaltbar in den Einstellungen unter «Dieser Browser».
 - 2.8.0: Stimmen druckfertig: Einzel-PDFs und Druck schneiden weisse Ränder weg, stellen schiefe Scans anhand der Notenlinien gerade (bis ±3°) und passen jede Seite auf A4 oder A5 ein (halbe Seiten und A5-Seiten auf A5, sonst A4; hoch oder quer wie der Inhalt, z. B. Partitur quer), oben bündig mit 5 mm Rand. Druck: Papier «Automatisch» (neu Standard) und «2 A5-Seiten auf ein A4-Blatt» mit Schnittlinie
 
 - 2.7.0: Stimmen erkennen direkt beim Erfassen: im Dialog «Neues Stück» Häkchen «Danach Stimmen erkennen» (sobald PDFs gewählt sind, standardmässig an), beim Einsortieren Knopf «+ Stimmen» (einsortieren, erkennen, danach zurück zur Liste)

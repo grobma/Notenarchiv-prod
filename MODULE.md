@@ -33,6 +33,8 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
+  hilfe-texte.js            alle Hilfetexte (HELP): ein Eintrag pro Thema, Aufbau oben in der Datei
+  hilfe.js                  ?-Zeichen bei Überschriften, Maus-Hinweise, Hilfe-Assistent (Knopf unten rechts), Suche in HELP
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
 lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html
@@ -53,6 +55,7 @@ Ein neues Modul hängt sich über vier Stellen in die App ein, alle in `js/core/
 | Eintrag in der Seitenleiste | `NAV.push({view:'meineansicht', label:'Mein Modul', count:()=>S.data.length})` (`count` ist optional) |
 | Aktionen für Knöpfe | `Object.assign(A, { meineAktion(v){ … render() } })`, im HTML `<button data-a="meineAktion" data-v="…">` |
 | Reiter auf der Stückseite | `DETAIL.push({id:'meinreiter', label:'Mein Reiter', html:x=>'…', count:x=>3})` (`count` optional). Eine einfache Funktion `x=>html` erscheint im Reiter «Angaben». |
+| Hilfethema (?-Zeichen und Assistent) | `HELP.push({id:'mein.thema', g:'Bereich', v:['meineansicht'], t:'Frage?', k:'stichwörter', tip:'kurz', txt:'<p>…</p>', at:['h3','Überschrift'], sel:'[data-a="meineAktion"]'})`, Aufbau siehe `hilfe-texte.js` |
 | Aktion während Hintergrund-Aktualisierung erlauben | `SAFE.add('meineAktion')` (nur für Aktionen, die nichts verändern) |
 
 ## Beispiel: neues Modul
@@ -92,6 +95,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
+- **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
 - **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. Wer ein Modul entfernt, muss diese Stellen prüfen.
 
