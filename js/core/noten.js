@@ -46,7 +46,7 @@ function fuzzyFix(raw){
 }
 // eingebaute Erkennung für Brass Band; liefert einen Schlüssel aus BES_BB oder null
 function matchVoice(raw){
- raw=fuzzyFix(raw);
+ raw=fuzzyFix(String(raw).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Seitenzahl «- 2 -» ist keine Stimmennummer
  const t=' '+raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/Ü/g,'U').replace(/COMET/g,'CORNET').replace(/TROMP/g,'CORNET TROMP').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
  const has=w=>t.includes(' '+w);
  const ord=()=>/ (2|2ND|ND|2D|ZND|IND|II|SECOND|ZWEITE)/.test(t)?2:/ (3|3RD|RD|III|THIRD|DRITTE)/.test(t)?3:/ (1|1ST|IST|LST|ST|I|FIRST|ERSTE)/.test(t)?1:0;
@@ -96,9 +96,11 @@ const ntNew=()=>({docs:[],pages:[],ovr:new Map(),segs:[],asg:{}});
 const sigR=(P,y0)=>NT.docs[P.d].n+':'+P.i+':'+(+y0).toFixed(3);
 
 /* ---------- Texterkennung (2 parallel) ---------- */
-const ocrW=[null,null];
+// Anzahl paralleler Texterkennungen: Kerne - 1, mindestens 2, höchstens 4 (wenig Arbeitsspeicher: 2)
+const NW=(navigator.deviceMemory&&navigator.deviceMemory<=4)?2:Math.min(4,Math.max(2,(navigator.hardwareConcurrency||2)-1));
+const ocrW=[];
 const getOcr=i=>ocrW[i]||(ocrW[i]=Tesseract.createWorker('eng',1,{workerPath:libUrl('lib/ocr-worker.js'),corePath:'https://local/core',langPath:'https://local/lang',cacheMethod:'none',workerBlobURL:false}));
-async function ntFree(){for(let i=0;i<2;i++){const w=ocrW[i];ocrW[i]=null;if(w)try{await(await w).terminate()}catch{}}}
+async function ntFree(){const l=ocrW.splice(0);for(const w of l)if(w)try{await(await w).terminate()}catch{}}
 async function renderTo(page,rot,scale,crop){
  const vp=page.getViewport({scale,rotation:rot}),c=document.createElement('canvas'),cw=crop?crop.w:1,ch=crop?crop.h:1;
  c.width=Math.round(vp.width*cw);c.height=Math.round(vp.height*ch);
@@ -119,41 +121,58 @@ function chunks(l,W){const out=[];let cur=null;
  if(cur)out.push(cur);
  return out.map(c=>({...c,conf:c.c.reduce((a,b)=>a+b,0)/c.c.length,n:c.t.split(' ').length}))}
 const linesOf=data=>{const o=[];for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)o.push(l);return o};
-// schnelle Probe oben links: wie gut lesbar, Stimme gefunden?
-async function probeTop(page,rot,wi){
- const v1=page.getViewport({scale:1,rotation:rot}),c=await renderTo(page,rot,1240/Math.min(v1.width,v1.height),{w:.45,h:v1.width>v1.height?.6:.35});
- const r=await(await getOcr(wi)).recognize(c,{},{blocks:true});
- let v=null,t='',sum=0,nl=0;
- for(const l of linesOf(r.data)){if((l.text.match(/\p{L}/gu)||[]).length>=3){sum+=l.confidence;nl++}
-  if(!v&&l.confidence>=50){for(const ch of chunks(l,c.width)){if(TITLE_RX.test(ch.t))continue;const m=voiceOf(ch.t);if(m){v=m;t=ch.t;break}}}}
- return{v,t,conf:nl?sum/nl:0}}
+// Probe aus den gelesenen Zeilen: Stimme oben links, Lesbarkeit oben links (conf) und auf der ganzen Seite (all)
+function probeOf(P){const top=P.w>P.h?.6:.35;let v=null,t='',sum=0,nl=0,sa=0,na=0;
+ for(const l of P.lines){const le=(l.t.match(/\p{L}/gu)||[]).length;if(le>=3){sa+=l.conf;na++}
+  if(l.x0>.45||l.y0>top)continue;if(le>=3){sum+=l.conf;nl++}
+  if(!v&&l.conf>=50&&l.n<=6&&!TITLE_RX.test(l.t)){const m=voiceOf(l.t);if(m){v=m;t=l.t}}}
+ return{v,t,conf:nl?sum/nl:0,all:na?sa/na:0,na}}
 // Bilder einer Seite: kleine Vorschau und mittlere Ansicht
 function thumbs(P,c){const mk=w=>{const t=document.createElement('canvas');t.width=w;t.height=Math.round(c.height*w/c.width);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL('image/jpeg',.72)};P.th=mk(170);P.mid=mk(480)}
-// ganze Seite lesen: Zeilen mit Lage, dazu weisse Zeilen (für Schnittlinien) und Vorschaubilder
+// Seite lesen: Zeilen mit Lage, weisse Zeilen (für Schnittlinien) und Vorschaubilder.
+// Schnell: Die Notensysteme (Zeilen mit langen waagrechten Linien) werden nicht gelesen, nur die Streifen dazwischen,
+// wo Titel, Stimmen-Beschriftungen und Kopfzeilen stehen. Ohne erkennbare Notensysteme wird die ganze Seite gelesen.
 async function readFull(P,page,wi){
  const v1=page.getViewport({scale:1,rotation:P.rot}),c=await renderTo(page,P.rot,1240/Math.min(v1.width,v1.height));
- const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,wh=[];let s=-1;
- for(let y=0;y<=H;y++){let white=false;if(y<H){let n=0;for(let x=0;x<W;x+=2)if(d[(y*W+x)*4]<160)n++;white=n/(W/2)<.004}if(white&&s<0)s=y;if(!white&&s>=0){wh.push([s,y]);s=-1}}
+ const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,half=W/2,dark=new Uint16Array(H),wh=[];let s=-1;
+ for(let y=0;y<=H;y++){let white=false;if(y<H){let n=0;for(let x=0;x<W;x+=2)if(d[(y*W+x)*4]<160)n++;dark[y]=n;white=n/half<.004}if(white&&s<0)s=y;if(!white&&s>=0){wh.push([s,y]);s=-1}}
  thumbs(P,c);
- const r=await(await getOcr(wi)).recognize(c,{},{blocks:true});
- P.lines=linesOf(r.data).flatMap(l=>chunks(l,W)).map(c=>({t:c.t.trim(),conf:c.conf,n:c.n,x0:c.x0/W,x1:c.x1/W,y0:c.y0/H,y1:c.y1/H})).filter(l=>l.t);
+ const sys=[];for(let y=0;y<H;y++)if(dark[y]>half*.35){const g=sys[sys.length-1];if(g&&y-g[1]<H*.02)g[1]=y;else sys.push([y,y])}
+ const mus=sys.filter(g=>g[1]-g[0]>=H*.008),w=await getOcr(wi),out=[];
+ const rd=async img=>{const r=await w.recognize(img,{},{blocks:true});return linesOf(r.data).flatMap(l=>chunks(l,W))};
+ if(mus.length<2)out.push(...await rd(c));
+ else{const lim=half*.004,B=[];let a=0;
+  // Rand um jedes System (Notenhälse, Balken): halbe Systemhöhe, höchstens 1.2 % der Seitenhöhe
+  for(const[g0,g1]of[...mus,[H,H]]){const m=Math.min(Math.round(H*.012),Math.round((g1-g0)/2));let a0=Math.max(0,a),b0=Math.min(H,g0-m);a=g1+m;
+   while(a0<b0&&dark[a0]<=lim)a0++;while(b0>a0&&dark[b0-1]<=lim)b0--;if(b0-a0<10)continue;
+   B.push([Math.max(0,a0-6),Math.min(H,b0+6)])}
+  // Gelesen werden nur der Kopf der Seite und auffällig grosse Lücken (dort stehen Titel und Stimmen-Beschriftungen,
+  // z. B. die zweite Stimme auf einer geteilten Seite). Normale Lücken zwischen Systemen enthalten nur Dynamik und Notenhälse.
+  const hs=B.slice(1).map(([a0,b0])=>b0-a0).sort((p,q)=>p-q),med=hs.length?hs[hs.length>>1]:0;
+  B.splice(0,B.length,...B.filter(([a0,b0],i)=>i===0&&a0<H*.5||b0-a0>=Math.max(H*.04,med*1.4)));
+  // alle Streifen untereinander in ein Bild (mit weissem Abstand) und in einem Durchgang lesen; das ist viel schneller
+  // als jeder Streifen einzeln. Die Option «rectangle» von Tesseract liefert hier falsche Ergebnisse.
+  if(B.length){const G=24,img=document.createElement('canvas'),map=[];img.width=W;img.height=B.reduce((t,[a0,b0])=>t+b0-a0+G,G);
+   const x=img.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,img.height);let y=G;
+   for(const[a0,b0]of B){x.drawImage(c,0,a0,W,b0-a0,0,y,W,b0-a0);map.push([y,y+b0-a0,a0]);y+=b0-a0+G}
+   for(const k of await rd(img)){const mc=(k.y0+k.y1)/2,q=map.find(([s0,s1])=>mc>=s0-G/2&&mc<s1+G/2);if(q)out.push({...k,y0:k.y0-q[0]+q[2],y1:k.y1-q[0]+q[2]})}}}
+ P.lines=out.map(c=>({t:c.t.trim(),conf:c.conf,n:c.n,x0:c.x0/W,x1:c.x1/W,y0:c.y0/H,y1:c.y1/H})).filter(l=>l.t).sort((a,b)=>a.y0-b.y0||a.x0-b.x0);
  P.H=H;P.wh=wh}
 function paper(w,h){
  const L=Math.max(w,h),Sm=Math.min(w,h),near=(a,b)=>Math.abs(a-b)<b*.06;
  const nm=near(L,842)&&near(Sm,595)?'A4':near(L,595)&&near(Sm,420)?'A5':near(L,1191)&&near(Sm,842)?'A3':near(L,792)&&near(Sm,612)?'Letter':Math.round(Sm/2.835)+'×'+Math.round(L/2.835)+' mm';
  return{nm,q:w>h}}
 const fmtTxt=P=>`${P.paper.nm} ${P.paper.q?'quer':'hoch'}`;
-// eine Seite analysieren; fix = von Hand gesetzte Drehung
+// eine Seite analysieren; fix = von Hand gesetzte Drehung. Lage: Notenlinien waagrecht? Dann normal lesen;
+// nur wenn kaum etwas lesbar ist und keine Stimme gefunden wurde, auch um 180° gedreht versuchen.
 async function analyzePage(P,wi,fix){
- const page=await NT.docs[P.d].pdf.getPage(P.i),base=page.rotate||0;P.base=base;
- if(fix===undefined){
-  const cand=(await staffAxis(page,base))==='v'?[90,270]:[0,180];let best=null;
-  for(const f of cand){const pr=await probeTop(page,(base+f)%360,wi),sc=(pr.v?200:0)+pr.conf+(best?-30:0);if(!best||sc>best.sc)best={f,sc,pr};if(pr.v)break}
-  fix=best.f;P.probe=best.pr;
- }else P.probe=await probeTop(page,(base+fix)%360,wi);
- P.fix=fix;P.rot=(base+fix)%360;
- const vp=page.getViewport({scale:1,rotation:P.rot});P.w=vp.width;P.h=vp.height;P.paper=paper(P.w,P.h);
- await readFull(P,page,wi);P.err=false;P.big=null}
+ const page=await NT.docs[P.d].pdf.getPage(P.i),base=page.rotate||0;
+ const run=async f=>{const T={d:P.d,i:P.i,base,fix:f,rot:(base+f)%360},vp=page.getViewport({scale:1,rotation:T.rot});T.w=vp.width;T.h=vp.height;T.paper=paper(T.w,T.h);await readFull(T,page,wi);T.probe=probeOf(T);return T};
+ let T;
+ if(fix===undefined){const cand=(await staffAxis(page,base))==='v'?[90,270]:[0,180];T=await run(cand[0]);
+  if(!T.probe.v&&T.probe.na>=2&&T.probe.all<55){const U=await run(cand[1]);if(U.probe.v||U.probe.all>T.probe.all+15)T=U}}
+ else T=await run(fix);
+ for(const k of['base','fix','rot','w','h','paper','lines','H','wh','th','mid','probe'])P[k]=T[k];P.err=false;P.big=null}
 // Vorschaubilder ohne Texterkennung (beim Laden einer gespeicherten Erkennung)
 async function ntThumb(P){const page=await NT.docs[P.d].pdf.getPage(P.i),v1=page.getViewport({scale:1,rotation:P.rot});thumbs(P,await renderTo(page,P.rot,480/v1.width))}
 async function ntBig(P){if(P.big)return P.big;const page=await NT.docs[P.d].pdf.getPage(P.i),c=await renderTo(page,P.rot,1100/Math.max(P.w,P.h));return P.big=c.toDataURL('image/jpeg',.85)}
@@ -238,6 +257,7 @@ function resolveDoc(d){
 // Stimmen-Einheiten über Seiten. Seite ohne Beschriftung = Fortsetzung der vorherigen Stimme.
 // Bereich mit Stimme «>» (von Hand) = Fortsetzung. Automatisch Fortsetzung: einziger Bereich oben auf der Seite, gleiche
 // Stimme wie die vorherige, die bis zum Seitenende ging, und gleiche Beschriftung oder kleine Kopfzeile (z. B. «2nd Cornet – 2»).
+const labKey=t=>normLabel(String(t).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Beschriftung ohne Seitenzahl «- 2 -»
 const isCont=R=>!!R&&((R.items||[]).length===1&&R.items[0].v==='>'||(!R.manual&&R.cont));
 function buildSegs(){
  const out=[],same=(a,b)=>a.length&&a.length===b.length&&a.every(i=>b.some(j=>j.v===i.v));
@@ -246,7 +266,7 @@ function buildSegs(){
    for(const R of P.regions)R.cont=false;
    if(!P.regions.length){if(cur)cur.parts.push({p:pi,y0:0,y1:1});else{cur={parts:[{p:pi,y0:0,y1:1}],items:[],lab:null,r:null};out.push(cur)}continue}
    for(const R of P.regions){const part={p:pi,y0:R.y0,y1:R.y1},last=cur&&cur.parts[cur.parts.length-1];
-    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&(R.small||(R.lab&&cur.lab&&normLabel(R.lab)===normLabel(cur.lab))))R.cont=true;
+    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&(R.small||(R.lab&&cur.lab&&labKey(R.lab)===labKey(cur.lab))))R.cont=true;
     if(isCont(R)){if(cur)cur.parts.push(part);else{cur={parts:[part],items:[],lab:null,r:null};out.push(cur)}continue}
     cur={parts:[part],items:R.items||[],lab:R.lab,r:R.r};out.push(cur)}}});
  return out}

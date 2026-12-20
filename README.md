@@ -94,7 +94,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.1.0** (18.12.2026)
+Aktuell: **2.2.0** (20.12.2026)
+
+- 2.2.0: Stimmen-Erkennung etwa 20-mal schneller: Notensysteme werden übersprungen, gelesen werden nur der Kopf der Seite und grosse Lücken (Titel, Stimmen-Beschriftungen), alles in einem Durchgang pro Seite; Lage der Seite ohne zusätzliche Probe; bis zu 4 Erkennungen parallel; Seitenzahlen wie «- 2 -» gelten nicht als Stimmennummer, Folgeseiten mit gleicher Beschriftung werden angehängt. Menü: «Einsortieren» als Untermenü von «Alle Stücke» (nur wenn es lose PDFs gibt)
 
 - 2.1.0: Vorlagen für die Besetzung (erstellen, bearbeiten, löschen, übernehmen; für alle); Brass-Band-Vorlage mit «Cornet»; Stimmen-Erkennung: «Fortsetzung der vorherigen Stimme» von Hand wählbar, Folgeseiten mit kleiner Kopfzeile oder gleicher Beschriftung werden automatisch als Fortsetzung erkannt, Seiten ohne Beschriftung gehören immer zur vorherigen Stimme; Lernen aus Korrekturen; Stückseite linksbündig, Reiter ohne Scrollbalken
 

@@ -67,7 +67,7 @@ async function stStart(x,force){
   if(queue.length){prog('Texterkennung wird gestartet …',.3);await needLib('ocr');const q=[...queue],total=q.length;let done=0,err=0,last='';
    const wk=async wi=>{while(q.length){const P=q.shift();try{await analyzePage(P,wi)}catch(e){console.warn(e);err++;last=e&&e.message||String(e);Object.assign(P,{lines:[],H:0,wh:[],base:0,fix:0,rot:0,probe:null,err:true});const pg=await NT.docs[P.d].pdf.getPage(P.i),vp=pg.getViewport({scale:1});Object.assign(P,{w:vp.width,h:vp.height,paper:paper(vp.width,vp.height)});try{await ntThumb(P)}catch{}}
     done++;prog(`Seite ${done} von ${total} gelesen …`,.3+.7*done/total)}};
-   await Promise.all([wk(0),wk(1)]);
+   await Promise.all(Array.from({length:NW},(_,i)=>wk(i)));
    if(err===total)throw new Error('Die Texterkennung hat nicht funktioniert: '+last)}
   NT.docs.forEach((_,d)=>resolveDoc(d));rebuild();n=queue.length});
  const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0};S.view='stimmen';S.st='edit';render();

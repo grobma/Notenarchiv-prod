@@ -238,3 +238,8 @@ label.ck input{width:auto}
 .row.nw{flex-wrap:nowrap}
 select.wa{width:auto}
 @media(max-width:900px){.bev{grid-template-columns:1fr auto}.bev input[data-bw]{grid-column:1/-1;grid-row:2}}
+
+/* 2.2.0: Einsortieren als Untermenü von «Alle Stücke», in der Farbe der losen PDFs */
+.ni.sub{margin-left:14px;width:calc(100% - 14px);padding-top:5px;padding-bottom:5px;font-size:14px;color:var(--br);box-shadow:inset 2px 0 0 var(--br)}
+.ni.sub small{opacity:1;font-weight:700}
+.ni.sub.on{background:var(--soft);color:var(--br)}
