@@ -28,6 +28,8 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   einsortieren.js           lose PDFs zu Stücken machen
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
+  mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
+                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Link für Mitglieder (cfg.ml)
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
@@ -97,7 +99,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
 - **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
-- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. Wer ein Modul entfernt, muss diese Stellen prüfen.
+- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. `data.js` überspringt den Ordner `Mappen` im Konzertordner (kein Stück); die Konzertansicht zeigt `mapPan()` (mappen.js), und `cmeta()` behält `concerts[name].mp`. Wer ein Modul entfernt, muss diese Stellen prüfen.
 
 ## Testen
 

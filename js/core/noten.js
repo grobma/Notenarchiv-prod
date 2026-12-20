@@ -405,10 +405,11 @@ async function ntPdf(parts,src,cache={}){
 /* ---------- Druck: viele Stimmen auf ein Papierformat ---------- */
 // jobs: [{parts:[{f,i,r,y0,y1}], src: f => Bytes, key: Zwischenspeicher-Name, label}] in Druckreihenfolge.
 // opt: {paper:'auto'|'A4'|'A5'|'A3', two: 2 A5 auf ein A4-Blatt (mit Schnittlinie), duplex: jede Stimme beginnt auf
-// einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern}
+// einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern, caches: Zwischenspeicher pro key, um ihn über mehrere
+// Aufrufe weiterzuverwenden (z. B. Mappen)}
 // Liefert {bytes, pages, small:[Bezeichnungen stark verkleinerter Stimmen]}
 async function ntPrint(jobs,opt,P){
- const out=await PDFLib.PDFDocument.create(),caches={},small=new Set(),mx=opt.grow?Math.SQRT2:MXS,[aw,ah]=PAPER.A4;
+ const out=await PDFLib.PDFDocument.create(),caches=opt.caches||{},small=new Set(),mx=opt.grow?Math.SQRT2:MXS,[aw,ah]=PAPER.A4;
  let half=null;   // A4-Blatt mit erst einer A5-Hälfte: {pg, q}
  const cutLine=(pg,q)=>{const o={thickness:.5,color:PDFLib.rgb(.65,.65,.65),dashArray:[5,4]};
   if(q)pg.drawLine({start:{x:0,y:ah/2},end:{x:aw,y:ah/2},...o});else pg.drawLine({start:{x:ah/2,y:0},end:{x:ah/2,y:aw},...o})};
