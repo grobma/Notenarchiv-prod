@@ -95,7 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.4.1** (20.12.2026)
+Aktuell: **2.5.0** (20.12.2026)
+
+- 2.5.0: Einheitliche Bedienung: ein Hauptknopf pro Ansicht («Neues Stück» oben und «Bearbeiten» als normale Knöpfe), Konzert mit Menü ⋯ wie das Stück (Ordner in OneDrive öffnen, Konzert löschen), korrekte Einzahl/Mehrzahl überall statt «Stück(e)», «Konzert anlegen» statt «Speichern» beim neuen Konzert, Einstellungen gruppiert (für das ganze Archiv, dieser Browser, Archiv und Konto) und als Menüpunkt in der Seitenleiste, Übersicht mit «Stücke ohne erkannte Stimmen», kürzerer Suchtext auf dem Handy. Regeln in MODULE.md ergänzt
 
 - 2.4.1: Druck: bei «Bestimmte Stimmen» stehen die gewählten Stimmen untereinander, jede mit eigener Anzahl; bei Stücken ohne erkannte Stimmen direkter Link «Stimmen erkennen», danach zurück in die Druckzentrale
 

@@ -84,6 +84,13 @@ Dann in `index.html` vor `main.js` eintragen:
   - Meldungen mit `toast('Text')`, Fehler mit `toast('Text', 1)`; Fehler bleiben stehen, bis man sie antippt.
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
+  - **Ein Hauptknopf pro Ansicht** (`b p`): die wichtigste Aktion der Seite (z. B. «Neues Konzert», «PDF erstellen», «Stimmen erkennen»). Alles andere sind normale Knöpfe (`b`). «Neues Stück» oben ist ein normaler Knopf, damit der Hauptknopf der Seite hervorsticht.
+  - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
+  - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
+  - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
+  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
+  - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
+  - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
 - **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. Wer ein Modul entfernt, muss diese Stellen prüfen.
 

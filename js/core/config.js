@@ -7,5 +7,5 @@ const ACC=[['indigo','Indigo','#3322e8','#a59cff'],['blau','Blau','#2563eb','#7a
 const applyTheme=()=>{const t=localStorage.getItem('na_theme')||'auto',r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
  const a=ACC.find(x=>x[0]===localStorage.getItem('na_acc'))||ACC[0],[,,L,D]=a,dk=`--ac:${D};--soft:color-mix(in srgb,${D} 16%,#131c2e)`;let st=document.getElementById('accst');if(!st){st=document.createElement('style');st.id='accst';document.head.appendChild(st)}
  st.textContent=a===ACC[0]?'':`:root{--ac:${L};--soft:color-mix(in srgb,${L} 11%,#fff)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${dk}}}:root[data-theme=dark]{${dk}}`};applyTheme();
-const VER='2.4.1',VERD='20.12.2026';
+const VER='2.5.0',VERD='20.12.2026';
 const CFG={clientId:'6ea3f370-5ea4-400b-94ca-7a42aa3bcbbb',authority:'https://login.microsoftonline.com/common'};

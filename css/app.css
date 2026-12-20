@@ -282,3 +282,10 @@ select.wa{width:auto}
 .drvs .it>span{flex:1}
 a.lkt{cursor:pointer;text-decoration:none;color:#000}
 a.lkt:hover{text-decoration:underline}
+
+/* 2.5.0: einheitliche Bedienung */
+.setsec{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:18px 0 0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;grid-column:1/-1}
+.setsec:first-child{margin-top:0}
+.setsec small{text-transform:none;letter-spacing:0;font-weight:400}
+.foot .ni{margin-bottom:8px}
+.foot .fi{font-size:12px;color:var(--mu);padding:0 12px;line-height:1.5}

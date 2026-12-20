@@ -18,7 +18,7 @@ const stFilt=x=>{const st=stOf(x);return S.nst==='no'?!st&&x.pdfs.length>0:S.nst
 function stTab(x){const st=stOf(x);
  if(!st)return`<h3>PDFs</h3>${pdfsHtml(x)}${x.pdfs.length?`<div class="stcta"><div><b>Stimmen erkennen</b><p class="mu">Die PDFs werden gelesen und in einzelne Stimmen aufgeteilt. Das Ergebnis lässt sich danach prüfen und korrigieren.</p></div><button class="b p" data-a="stNew">Stimmen erkennen</button></div>`:''}`;
  const ms=vMissing(st.v),orig=`<details class="orig"><summary>Original-PDFs (${x.pdfs.length})</summary>${pdfsHtml(x)}</details>`;
- const head=`<div class="row sp stcard"><div class="f1"><b>${st.v.length} Stimmen</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><div class="row"><button class="b p" data-a="drPiece" data-v="${esc(x.id)}">Drucken</button><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st.pdf?'':'<button class="b" data-a="stMk">Einzel-PDFs erstellen</button>'}</div></div>
+ const head=`<div class="row sp stcard"><div class="f1"><b>${pl(st.v.length,'Stimme','Stimmen')}</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><div class="row"><button class="b p" data-a="drPiece" data-v="${esc(x.id)}">Drucken</button><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st.pdf?'':'<button class="b" data-a="stMk">Einzel-PDFs erstellen</button>'}</div></div>
  ${st.x?`<div class="warn row sp"><span>${st.x===1?'1 Seite gehört':`${st.x} Seiten gehören`} zu keiner Stimme.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>`:''}
  ${stChanged(x)?'<div class="warn row sp"><span>Die PDFs wurden seit der Erkennung geändert.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>':''}`;
  if(!SJ||SJ.id!==x.id){stLoad(x);return head+'<p class="mu">Stimmen werden geladen …</p>'+orig}
@@ -70,7 +70,7 @@ async function stStart(x,force){
    if(err===total)throw new Error('Die Texterkennung hat nicht funktioniert: '+last)}
   NT.docs.forEach((_,d)=>resolveDoc(d));rebuild();n=queue.length});
  const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0};S.view='stimmen';S.st='edit';render();
- if(j&&n)toast(`${n} Seite(n) aus geänderten PDFs neu gelesen`)}
+ if(j&&n)toast(`${pl(n,'Seite','Seiten')} aus geänderten PDFs neu gelesen`)}
 const docShort=P=>NT.docs[P.d].n.replace(/\.pdf$/i,'');
 const pUns=P=>P.regions.some(r=>(r.unsure||!(r.items||[]).length)&&!r.manual&&!isCont(r));
 // Seite gehört zu keiner Stimme (Fortsetzung ohne vorherige Stimme oder Bereich ohne Stimme)
@@ -101,10 +101,10 @@ function stEditor(x){const d=m(x),vs=ntVoices(),ms=vMissing(vs.map(v=>v.k)),f=FL
  return`<div class="ptop"><button class="b" data-a="stCancel">← Abbrechen</button><div class="row"><label class="ck"><input type="checkbox" id="stmk"${ED.mk?' checked':''}> Einzel-PDFs im Ordner «Stimmen» erstellen</label><button class="b p" data-a="stSave">Speichern</button></div></div>
  <div class="bar"><h1>Stimmen zuteilen<small>${esc(d.title)}</small></h1></div>
  <div class="edg"><div class="f1">
-  <div class="pan"><h3>PDFs</h3>${NT.docs.map((doc,i)=>`<div class="it"><span><b>${esc(doc.n)}</b><small>${doc.pdf.numPages} Seite(n)</small></span><select data-stl="${i}" aria-label="Vorlage für ${esc(doc.n)}">${LAY.map(([v,l])=>`<option value="${v}"${(doc.score?'score':doc.layout||'auto')===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<p class="mu mt8">Pro Bereich die Stimme prüfen und bei Bedarf wählen. Mit ↻ eine Seite drehen, mit ✂ teilen oder den Schnitt entfernen. Auf eine Seite klicken, um sie gross anzuzeigen.</p></div>
+  <div class="pan"><h3>PDFs</h3>${NT.docs.map((doc,i)=>`<div class="it"><span><b>${esc(doc.n)}</b><small>${pl(doc.pdf.numPages,'Seite','Seiten')}</small></span><select data-stl="${i}" aria-label="Vorlage für ${esc(doc.n)}">${LAY.map(([v,l])=>`<option value="${v}"${(doc.score?'score':doc.layout||'auto')===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<p class="mu mt8">Pro Bereich die Stimme prüfen und bei Bedarf wählen. Mit ↻ eine Seite drehen, mit ✂ teilen oder den Schnitt entfernen. Auf eine Seite klicken, um sie gross anzuzeigen.</p></div>
   <div class="row chips">${FL.map(([k,l,fn])=>`<button class="chip ${ED.filt===k?'on':''}" data-a="stFilt" data-v="${k}">${l} (${NT.pages.filter(fn).length})</button>`).join('')}</div>
   <div class="stpages">${show.map(([P,i])=>pageCard(P,i)).join('')||'<p class="mu">Keine Seiten in dieser Auswahl.</p>'}</div>
- </div><aside class="pan edside"><h3>Ergebnis: ${vs.length} Stimmen</h3>${vs.map(v=>`<div class="it"><span>${esc(v.n)}<small>${esc(v.src)}</small></span></div>`).join('')||'<p class="mu">Noch keine Stimme zugeteilt.</p>'}${ms.length?`<p class="mu mt8">Fehlt: ${esc(ms.join(', '))}</p>`:''}${(()=>{const n=NT.pages.filter(pNone).length;return n?`<div class="warn mt8">${n} Seite(n) gehören zu keiner Stimme. <button class="lk mini" data-a="stFilt" data-v="none">Anzeigen</button></div>`:''})()}</aside></div>`}
+ </div><aside class="pan edside"><h3>Ergebnis: ${pl(vs.length,'Stimme','Stimmen')}</h3>${vs.map(v=>`<div class="it"><span>${esc(v.n)}<small>${esc(v.src)}</small></span></div>`).join('')||'<p class="mu">Noch keine Stimme zugeteilt.</p>'}${ms.length?`<p class="mu mt8">Fehlt: ${esc(ms.join(', '))}</p>`:''}${(()=>{const n=NT.pages.filter(pNone).length;return n?`<div class="warn mt8">${n===1?'1 Seite gehört':`${n} Seiten gehören`} zu keiner Stimme. <button class="lk mini" data-a="stFilt" data-v="none">Anzeigen</button></div>`:''})()}</aside></div>`}
 // Grossansicht einer Seite im Dialog
 async function stBig(ix){if(!NT)return;ix=(ix+NT.pages.length)%NT.pages.length;ED.big=ix;const P=NT.pages[ix],d=$('#dlg');
  d.className='wide stdlg';d.onclose=()=>{if(ED)ED.big=null};
@@ -159,7 +159,7 @@ Object.assign(A,{
   let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();saveM();
-  ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
+  ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${pl(vs.length,'Stimme','Stimmen')} gespeichert`);await dropOld(old)},
  async stMk(){const x=byId(S.sel),st=stOf(x);if(!SJ||!SJ.j)return;let old=[];
   await work('Einzel-PDFs werden erstellt …',async()=>{old=await writeVoices(x,SJ.j.voices,srcOfX(x),(t,f)=>prog(t,f))});
   S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};saveM();SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},
