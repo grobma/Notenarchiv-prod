@@ -23,7 +23,10 @@ function mapPan(c){if(!c.items.length)return'';const st=mpState(c),mp=mpOf(c),{s
  return`<div class="pan"><h3>Für Mitglieder</h3>${stat}
  ${skip.length?`<p class="mu mb10">Nicht in den Mappen (Stimmen nicht erkannt): ${esc(skip.join(', '))}</p>`:''}
  <div class="row"><button class="b" data-a="mpDlg">${st==='none'?'Mappen erstellen':st==='old'?'Mappen aktualisieren':'Mappen neu erstellen'}</button>${mp&&c.dir?'<button class="b" data-a="mpOpen">Mappen in OneDrive öffnen ↗</button>':''}</div>
- <div class="it mt"><span>Link für Mitglieder<small>${ln?esc(ln):'Noch kein Link hinterlegt'}</small></span>${ln?'<button class="b sm" data-a="mlCopy">Link kopieren</button>':''}<button class="b sm" data-a="mlDlg">${ln?'Ändern':'Link hinterlegen'}</button></div></div>`}
+ <div class="it mt"><span>Link für Mitglieder<small>${ln?esc(ln):'Noch kein Link. Er wird einmal in den Einstellungen hinterlegt und gilt für alle Konzerte.'}</small></span>${ln?'<button class="b sm" data-a="mlCopy">Link kopieren</button>':'<button class="b sm" data-a="nav" data-v="settings">Zu den Einstellungen</button>'}</div></div>`}
+// Bereich in den Einstellungen («Für das ganze Archiv»)
+const mlPan=()=>{const ln=mpLink();return`<div class="pan"><h3>Link für Mitglieder</h3><p class="mu mb10">Nur-Lesen-Link auf den Ordner «Aktuelle Literatur». Damit öffnen die Mitglieder alle Konzerte und Mappen in OneDrive, ohne Anmeldung. Er gilt für alle Konzerte und lässt sich in jedem Konzert unter «Für Mitglieder» kopieren.</p>
+ <div class="it"><span>${ln?`<a href="${esc(ln)}" target="_blank" rel="noopener">${esc(ln)}</a>`:'<span class="mu">Noch kein Link hinterlegt</span>'}</span>${ln?'<button class="b sm" data-a="mlCopy">Link kopieren</button>':''}<button class="b sm" data-a="mlDlg">${ln?'Ändern':'Link hinterlegen'}</button></div></div>`};
 
 /* ---------- Mappen erstellen ---------- */
 // Erkennung eines Stücks lesen (_stimmen.json)

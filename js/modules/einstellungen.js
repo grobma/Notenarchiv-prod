@@ -4,6 +4,7 @@ VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStor
  return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg">
  <h2 class="setsec">Für das ganze Archiv<small>gilt für alle, die das Archiv verwalten</small></h2>
  ${besPan()}
+ ${typeof mlPan==='function'?mlPan():''}
  <h2 class="setsec">Dieser Browser<small>nur auf diesem Gerät</small></h2>
  <div class="pan"><h3>Darstellung</h3><p class="mu mb10">«Automatisch» folgt der Einstellung des Geräts.</p><div class="thm">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>`<button class="thc ${t===v?'on':''}" data-a="setTheme" data-v="${v}" aria-pressed="${t===v}"><span class="tpv ${v}"><i></i><i></i></span>${l}</button>`).join('')}</div></div>
  <div class="pan"><h3>Farbe</h3><p class="mu mb10">Akzentfarbe für Knöpfe, Auswahl und Hervorhebungen.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${a===k?'on':''}" data-a="setAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${a===k}" aria-label="${n}"><i>${a===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div></div>

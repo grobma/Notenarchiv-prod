@@ -14,7 +14,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
-- **Mappen für Mitglieder:** pro Konzert auf Knopfdruck der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Ändern sich Programm, Stimmen oder Besetzung, zeigt das Konzert «Die Mappen sind veraltet» mit «Mappen aktualisieren». Der Nur-Lesen-Link für die Mitglieder lässt sich im Konzert hinterlegen (oder von OneDrive erstellen) und kopieren.
+- **Mappen für Mitglieder:** pro Konzert auf Knopfdruck der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Ändern sich Programm, Stimmen oder Besetzung, zeigt das Konzert «Die Mappen sind veraltet» mit «Mappen aktualisieren». Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
 - **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
@@ -74,7 +74,7 @@ Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder de
 
 ### 4. Mitglieder
 
-Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* (jeder mit dem Link) erstellen und weitergeben, oder in einem Konzert unter «Für Mitglieder» → «Link hinterlegen» von der App erstellen lassen. Die Mitglieder brauchen weder die App noch ein Konto: Sie öffnen das Konzert, darin `Mappen`, und drucken ihre Stimme. Eine eigene Mitgliederseite mit Stimmenauswahl ist ohne eigenen Server nicht möglich, weil Microsoft Seiten ohne Anmeldung keinen Zugriff auf OneDrive-Dateien gibt.
+Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* (jeder mit dem Link) erstellen und weitergeben, oder in den Einstellungen unter «Link für Mitglieder» hinterlegen bzw. von der App erstellen lassen. Die Mitglieder brauchen weder die App noch ein Konto: Sie öffnen das Konzert, darin `Mappen`, und drucken ihre Stimme. Eine eigene Mitgliederseite mit Stimmenauswahl ist ohne eigenen Server nicht möglich, weil Microsoft Seiten ohne Anmeldung keinen Zugriff auf OneDrive-Dateien gibt.
 
 ## Technik
 
@@ -97,8 +97,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* (jeder mit dem Lin
 
 ## Version
 
-Aktuell: **2.10.0** (20.12.2026)
+Aktuell: **2.10.1** (20.12.2026)
 
+- 2.10.1: Link für Mitglieder in den Einstellungen unter «Für das ganze Archiv» (einmal hinterlegen, gilt für alle Konzerte); im Konzert nur noch «Link kopieren».
 - 2.10.0: Mappen für Mitglieder (Modul `mappen.js`): im Konzert «Für Mitglieder» → «Mappen erstellen» legt im Konzertordner `Mappen` an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, druckfertig (A4, A5 oder automatisch). Hinweis «veraltet» bei Änderungen an Programm, Stimmen oder Besetzung (`concerts[name].mp` in `_notenarchiv.json`). Link für Mitglieder (`cfg.ml`) hinterlegen, von OneDrive erstellen lassen, kopieren. Der Ordner `Mappen` zählt nicht als Stück im Konzert.
 - 2.9.0: Hilfe: kleine ?-Zeichen bei Überschriften (antippen zeigt eine kurze Erklärung, «Mehr dazu» die ganze), Maus-Hinweise an wichtigen Knöpfen und ein Hilfe-Assistent (runder ?-Knopf unten rechts). Der Assistent kennt die aktuelle Seite, schlägt passende Fragen vor (z. B. bei Seiten ohne Stimme), beantwortet freie Fragen aus den Hilfetexten (tolerant gegenüber Tippfehlern, ohne Server und ohne KI) und bietet Knöpfe wie «Zuteilung prüfen» oder «Zeig es mir». Alle Texte in `js/modules/hilfe-texte.js`. Auf Handy und Tablet bedienbar (Assistent im Vollbild, Hinweise von unten). ?-Zeichen ausschaltbar in den Einstellungen unter «Dieser Browser».
 - 2.8.0: Stimmen druckfertig: Einzel-PDFs und Druck schneiden weisse Ränder weg, stellen schiefe Scans anhand der Notenlinien gerade (bis ±3°) und passen jede Seite auf A4 oder A5 ein (halbe Seiten und A5-Seiten auf A5, sonst A4; hoch oder quer wie der Inhalt, z. B. Partitur quer), oben bündig mit 5 mm Rand. Druck: Papier «Automatisch» (neu Standard) und «2 A5-Seiten auf ein A4-Blatt» mit Schnittlinie
