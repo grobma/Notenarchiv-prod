@@ -18,7 +18,7 @@ const stFilt=x=>{const st=stOf(x);return S.nst==='no'?!st&&x.pdfs.length>0:S.nst
 function stTab(x){const st=stOf(x);
  if(!st)return`<h3>PDFs</h3>${pdfsHtml(x)}${x.pdfs.length?`<div class="stcta"><div><b>Stimmen erkennen</b><p class="mu">Die PDFs werden gelesen und in einzelne Stimmen aufgeteilt. Das Ergebnis lässt sich danach prüfen und korrigieren.</p></div><button class="b p" data-a="stNew">Stimmen erkennen</button></div>`:''}`;
  const ms=vMissing(st.v),orig=`<details class="orig"><summary>Original-PDFs (${x.pdfs.length})</summary>${pdfsHtml(x)}</details>`;
- const head=`<div class="row sp stcard"><div class="f1"><b>${st.v.length} Stimmen</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><div class="row"><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st.pdf?'':'<button class="b" data-a="stMk">Einzel-PDFs erstellen</button>'}</div></div>
+ const head=`<div class="row sp stcard"><div class="f1"><b>${st.v.length} Stimmen</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><div class="row"><button class="b p" data-a="drPiece" data-v="${esc(x.id)}">Drucken</button><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st.pdf?'':'<button class="b" data-a="stMk">Einzel-PDFs erstellen</button>'}</div></div>
  ${st.x?`<div class="warn row sp"><span>${st.x===1?'1 Seite gehört':`${st.x} Seiten gehören`} zu keiner Stimme.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>`:''}
  ${stChanged(x)?'<div class="warn row sp"><span>Die PDFs wurden seit der Erkennung geändert.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>':''}`;
  if(!SJ||SJ.id!==x.id){stLoad(x);return head+'<p class="mu">Stimmen werden geladen …</p>'+orig}
@@ -157,7 +157,7 @@ Object.assign(A,{
   let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();saveM();
-  ED.dirty=false;stLeave();SJ=null;S.view='pieces';S.st=null;S.tab='noten';render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
+  ED.dirty=false;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);S.view='pieces';S.st=null;S.tab='noten';render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
  async stMk(){const x=byId(S.sel),st=stOf(x);if(!SJ||!SJ.j)return;let old=[];
   await work('Einzel-PDFs werden erstellt …',async()=>{old=await writeVoices(x,SJ.j.voices,srcOfX(x),(t,f)=>prog(t,f))});
   S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};saveM();SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},

@@ -30,6 +30,8 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
+  druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
+                            PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
 lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html

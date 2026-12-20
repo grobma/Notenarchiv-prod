@@ -33,15 +33,16 @@ function besPan(){const e=S.be;
  const T=S.beT||{t:'bes'},mv=(t,v)=>`<button class="mini" data-a="beMove" data-v="${t},${v},-1" title="Nach oben" aria-label="Nach oben">↑</button><button class="mini" data-a="beMove" data-v="${t},${v},1" title="Nach unten" aria-label="Nach unten">↓</button>`;
  return`<div class="pan"><div class="row sp mb10"><h3>${T.t==='tpl'?(T.i<0?'Neue Vorlage':'Vorlage bearbeiten'):'Besetzung bearbeiten'}</h3><select id="beTpl" class="wa" aria-label="Vorlage laden"><option value="">Vorlage laden …</option>${tpls().map((t,i)=>`<option value="${i}">${esc(t.n)}</option>`).join('')}<option value="empty">Leer</option></select></div>
  ${T.t==='tpl'?`<label class="mb10">Name der Vorlage<input id="beTn" value="${esc(T.n||'')}" placeholder="z. B. Harmonie"></label>`:''}
- <p class="mu mb10">Für die Brass-Band-Stimmen gibt es eine eingebaute Erkennung (deutsch und englisch). Für eigene Stimmen Suchwörter angeben, wie sie auf den Noten stehen, durch Komma getrennt.</p>
+ <p class="mu mb10">Für die Brass-Band-Stimmen gibt es eine eingebaute Erkennung (deutsch und englisch). Für eigene Stimmen Suchwörter angeben, wie sie auf den Noten stehen, durch Komma getrennt. Die Zahl ist die Standardanzahl beim Drucken.</p>
  ${e.map((g,gi)=>`<div class="beg"><div class="row nw"><input data-bg="${gi}" value="${esc(g.g)}" class="f2" aria-label="Name des Registers" placeholder="Name des Registers">${mv('g',gi)}<button class="mini del" data-a="beDel" data-v="g,${gi}" title="Register löschen" aria-label="Register löschen">${IC.del}</button></div>
-  ${g.v.map((v,vi)=>`<div class="bev"><input data-bn="${gi},${vi}" value="${esc(v.n)}" aria-label="Name der Stimme" placeholder="Name der Stimme"><input data-bw="${gi},${vi}" value="${esc((v.w||[]).join(', '))}" placeholder="${BN[v.k]?'Weitere Suchwörter (optional)':'Suchwörter, z. B. ALPHORN'}" aria-label="Suchwörter für ${esc(v.n)}"><span class="row nw">${mv('v',gi+','+vi)}<button class="mini del" data-a="beDel" data-v="v,${gi},${vi}" title="Stimme entfernen" aria-label="Stimme entfernen">${IC.rm}</button></span></div>`).join('')}
+  ${g.v.map((v,vi)=>`<div class="bev"><input data-bn="${gi},${vi}" value="${esc(v.n)}" aria-label="Name der Stimme" placeholder="Name der Stimme"><input data-bw="${gi},${vi}" value="${esc((v.w||[]).join(', '))}" placeholder="${BN[v.k]?'Weitere Suchwörter (optional)':'Suchwörter, z. B. ALPHORN'}" aria-label="Suchwörter für ${esc(v.n)}"><input type="number" min="0" max="30" data-bc="${gi},${vi}" value="${v.c!=null?v.c:1}" title="Standardanzahl beim Drucken" aria-label="Standardanzahl beim Drucken für ${esc(v.n)}"><span class="row nw">${mv('v',gi+','+vi)}<button class="mini del" data-a="beDel" data-v="v,${gi},${vi}" title="Stimme entfernen" aria-label="Stimme entfernen">${IC.rm}</button></span></div>`).join('')}
   <button class="lk mini mt8" data-a="beAddV" data-v="${gi}">+ Stimme hinzufügen</button></div>`).join('')}
  <div class="row sp mt"><button class="b" data-a="beAddG">+ Register hinzufügen</button><div class="row"><button class="b" data-a="beCancel">Abbrechen</button><button class="b p" data-a="beSave">Speichern</button></div></div></div>`}
 document.addEventListener('input',e=>{const t=e.target,b=S.be;if(!b)return;
  if(t.id==='beTn'&&S.beT)S.beT.n=t.value;
  else if(t.dataset.bg!=null)b[+t.dataset.bg].g=t.value;
  else if(t.dataset.bn!=null){const[g,v]=t.dataset.bn.split(',').map(Number);b[g].v[v].n=t.value}
+ else if(t.dataset.bc!=null){const[g,v]=t.dataset.bc.split(',').map(Number);b[g].v[v].c=Math.max(0,Math.min(30,+t.value||0))}
  else if(t.dataset.bw!=null){const[g,v]=t.dataset.bw.split(',').map(Number);b[g].v[v].w=t.value.split(',').map(w=>w.trim()).filter(Boolean)}});
 document.addEventListener('change',async e=>{if(e.target.id!=='beTpl'||!S.be)return;const v=e.target.value;e.target.value='';if(!v)return;const t=v==='empty'?null:tpls()[+v];
  if(!await sure('Vorlage laden?',`Die Stimmen in der Bearbeitung werden durch ${t?`die Vorlage «${esc(t.n)}»`:'eine leere Besetzung'} ersetzt. Gespeichert wird erst mit «Speichern».`,'Vorlage laden'))return;
@@ -50,7 +51,7 @@ Object.assign(A,{
  beEdit(){S.be=clone(bes());S.beT={t:'bes'};render()},
  beCancel(){S.be=S.beT=null;render()},
  beAddG(){S.be.push({g:'',v:[]});render();const i=document.querySelectorAll('[data-bg]');if(i.length)i[i.length-1].focus()},
- beAddV(gi){const k='u'+Date.now().toString(36);S.be[+gi].v.push({k,n:'',w:[]});render();const i=document.querySelector(`[data-bn="${gi},${S.be[+gi].v.length-1}"]`);if(i)i.focus()},
+ beAddV(gi){const k='u'+Date.now().toString(36);S.be[+gi].v.push({k,n:'',w:[],c:1});render();const i=document.querySelector(`[data-bn="${gi},${S.be[+gi].v.length-1}"]`);if(i)i.focus()},
  beMove(v){const[t,...n]=v.split(','),q=n.map(Number),d=q.pop(),l=t==='g'?S.be:S.be[q[0]].v,i=t==='g'?q[0]:q[1],j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];render()},
  async beDel(v){const p=v.split(','),inBes=!S.beT||S.beT.t==='bes';
   if(p[0]==='g'){const g=S.be[+p[1]],n=inBes?g.v.reduce((a,x)=>a+beUse(x.k),0):0;if((g.v.length||n)&&!await sure('Register löschen?',`«${esc(g.g||'Ohne Name')}» wird mit ${g.v.length} Stimme(n) entfernt.${n?` Diese Stimmen sind bei ${n} Stück(en) zugeteilt; dort bleibt die Zuteilung erhalten, die Stimmen gelten aber nicht mehr als Teil der Besetzung.`:''}`,'Löschen'))return;S.be.splice(+p[1],1)}

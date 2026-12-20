@@ -9,14 +9,15 @@ const loadJs=src=>new Promise((o,e)=>{const s=document.createElement('script');s
 async function needLib(...ks){await Promise.all(ks.map(k=>LP[k]||(LP[k]=loadJs(LIBS[k]).catch(e=>{delete LP[k];throw e}))));if(window.pdfjsLib&&!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=libUrl('lib/pdf.worker.min.js')}
 
 /* ---------- Besetzung ---------- */
-// Register mit Stimmen. k: Schlüssel (eingebaute Erkennung für die Brass-Band-Schlüssel), n: Name, w: zusätzliche Suchwörter
+// Register mit Stimmen. k: Schlüssel (eingebaute Erkennung für die Brass-Band-Schlüssel), n: Name, w: zusätzliche Suchwörter,
+// c: Standardanzahl beim Drucken (fehlt: 1)
 const BES_BB=[
- {g:'Cornets',v:[{k:'sop',n:'Es-Sopran-Cornet'},{k:'solo',n:'Solo-Cornet'},{k:'rep',n:'Repiano-Cornet'},{k:'c2',n:'2. Cornet'},{k:'c3',n:'3. Cornet'},{k:'flg',n:'Flügelhorn'}]},
- {g:'Hörner und Mittelstimmen',v:[{k:'hs',n:'Solo-Es-Horn'},{k:'h1',n:'1. Es-Horn'},{k:'h2',n:'2. Es-Horn'},{k:'b1',n:'1. Bariton'},{k:'b2',n:'2. Bariton'},{k:'eu',n:'Euphonium'}]},
- {g:'Posaunen',v:[{k:'t1',n:'1. Posaune'},{k:'t2',n:'2. Posaune'},{k:'bt',n:'Bassposaune'}]},
- {g:'Bässe',v:[{k:'eb',n:'Es-Bass'},{k:'bb',n:'B-Bass'}]},
- {g:'Percussion',v:[{k:'pc',n:'Percussion'}]},
- {g:'Dirigent',v:[{k:'sc',n:'Partitur'}]}];
+ {g:'Cornets',v:[{k:'sop',c:1,n:'Es-Sopran-Cornet'},{k:'solo',c:4,n:'Solo-Cornet'},{k:'rep',c:1,n:'Repiano-Cornet'},{k:'c2',c:2,n:'2. Cornet'},{k:'c3',c:2,n:'3. Cornet'},{k:'flg',c:1,n:'Flügelhorn'}]},
+ {g:'Hörner und Mittelstimmen',v:[{k:'hs',c:1,n:'Solo-Es-Horn'},{k:'h1',c:1,n:'1. Es-Horn'},{k:'h2',c:1,n:'2. Es-Horn'},{k:'b1',c:1,n:'1. Bariton'},{k:'b2',c:1,n:'2. Bariton'},{k:'eu',c:2,n:'Euphonium'}]},
+ {g:'Posaunen',v:[{k:'t1',c:1,n:'1. Posaune'},{k:'t2',c:1,n:'2. Posaune'},{k:'bt',c:1,n:'Bassposaune'}]},
+ {g:'Bässe',v:[{k:'eb',c:2,n:'Es-Bass'},{k:'bb',c:2,n:'B-Bass'}]},
+ {g:'Percussion',v:[{k:'pc',c:2,n:'Percussion'}]},
+ {g:'Dirigent',v:[{k:'sc',c:1,n:'Partitur'}]}];
 const BN=Object.fromEntries(BES_BB.flatMap(g=>g.v.map(v=>[v.k,v.n])));
 const bes=()=>(S.M.cfg&&Array.isArray(S.M.cfg.bes))?S.M.cfg.bes:BES_BB;
 // Vorlagen für die Besetzung (für alle in _notenarchiv.json unter cfg.tpl: [{n: Name, bes}]); ohne gespeicherte Vorlagen: Brass Band
@@ -308,20 +309,39 @@ const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))
 
 /* ---------- PDF einer Stimme erzeugen ---------- */
 // src(f) liefert die Bytes einer Original-Datei. Jeder Teil wird in seiner Grösse übernommen (A5 bleibt A5).
+// eine Seite gedreht als eigene Seite (für Ausschnitte); leere Seiten ohne Inhalt: {blank, W, H}
+function ntPart(a,src,cache){const key=a.f+'|'+a.i+'|'+(a.r||0);
+ return cache[key]||(cache[key]=(async()=>{const{PDFDocument,degrees}=PDFLib;if(!cache[a.f])cache[a.f]=(async()=>PDFDocument.load(await src(a.f),{ignoreEncryption:true}))();
+  const sd=await cache[a.f],sp=sd.getPage(a.i-1),r=a.r||0,nd=await PDFDocument.create();if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}
+  const[e]=await nd.embedPages([sp]),w=e.width,h=e.height;
+  if(r===90)nd.addPage([h,w]).drawPage(e,{x:0,y:w,rotate:degrees(-90)});
+  else if(r===180)nd.addPage([w,h]).drawPage(e,{x:w,y:h,rotate:degrees(180)});
+  else if(r===270)nd.addPage([h,w]).drawPage(e,{x:h,y:0,rotate:degrees(90)});
+  else nd.addPage([w,h]).drawPage(e,{x:0,y:0});
+  const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}})())}
+// PDF einer Stimme: jeder Teil in seiner Grösse (A5 bleibt A5)
 async function ntPdf(parts,src,cache={}){
- const{PDFDocument,degrees}=PDFLib,out=await PDFDocument.create();
- for(const a of parts){const key=a.f+'|'+a.i+'|'+a.r;
-  if(!cache[key])cache[key]=(async()=>{if(!cache[a.f])cache[a.f]=PDFDocument.load(await src(a.f),{ignoreEncryption:true});
-   const sd=await cache[a.f],sp=sd.getPage(a.i-1),r=a.r||0,nd=await PDFDocument.create();if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}   // leere Seite ohne Inhalt
-   const[e]=await nd.embedPages([sp]);
-   const w=e.width,h=e.height;
-   if(r===90)nd.addPage([h,w]).drawPage(e,{x:0,y:w,rotate:degrees(-90)});
-   else if(r===180)nd.addPage([w,h]).drawPage(e,{x:w,y:h,rotate:degrees(180)});
-   else if(r===270)nd.addPage([h,w]).drawPage(e,{x:h,y:0,rotate:degrees(90)});
-   else nd.addPage([w,h]).drawPage(e,{x:0,y:0});
-   const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}})();
-  const c=await cache[key];
+ const out=await PDFLib.PDFDocument.create();
+ for(const a of parts){const c=await ntPart(a,src,cache);
   if(c.blank){out.addPage([c.W,c.H*(a.y1-a.y0)]);continue}
   const ep=await out.embedPage(c.np,{left:0,right:c.W,bottom:c.H*(1-a.y1),top:c.H*(1-a.y0)});
   out.addPage([c.W,c.H*(a.y1-a.y0)]).drawPage(ep,{x:0,y:0,width:ep.width,height:ep.height})}
  return out.save()}
+
+/* ---------- Druck: viele Stimmen auf ein Papierformat ---------- */
+const PAPER={A5:[419.53,595.28],A4:[595.28,841.89],A3:[841.89,1190.55]};
+// jobs: [{parts:[{f,i,r,y0,y1}], src: f => Bytes, key: Zwischenspeicher-Name, label}] in Druckreihenfolge.
+// opt: {paper:'A4', duplex: jede Stimme beginnt auf einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern}
+// Jeder Teil kommt auf ein eigenes Blatt (hoch oder quer wie der Teil), eingepasst und zentriert.
+// Liefert {bytes, pages, small:[Bezeichnungen stark verkleinerter Stimmen]}
+async function ntPrint(jobs,opt,P){
+ const out=await PDFLib.PDFDocument.create(),[pw0,ph0]=PAPER[opt.paper]||PAPER.A4,caches={},small=new Set();
+ for(let k=0;k<jobs.length;k++){const j=jobs[k],cache=caches[j.key]||(caches[j.key]={});if(P)P(`${j.label} (${k+1} von ${jobs.length})`,k/jobs.length);
+  if(opt.duplex&&out.getPageCount()%2)out.addPage([pw0,ph0]);
+  for(const a of j.parts){const c=await ntPart(a,j.src,cache),rw=c.W,rh=c.H*(a.y1-a.y0),q=rw>rh*1.05,pw=q?ph0:pw0,ph=q?pw0:ph0;
+   const pg=out.addPage([pw,ph]);if(c.blank)continue;
+   const sc=Math.min(pw/rw,ph/rh,opt.grow?Math.SQRT2:1);if(sc<.7)small.add(j.label);
+   const ep=await out.embedPage(c.np,{left:0,right:c.W,bottom:c.H*(1-a.y1),top:c.H*(1-a.y0)});
+   pg.drawPage(ep,{x:(pw-rw*sc)/2,y:(ph-rh*sc)/2,width:rw*sc,height:rh*sc})}}
+ if(P)P('PDF wird erstellt …',1);
+ return{bytes:await out.save(),pages:out.getPageCount(),small:[...small]}}
