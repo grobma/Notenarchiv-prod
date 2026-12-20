@@ -13,6 +13,10 @@ js/core/                    Kern, wird von allen Modulen gebraucht
                             IndexedDB (idb, idbClear), Dateiauswahl, Datum (fmt), Namenserkennung (parseName)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
+  noten.js                  Notenstimmen ohne Oberfläche: Bibliotheken laden (needLib), Besetzung (bes, BES_BB, vName,
+                            vMissing), Stimmenerkennung (voiceOf, matchVoice), Seitenanalyse mit Texterkennung,
+                            Bereiche/Schnitte, Sitzung NT, Speichern/Laden (ntSerialize, ntRestore), PDF einer Stimme (ntPdf),
+                            druckfertig machen (ntMeasure: Schieflage und Rand, ntSheet: A4/A5, ntPlace), Druck (ntPrint)
   onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF; GD.copyTo kopiert
                             auf dem Server), Archiv verbinden, lesbarer Ort (rootPath)
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),
@@ -20,13 +24,20 @@ js/core/                    Kern, wird von allen Modulen gebraucht
   ui.js                     Anmeldeseite (gate), Grundgerüst (shell), render(), Kern-Aktionen A, Ereignisse
 js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   uebersicht.js             Startseite
-  archiv.js                 Stückliste, Filter, Cover, Detailansicht, Bearbeiten, PDFs, neues Stück
+  archiv.js                 Stückliste, Filter, Cover, Stückseite mit Reitern, Bearbeiten, PDFs, neues Stück
   einsortieren.js           lose PDFs zu Stücken machen
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
-  einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js)
+  einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
+  druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
+                            PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
+  hilfe-texte.js            alle Hilfetexte (HELP): ein Eintrag pro Thema, Aufbau oben in der Datei
+  hilfe.js                  ?-Zeichen bei Überschriften, Maus-Hinweise, Hilfe-Assistent (Knopf unten rechts), Suche in HELP
+  stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
+                            Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
+lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html
 js/main.js                  Start der App, muss immer als letzte Datei geladen werden
 ```
 
@@ -43,7 +54,8 @@ Ein neues Modul hängt sich über vier Stellen in die App ein, alle in `js/core/
 | Eigene Ansicht im Hauptbereich | `VIEWS.meineansicht = () => '<div class="bar"><h1>…</h1></div>…'` |
 | Eintrag in der Seitenleiste | `NAV.push({view:'meineansicht', label:'Mein Modul', count:()=>S.data.length})` (`count` ist optional) |
 | Aktionen für Knöpfe | `Object.assign(A, { meineAktion(v){ … render() } })`, im HTML `<button data-a="meineAktion" data-v="…">` |
-| Abschnitt in der Detailansicht eines Stücks | `DETAIL.push(x => '<h3>…</h3>…')` |
+| Reiter auf der Stückseite | `DETAIL.push({id:'meinreiter', label:'Mein Reiter', html:x=>'…', count:x=>3})` (`count` optional). Eine einfache Funktion `x=>html` erscheint im Reiter «Angaben». |
+| Hilfethema (?-Zeichen und Assistent) | `HELP.push({id:'mein.thema', g:'Bereich', v:['meineansicht'], t:'Frage?', k:'stichwörter', tip:'kurz', txt:'<p>…</p>', at:['h3','Überschrift'], sel:'[data-a="meineAktion"]'})`, Aufbau siehe `hilfe-texte.js` |
 | Aktion während Hintergrund-Aktualisierung erlauben | `SAFE.add('meineAktion')` (nur für Aktionen, die nichts verändern) |
 
 ## Beispiel: neues Modul
@@ -66,7 +78,7 @@ Dann in `index.html` vor `main.js` eintragen:
 
 ## Regeln für Änderungen
 
-- **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
+- **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, gemeinsame Einstellungen in `S.M.cfg`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
 - **Dateien und Ordner:** über die Methoden von `GD`/`GF` (`getDirectoryHandle`, `getFileHandle`, `move`, `rename`, `del`) bzw. `put()`; längere Vorgänge mit `work('Text …', async()=>{…})` für den Fortschrittsbalken, Hintergrundarbeit mit `enq('Text', async()=>{…})`.
 - **Anzeigen:** Ansichten liefern HTML-Text; Werte aus dem Archiv immer mit `esc()` einsetzen. Nach einer Änderung `render()` aufrufen.
 - **Einheitliche Bedienung:**
@@ -76,8 +88,16 @@ Dann in `index.html` vor `main.js` eintragen:
   - Meldungen mit `toast('Text')`, Fehler mit `toast('Text', 1)`; Fehler bleiben stehen, bis man sie antippt.
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
+  - **Ein Hauptknopf pro Ansicht** (`b p`): die wichtigste Aktion der Seite (z. B. «Neues Konzert», «PDF erstellen», «Stimmen erkennen»). Alles andere sind normale Knöpfe (`b`). «Neues Stück» oben ist ein normaler Knopf, damit der Hauptknopf der Seite hervorsticht.
+  - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
+  - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
+  - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
+  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
+  - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
+  - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
+- **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
-- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Detailansicht im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`. Wer ein Modul entfernt, muss diese Stellen prüfen.
+- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. Wer ein Modul entfernt, muss diese Stellen prüfen.
 
 ## Testen
 

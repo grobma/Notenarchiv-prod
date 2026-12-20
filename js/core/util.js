@@ -32,3 +32,6 @@ const fmtTotal=s=>{const mi=Math.round(s/60);return mi>=60?`${Math.floor(mi/60)}
 const INSTR=/^(partitur|stimmen?|score|direktion|conductor|trompete|trumpet|cornet|kornett|fl(ü|u)gelhorn|horn|posaune|trombone|tuba|bass|euphonium|bariton|baritone|klarinette|clarinet|fl(ö|o)te|flute|oboe|fagott|sax\w*|schlagzeug|percussion|drums|pauken)\b/i;
 const ARR=/^(.*?)\s*\b(?:arranged by|arrangiert von|arrangement|bearbeitet von|bearbeitung|arr\.|arr\b|bearb\.|bearb\b)\s*[:\-]?\s*(.+)$/i;
 function parseName(n){const a=String(n).replace(/\.pdf$/i,'').split('_').map(s=>s.trim()).filter(Boolean);let part='';if(a.length>=3||(a.length===2&&INSTR.test(a[1])))part=a.pop();const r={t:a[0]||'',c:'',a:'',part},rest=a.slice(1).join(' ').trim();if(rest){const q=rest.match(ARR);if(q){r.c=q[1].trim();r.a=q[2].trim()}else r.c=rest}return r}
+
+// Anzahl mit Einzahl oder Mehrzahl: pl(1,'Stück','Stücke') → «1 Stück», pl(3,…) → «3 Stücke»
+const pl=(n,a,b)=>n+' '+(n===1?a:b);

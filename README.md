@@ -15,6 +15,11 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
+- **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
+- **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
+- **Druck (Druckzentrale):** Stimmen aus einem Konzert oder aus einzelnen Stücken zu einem Druck-PDF zusammenstellen. «Bestimmte Stimmen» (z. B. die eigene Euphonium-Stimme vom ganzen Konzert, pro Stück abwählbar) oder «Alle Stimmen» mit Anzahl pro Stimme (Standard aus der Besetzung). Sortierung nach Stimme (Mappen) oder nach Stück, Papier automatisch (A4, Karten A5) oder A4/A5/A3, 2 A5 auf ein A4-Blatt, Ränder weg und schiefe Scans gerade gestellt, doppelseitig, kleine Stimmen vergrössern, Übersicht mit fehlenden Stimmen. Erreichbar auch über «Drucken» auf der Stückseite und in der Konzertansicht.
+- **Besetzung und Vorlagen** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen, Vorlagen (z. B. Brass Band, Harmonie) erstellen, bearbeiten und übernehmen; gilt für das ganze Archiv
+- **Lernen aus Korrekturen:** Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung (für alle, in `_notenarchiv.json` unter `cfg.learn`). Gelerntes lässt sich in den Einstellungen ansehen und vergessen.
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
 - **Schnell:** Änderungen erscheinen sofort, Speichern und Umbenennen laufen im Hintergrund. Beim Start wird der zuletzt bekannte Stand angezeigt und im Hintergrund aktualisiert.
 - Hell, dunkel oder automatisch, für Handy und Computer
@@ -27,7 +32,9 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │   └── Radetzky/               ← Stück
 │       ├── Partitur.pdf
 │       ├── Trompete 1.pdf
-│       └── cover.jpg           (optional)
+│       ├── cover.jpg           (optional)
+│       ├── _stimmen.json       ← erkannte Stimmen (Modul Stimmen)
+│       └── Stimmen/            ← Einzel-PDFs pro Stimme (optional)
 ├── Aktuelle Literatur/         ← Konzerte, hier haben die Mitglieder Lesezugriff
 │   └── Frühjahrskonzert 2027/
 │       ├── 01 - Radetzky/
@@ -55,7 +62,7 @@ Es wird kein Client Secret benötigt und es darf auch keines in die Datei.
 
 Die App muss über **https** ausgeliefert werden, zum Beispiel mit GitHub Pages:
 
-1. `index.html` zusammen mit den Ordnern `css/` und `js/` veröffentlichen. Die Dateien gehören zusammen.
+1. `index.html` zusammen mit den Ordnern `css/`, `js/` und `lib/` veröffentlichen. Die Dateien gehören zusammen.
 2. In den Repository-Einstellungen unter *Pages* den Branch auswählen.
 3. Die Adresse des Ordners (z. B. `https://<name>.github.io/<repo>/`, mit Schrägstrich am Ende) als Umleitungs-URI bei der App-Registrierung eintragen. Die App verwendet diese Adresse auch dann, wenn sie über `…/index.html` aufgerufen wird.
 
@@ -73,7 +80,8 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 - Anmeldung mit [MSAL Browser](https://github.com/AzureAD/microsoft-authentication-library-for-js), Dateizugriff über die Microsoft Graph API (v1.0)
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
 - Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
-- Lesen der PDF-Texte mit [pdf.js](https://mozilla.github.io/pdf.js/), nur bei «Aus PDF lesen»
+- Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Aus PDF lesen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
+- Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
 - Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
 
 ## Bekannte Grenzen
@@ -82,10 +90,37 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 - Die Vorschläge aus Datei- und Ordnernamen erwarten ein Muster wie `Titel_Komponist arr. Arrangeur_Stimme.pdf` (Erkennung in `parseName`, `js/core/util.js`).
 - Auf dem iPhone verhindern manchmal Cookie-Einstellungen oder In-App-Browser die Anmeldung. Dann den Link direkt in Safari öffnen.
 - Die lokale Variante `Notenarchiv.html` (Ordner auf dem Computer) ist nicht auf dem Stand dieser Version.
+- Versionen vor 2.0.0 kennen die Besetzung (`cfg`) und die Stimmen-Zusammenfassung (`st`) in `_notenarchiv.json` nicht und entfernen sie beim Speichern. Deshalb nicht parallel mit einer älteren Version am selben Archiv arbeiten. `_stimmen.json` und der Ordner `Stimmen` bleiben in jedem Fall erhalten.
+- Die Stimmen-Erkennung kennt nur die englische Texterkennung; deutsche Stimmennamen funktionieren trotzdem über die Namensliste. Auf dem Handy ist sie langsam.
 
 ## Version
 
-Aktuell: **1.13.2** (17.12.2026)
+Aktuell: **2.9.0** (20.12.2026)
+
+- 2.9.0: Hilfe: kleine ?-Zeichen bei Überschriften (antippen zeigt eine kurze Erklärung, «Mehr dazu» die ganze), Maus-Hinweise an wichtigen Knöpfen und ein Hilfe-Assistent (runder ?-Knopf unten rechts). Der Assistent kennt die aktuelle Seite, schlägt passende Fragen vor (z. B. bei Seiten ohne Stimme), beantwortet freie Fragen aus den Hilfetexten (tolerant gegenüber Tippfehlern, ohne Server und ohne KI) und bietet Knöpfe wie «Zuteilung prüfen» oder «Zeig es mir». Alle Texte in `js/modules/hilfe-texte.js`. Auf Handy und Tablet bedienbar (Assistent im Vollbild, Hinweise von unten). ?-Zeichen ausschaltbar in den Einstellungen unter «Dieser Browser».
+- 2.8.0: Stimmen druckfertig: Einzel-PDFs und Druck schneiden weisse Ränder weg, stellen schiefe Scans anhand der Notenlinien gerade (bis ±3°) und passen jede Seite auf A4 oder A5 ein (halbe Seiten und A5-Seiten auf A5, sonst A4; hoch oder quer wie der Inhalt, z. B. Partitur quer), oben bündig mit 5 mm Rand. Druck: Papier «Automatisch» (neu Standard) und «2 A5-Seiten auf ein A4-Blatt» mit Schnittlinie
+
+- 2.7.0: Stimmen erkennen direkt beim Erfassen: im Dialog «Neues Stück» Häkchen «Danach Stimmen erkennen» (sobald PDFs gewählt sind, standardmässig an), beim Einsortieren Knopf «+ Stimmen» (einsortieren, erkennen, danach zurück zur Liste)
+
+- 2.6.1: «Aus PDF lesen» bei Scans zuverlässiger: nur der Kopf über dem ersten Notensystem wird gelesen (nicht mehr Noten als Text), alle vier Lagen werden versucht (gedrehte Scans), unbrauchbare Zeilen werden verworfen; Stücke mit erkannten Stimmen verwenden den schon gelesenen Text (sofort); nach der Partitur werden auch die übrigen PDFs versucht; Name rechts oben wird als Komponist vorgeschlagen
+
+- 2.6.0: «Aus PDF lesen» funktioniert auch bei Scans: ohne eingebetteten Text wird der obere Teil der ersten Seite mit Texterkennung gelesen; neu auch Vorschlag für den Titel (grösste Schrift oben) und Knopf «T» bei den gelesenen Zeilen; «Arranged by» wurde zu «anged by» gekürzt, behoben; pdf.js kommt aus lib/ statt aus dem Internet
+
+- 2.5.1: Fehler «Expected instance of e, but got instance of undefined» beim Erstellen von Stimmen- und Druck-PDFs behoben: Seiten, die pdf-lib nicht übernehmen kann, werden mit pdf.js als Bild (200 dpi) eingesetzt; Fehlermeldungen nennen Datei und Seite
+
+- 2.5.0: Einheitliche Bedienung: ein Hauptknopf pro Ansicht («Neues Stück» oben und «Bearbeiten» als normale Knöpfe), Konzert mit Menü ⋯ wie das Stück (Ordner in OneDrive öffnen, Konzert löschen), korrekte Einzahl/Mehrzahl überall statt «Stück(e)», «Konzert anlegen» statt «Speichern» beim neuen Konzert, Einstellungen gruppiert (für das ganze Archiv, dieser Browser, Archiv und Konto) und als Menüpunkt in der Seitenleiste, Übersicht mit «Stücke ohne erkannte Stimmen», kürzerer Suchtext auf dem Handy. Regeln in MODULE.md ergänzt
+
+- 2.4.1: Druck: bei «Bestimmte Stimmen» stehen die gewählten Stimmen untereinander, jede mit eigener Anzahl; bei Stücken ohne erkannte Stimmen direkter Link «Stimmen erkennen», danach zurück in die Druckzentrale
+
+- 2.4.0: Druckzentrale (Menü «Druck» unter Konzerte) mit «Bestimmte Stimmen» und «Alle Stimmen»; Standardanzahl pro Stimme in der Besetzung; Knöpfe «Drucken» auf der Stückseite und beim Konzert
+
+- 2.3.0: Stimmen direkt im Reiter «Noten» der Stückseite (nach Register, Ansehen und Herunterladen), Original-PDFs aufklappbar darunter; eigene Stimmen-Ansicht entfällt. Beim Speichern der Zuteilung wird geprüft, ob alle Seiten einer Stimme zugeordnet sind; sonst Rückfrage mit den betroffenen Seiten und Hinweis auf der Stückseite
+
+- 2.2.0: Stimmen-Erkennung etwa 20-mal schneller: Notensysteme werden übersprungen, gelesen werden nur der Kopf der Seite und grosse Lücken (Titel, Stimmen-Beschriftungen), alles in einem Durchgang pro Seite; Lage der Seite ohne zusätzliche Probe; bis zu 4 Erkennungen parallel; Seitenzahlen wie «- 2 -» gelten nicht als Stimmennummer, Folgeseiten mit gleicher Beschriftung werden angehängt. Menü: «Einsortieren» als Untermenü von «Alle Stücke» (nur wenn es lose PDFs gibt)
+
+- 2.1.0: Vorlagen für die Besetzung (erstellen, bearbeiten, löschen, übernehmen; für alle); Brass-Band-Vorlage mit «Cornet»; Stimmen-Erkennung: «Fortsetzung der vorherigen Stimme» von Hand wählbar, Folgeseiten mit kleiner Kopfzeile oder gleicher Beschriftung werden automatisch als Fortsetzung erkannt, Seiten ohne Beschriftung gehören immer zur vorherigen Stimme; Lernen aus Korrekturen; Stückseite linksbündig, Reiter ohne Scrollbalken
+
+- 2.0.0: Neue Stückseite mit Reitern statt Seitenpanel; Modul «Stimmen» (Stimmen erkennen und zuteilen, Einzel-PDFs im Ordner `Stimmen`, Stimmen-Ansicht, fehlende Stimmen, Filter); Besetzung in den Einstellungen; Stimmen werden beim Kopieren ins Konzert mitkopiert und bei Änderungen als «im Archiv geändert» gemeldet
 
 - 1.13.2: Einstellungen zeigen den ganzen Pfad des Archivordners
 
