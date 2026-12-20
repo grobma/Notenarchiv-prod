@@ -94,7 +94,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.2.0** (20.12.2026)
+Aktuell: **2.3.0** (20.12.2026)
+
+- 2.3.0: Stimmen direkt im Reiter «Noten» der Stückseite (nach Register, Ansehen und Herunterladen), Original-PDFs aufklappbar darunter; eigene Stimmen-Ansicht entfällt. Beim Speichern der Zuteilung wird geprüft, ob alle Seiten einer Stimme zugeordnet sind; sonst Rückfrage mit den betroffenen Seiten und Hinweis auf der Stückseite
 
 - 2.2.0: Stimmen-Erkennung etwa 20-mal schneller: Notensysteme werden übersprungen, gelesen werden nur der Kopf der Seite und grosse Lücken (Titel, Stimmen-Beschriftungen), alles in einem Durchgang pro Seite; Lage der Seite ohne zusätzliche Probe; bis zu 4 Erkennungen parallel; Seitenzahlen wie «- 2 -» gelten nicht als Stimmennummer, Folgeseiten mit gleicher Beschriftung werden angehängt. Menü: «Einsortieren» als Untermenü von «Alle Stücke» (nur wenn es lose PDFs gibt)
 

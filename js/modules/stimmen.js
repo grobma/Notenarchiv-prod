@@ -13,29 +13,26 @@ function stChanged(x){const st=stOf(x);if(!st||!st.f)return false;const a=new Ma
 const stFilt=x=>{const st=stOf(x);return S.nst==='no'?!st&&x.pdfs.length>0:S.nst==='miss'?!!st&&vMissing(st.v).length>0:true};
 
 /* ---------- Reiter «Noten» auf der Stückseite ---------- */
+// Reiter «Noten»: ohne Erkennung die PDFs und «Stimmen erkennen»; mit Erkennung die Stimmen direkt (nach Register),
+// darunter die Original-PDFs zum Aufklappen
 function stTab(x){const st=stOf(x);
  if(!st)return`<h3>PDFs</h3>${pdfsHtml(x)}${x.pdfs.length?`<div class="stcta"><div><b>Stimmen erkennen</b><p class="mu">Die PDFs werden gelesen und in einzelne Stimmen aufgeteilt. Das Ergebnis lässt sich danach prüfen und korrigieren.</p></div><button class="b p" data-a="stNew">Stimmen erkennen</button></div>`:''}`;
- const ms=vMissing(st.v);
- return`<div class="stcard"><div class="f1"><b>${st.v.length} Stimmen</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><button class="b p" data-a="stOpen">Stimmen öffnen →</button></div>
- ${stChanged(x)?'<div class="warn row sp"><span>Die PDFs wurden seit der Erkennung geändert.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>':''}
- <details class="orig"><summary>Original-PDFs (${x.pdfs.length})</summary>${pdfsHtml(x)}</details>`}
+ const ms=vMissing(st.v),orig=`<details class="orig"><summary>Original-PDFs (${x.pdfs.length})</summary>${pdfsHtml(x)}</details>`;
+ const head=`<div class="row sp stcard"><div class="f1"><b>${st.v.length} Stimmen</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><div class="row"><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st.pdf?'':'<button class="b" data-a="stMk">Einzel-PDFs erstellen</button>'}</div></div>
+ ${st.x?`<div class="warn row sp"><span>${st.x===1?'1 Seite gehört':`${st.x} Seiten gehören`} zu keiner Stimme.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>`:''}
+ ${stChanged(x)?'<div class="warn row sp"><span>Die PDFs wurden seit der Erkennung geändert.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>':''}`;
+ if(!SJ||SJ.id!==x.id){stLoad(x);return head+'<p class="mu">Stimmen werden geladen …</p>'+orig}
+ if(SJ.err)return head+`<div class="warn">${esc(SJ.err)}</div>`+orig;
+ const vs=SJ.j.voices||[],used=new Set(),row=v=>{const i=vs.indexOf(v);used.add(i);
+  return`<div class="it"><span><a data-a="stView" data-v="${i}">${esc(v.n)}</a><small>${esc(v.src)}</small></span><button class="mini" data-a="stDl" data-v="${i}" title="Herunterladen" aria-label="${esc(v.n)} herunterladen">⤓</button></div>`};
+ const gs=bes().map(g=>({g:g.g,h:vs.filter(v=>g.v.some(b=>b.k===vBase(v.k))).map(row).join('')})).filter(g=>g.h),rest=vs.filter((v,i)=>!used.has(i)).map(row).join('');
+ return head+`<div class="stvs">${gs.map(g=>`<div><h4>${esc(g.g)}</h4>${g.h}</div>`).join('')}${rest?`<div><h4>Weitere</h4>${rest}</div>`:''}</div>`+orig}
 
 /* ---------- Ansicht «Stimmen» ---------- */
 async function stLoad(x){if(stLoad.run===x.id||!x.dir)return;stLoad.run=x.id;const o={id:x.id,j:null,vf:new Map()};
  try{const h=await x.dir.getFileHandle(STF);o.j=JSON.parse(await(await h.getFile()).text())}catch(e){o.err=e.name==='NotFoundError'?'Die Datei «_stimmen.json» fehlt im Stückordner. Bitte die Stimmen neu erkennen.':'Die Erkennung konnte nicht gelesen werden: '+e.message}
  try{const vd=await x.dir.getDirectoryHandle(STD);for await(const[n,h]of vd.entries())if(h.kind==='file')o.vf.set(n.toLowerCase(),h)}catch{}
- SJ=o;stLoad.run=null;if(S.view==='stimmen'&&S.sel===x.id)render()}
-function stList(x){const d=m(x),st=stOf(x);
- const top=`<div class="ptop"><button class="b" data-a="stBack">← ${esc(d.title)}</button><div class="row"><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st&&!st.pdf?'<button class="b p" data-a="stMk">Einzel-PDFs erstellen</button>':''}</div></div>`;
- if(!st)return top+'<p class="mu">Für dieses Stück wurden noch keine Stimmen erkannt.</p>';
- if(!SJ||SJ.id!==x.id){stLoad(x);return top+'<div class="bar"><h1>Stimmen</h1></div><p class="mu">Stimmen werden geladen …</p>'}
- if(SJ.err)return top+`<div class="bar"><h1>Stimmen</h1></div><div class="warn">${esc(SJ.err)}</div>`;
- const vs=SJ.j.voices||[],ms=vMissing(vs.map(v=>v.k)),used=new Set(),row=v=>{const i=vs.indexOf(v);used.add(i);const f=st.pdf&&SJ.vf.get(vfName(x,v).toLowerCase());
-  return`<div class="it"><span><b>${esc(v.n)}</b><small>${esc(v.src)}${f?' · '+esc(f.name):''}</small></span><button class="b sm" data-a="stView" data-v="${i}">Ansehen</button><button class="mini" data-a="stDl" data-v="${i}" title="Herunterladen" aria-label="${esc(v.n)} herunterladen">⤓</button></div>`};
- const gs=bes().map(g=>({g:g.g,h:vs.filter(v=>g.v.some(b=>b.k===vBase(v.k))).map(row).join('')})).filter(g=>g.h),rest=vs.filter((v,i)=>!used.has(i)).map(row).join('');
- return top+`<div class="bar"><h1>Stimmen<small>${vs.length}</small></h1></div>
- <div class="pan"><div class="row sp"><span class="mu">Erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen» des Stücks':' · ohne Einzel-PDFs: Ansehen und Herunterladen erzeugen die Stimme aus den Original-PDFs'}</span></div>${ms.length?`<p class="mu mb6">Fehlt: ${esc(ms.join(', '))}</p>`:''}${stChanged(x)?'<div class="warn row sp mt8"><span>Die PDFs wurden seit der Erkennung geändert.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>':''}</div>
- <div class="stgrid">${gs.map(g=>`<div class="pan"><h3>${esc(g.g)}</h3>${g.h}</div>`).join('')}${rest?`<div class="pan"><h3>Weitere</h3>${rest}</div>`:''}</div>`}
+ SJ=o;stLoad.run=null;if(S.view==='pieces'&&S.sel===x.id&&!S.edit)render()}
 // Bytes einer Original-Datei des Stücks
 const srcOfX=x=>{const c={};return f=>c[f]||(c[f]=(async()=>{const p=x.pdfs.find(q=>q.n===f);if(!p)throw new Error(`Die Datei «${f}» ist nicht mehr im Stückordner. Bitte die Stimmen neu erkennen.`);return new Uint8Array(await(await p.h.getFile()).arrayBuffer())})())};
 async function voiceFile(x,i){const v=SJ.j.voices[+i],n=vfName(x,v),st=stOf(x),h=st&&st.pdf&&SJ.vf.get(n.toLowerCase());
@@ -139,13 +136,12 @@ function stLearn(){const L={...learned()};let n=0;
  if(!n)return;const ks=Object.keys(L);if(ks.length>1000)ks.slice(0,ks.length-1000).forEach(k=>delete L[k]);S.M.cfg={...(S.M.cfg||{}),learn:L}}
 async function stTurn(ix){const P=NT.pages[ix];await work(`Seite ${P.i} wird gedreht und neu gelesen …`,async()=>{await needLib('ocr');await analyzePage(P,0,((P.fix||0)+90)%360);P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
 
-VIEWS.stimmen=()=>{const x=S.sel&&byId(S.sel);if(!x)return'<p class="mu">Stück nicht gefunden.</p>';return S.st==='edit'&&ED&&NT&&ED.id===x.id?stEditor(x):stList(x)};
+// Ansicht «stimmen» = Editor; ohne laufende Bearbeitung zurück zur Stückseite
+VIEWS.stimmen=()=>{const x=S.sel&&byId(S.sel);if(x&&S.st==='edit'&&ED&&NT&&ED.id===x.id)return stEditor(x);S.view='pieces';S.st=null;S.tab='noten';return VIEWS.pieces()};
 Object.assign(A,{
- stOpen(){const x=byId(S.sel);if(SJ&&SJ.id!==x.id)SJ=null;S.view='stimmen';S.st='list';render()},
- stBack(){S.view='pieces';S.st=null;S.tab='noten';render()},
  stNew(){return stStart(byId(S.sel),true)},
  stEdit(){return stStart(byId(S.sel),false)},
- async stCancel(){if(stDirty()&&!await sure('Zuteilung verwerfen?','Die Zuteilung der Stimmen ist noch nicht gespeichert.','Verwerfen'))return;const x=byId(S.sel);stLeave();if(x&&stOf(x))S.st='list';else{S.view='pieces';S.st=null}render()},
+ async stCancel(){if(stDirty()&&!await sure('Zuteilung verwerfen?','Die Zuteilung der Stimmen ist noch nicht gespeichert.','Verwerfen'))return;stLeave();S.view='pieces';S.st=null;S.tab='noten';render()},
  stFilt(v){ED.filt=v;render()},
  stDup(v){ED.dup=v;render();reBig()},
  stRm(v){const i=v.lastIndexOf('|'),sg=v.slice(0,i),ix=v.slice(i+1);if(ix==='n'){ED.dup=null;render();return reBig()}const R=regOf(sg),cur=R&&R.items?R.items.map(o=>({...o})):[];cur.splice(+ix,1);stSet(sg,cur)},
@@ -155,10 +151,13 @@ Object.assign(A,{
  stBigN(v){return stBig(ED.big+ +v)},
  async stSave(){const x=byId(ED.id),mk=$('#stmk')?$('#stmk').checked:ED.mk,j=ntSerialize(),vs=j.voices;if(!x)return;
   if(!vs.length)return toast('Es ist noch keine Stimme zugeteilt',1);
+  // alle Seiten zugeordnet? Seiten ohne Stimme kommen in kein Stimmen-PDF
+  const nx=NT.pages.filter(pNone);
+  if(nx.length&&!await ask('Nicht alle Seiten zugeordnet',`${nx.length===1?'Diese Seite gehört':'Diese Seiten gehören'} zu keiner Stimme und ${nx.length===1?'kommt':'kommen'} in kein Stimmen-PDF:<br>${nx.slice(0,12).map(P=>'· '+esc(docShort(P))+', S. '+P.i).join('<br>')}${nx.length>12?'<br>…':''}`,[[false,'Zurück zur Zuteilung'],[true,'Trotzdem speichern','p']])){ED.filt='none';return render()}
   let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
-  S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod])}};stLearn();saveM();
-  ED.dirty=false;stLeave();SJ=null;S.st='list';render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
+  S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();saveM();
+  ED.dirty=false;stLeave();SJ=null;S.view='pieces';S.st=null;S.tab='noten';render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
  async stMk(){const x=byId(S.sel),st=stOf(x);if(!SJ||!SJ.j)return;let old=[];
   await work('Einzel-PDFs werden erstellt …',async()=>{old=await writeVoices(x,SJ.j.voices,srcOfX(x),(t,f)=>prog(t,f))});
   S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};saveM();SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},
@@ -166,4 +165,4 @@ Object.assign(A,{
  async stDl(i){const x=byId(S.sel),f=await work('Stimme wird vorbereitet …',()=>voiceFile(x,i)),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},30000)},
  nstf(v){S.nst=S.nst===v?'':v;render()},
 });
-SAFE.add('nstf');SAFE.add('stFilt');SAFE.add('stBack');
+SAFE.add('nstf');SAFE.add('stFilt');

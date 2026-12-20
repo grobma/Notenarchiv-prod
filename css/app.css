@@ -243,3 +243,9 @@ select.wa{width:auto}
 .ni.sub{margin-left:14px;width:calc(100% - 14px);padding-top:5px;padding-bottom:5px;font-size:14px;color:var(--br);box-shadow:inset 2px 0 0 var(--br)}
 .ni.sub small{opacity:1;font-weight:700}
 .ni.sub.on{background:var(--soft);color:var(--br)}
+
+/* 2.3.0: Stimmen direkt im Reiter «Noten» */
+.stvs{columns:2 320px;column-gap:28px;margin-top:6px}
+.stvs>div{break-inside:avoid;margin-bottom:12px}
+.stvs h4{margin:0 0 2px;font-size:13px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.stvs .it a{font-weight:600}
