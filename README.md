@@ -95,7 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.6.1** (20.12.2026)
+Aktuell: **2.7.0** (20.12.2026)
+
+- 2.7.0: Stimmen erkennen direkt beim Erfassen: im Dialog «Neues Stück» Häkchen «Danach Stimmen erkennen» (sobald PDFs gewählt sind, standardmässig an), beim Einsortieren Knopf «+ Stimmen» (einsortieren, erkennen, danach zurück zur Liste)
 
 - 2.6.1: «Aus PDF lesen» bei Scans zuverlässiger: nur der Kopf über dem ersten Notensystem wird gelesen (nicht mehr Noten als Text), alle vier Lagen werden versucht (gedrehte Scans), unbrauchbare Zeilen werden verworfen; Stücke mit erkannten Stimmen verwenden den schon gelesenen Text (sofort); nach der Partitur werden auch die übrigen PDFs versucht; Name rechts oben wird als Komponist vorgeschlagen
 

@@ -46,7 +46,7 @@ async function dropOld(old){if(old.length&&await sure('Alte Stimmen-PDFs lösche
 
 /* ---------- Editor: erkennen und zuteilen ---------- */
 // nach dem Editor zurück: zur Stückseite (Reiter Noten) oder dorthin, woher er geöffnet wurde (z. B. Druck)
-const stBackTo=ret=>{S.st=null;if(ret==='druck'){S.view='druck';S.sel=null}else{S.view='pieces';S.tab='noten'}};
+const stBackTo=ret=>{S.st=null;if(ret){S.view=ret;S.sel=null}else{S.view='pieces';S.tab='noten'}};   // ret: Ansicht, z. B. 'druck' oder 'orph'
 const stDirty=()=>!!(ED&&ED.dirty&&S.view==='stimmen'&&S.st==='edit');
 function stLeave(){if(ED){ED=null;NT=null;ntFree()}}
 async function stStart(x,force){
