@@ -309,16 +309,29 @@ const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))
 
 /* ---------- PDF einer Stimme erzeugen ---------- */
 // src(f) liefert die Bytes einer Original-Datei. Jeder Teil wird in seiner Grösse übernommen (A5 bleibt A5).
-// eine Seite gedreht als eigene Seite (für Ausschnitte); leere Seiten ohne Inhalt: {blank, W, H}
+// eine Seite gedreht als eigene Seite (für Ausschnitte); leere Seiten ohne Inhalt: {blank, W, H}.
+// Zuerst als Vektorgrafik mit pdf-lib (scharf, klein). Manche PDFs (z. B. aus Scannern oder Notensatzprogrammen) kann
+// pdf-lib nicht übernehmen; dann wird die Seite mit pdf.js als Bild mit 200 dpi gezeichnet und eingesetzt.
 function ntPart(a,src,cache){const key=a.f+'|'+a.i+'|'+(a.r||0);
- return cache[key]||(cache[key]=(async()=>{const{PDFDocument,degrees}=PDFLib;if(!cache[a.f])cache[a.f]=(async()=>PDFDocument.load(await src(a.f),{ignoreEncryption:true}))();
-  const sd=await cache[a.f],sp=sd.getPage(a.i-1),r=a.r||0,nd=await PDFDocument.create();if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}
-  const[e]=await nd.embedPages([sp]),w=e.width,h=e.height;
-  if(r===90)nd.addPage([h,w]).drawPage(e,{x:0,y:w,rotate:degrees(-90)});
-  else if(r===180)nd.addPage([w,h]).drawPage(e,{x:w,y:h,rotate:degrees(180)});
-  else if(r===270)nd.addPage([h,w]).drawPage(e,{x:h,y:0,rotate:degrees(90)});
-  else nd.addPage([w,h]).drawPage(e,{x:0,y:0});
-  const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}})())}
+ return cache[key]||(cache[key]=(async()=>{
+  try{return await ntVector(a,src,cache)}catch(e){console.warn('Seite als Bild übernommen:',a.f,a.i,e)}
+  try{return await ntRaster(a,src,cache)}catch(e){throw new Error(`«${a.f}», Seite ${a.i} kann nicht verarbeitet werden (${e&&e.message||e}).`)}})())}
+async function ntVector(a,src,cache){const{PDFDocument,degrees}=PDFLib;if(!cache[a.f])cache[a.f]=(async()=>PDFDocument.load(await src(a.f),{ignoreEncryption:true}))();
+ const sd=await cache[a.f],sp=sd.getPages()[a.i-1],r=a.r||0;if(!sp)throw new Error('Seite fehlt in pdf-lib');
+ if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}
+ const nd=await PDFDocument.create(),[e]=await nd.embedPages([sp]),w=e.width,h=e.height;
+ if(r===90)nd.addPage([h,w]).drawPage(e,{x:0,y:w,rotate:degrees(-90)});
+ else if(r===180)nd.addPage([w,h]).drawPage(e,{x:w,y:h,rotate:degrees(180)});
+ else if(r===270)nd.addPage([h,w]).drawPage(e,{x:h,y:0,rotate:degrees(90)});
+ else nd.addPage([w,h]).drawPage(e,{x:0,y:0});
+ const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}}
+async function ntRaster(a,src,cache){await needLib('pdf');const k='pdfjs|'+a.f;
+ if(!cache[k])cache[k]=(async()=>pdfjsLib.getDocument({data:(await src(a.f)).slice()}).promise)();
+ const page=await(await cache[k]).getPage(a.i),v1=page.getViewport({scale:1,rotation:a.r||0}),sc=Math.min(200/72,3500/Math.max(v1.width,v1.height));
+ const c=await renderTo(page,a.r||0,sc),jpg=await new Promise((o,e)=>c.toBlob(b=>b?o(b):e(new Error('Bild konnte nicht erstellt werden')),'image/jpeg',.88));
+ const{PDFDocument}=PDFLib,nd=await PDFDocument.create(),im=await nd.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+ nd.addPage([v1.width,v1.height]).drawImage(im,{x:0,y:0,width:v1.width,height:v1.height});
+ const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}}
 // PDF einer Stimme: jeder Teil in seiner Grösse (A5 bleibt A5)
 async function ntPdf(parts,src,cache={}){
  const out=await PDFLib.PDFDocument.create();

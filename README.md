@@ -95,7 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.5.0** (20.12.2026)
+Aktuell: **2.5.1** (20.12.2026)
+
+- 2.5.1: Fehler «Expected instance of e, but got instance of undefined» beim Erstellen von Stimmen- und Druck-PDFs behoben: Seiten, die pdf-lib nicht übernehmen kann, werden mit pdf.js als Bild (200 dpi) eingesetzt; Fehlermeldungen nennen Datei und Seite
 
 - 2.5.0: Einheitliche Bedienung: ein Hauptknopf pro Ansicht («Neues Stück» oben und «Bearbeiten» als normale Knöpfe), Konzert mit Menü ⋯ wie das Stück (Ordner in OneDrive öffnen, Konzert löschen), korrekte Einzahl/Mehrzahl überall statt «Stück(e)», «Konzert anlegen» statt «Speichern» beim neuen Konzert, Einstellungen gruppiert (für das ganze Archiv, dieser Browser, Archiv und Konto) und als Menüpunkt in der Seitenleiste, Übersicht mit «Stücke ohne erkannte Stimmen», kürzerer Suchtext auf dem Handy. Regeln in MODULE.md ergänzt
 
