@@ -15,7 +15,8 @@ js/core/                    Kern, wird von allen Modulen gebraucht
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
   noten.js                  Notenstimmen ohne Oberfläche: Bibliotheken laden (needLib), Besetzung (bes, BES_BB, vName,
                             vMissing), Stimmenerkennung (voiceOf, matchVoice), Seitenanalyse mit Texterkennung,
-                            Bereiche/Schnitte, Sitzung NT, Speichern/Laden (ntSerialize, ntRestore), PDF einer Stimme (ntPdf)
+                            Bereiche/Schnitte, Sitzung NT, Speichern/Laden (ntSerialize, ntRestore), PDF einer Stimme (ntPdf),
+                            druckfertig machen (ntMeasure: Schieflage und Rand, ntSheet: A4/A5, ntPlace), Druck (ntPrint)
   onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF; GD.copyTo kopiert
                             auf dem Server), Archiv verbinden, lesbarer Ort (rootPath)
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),

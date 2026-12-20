@@ -17,7 +17,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
 - **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
-- **Druck (Druckzentrale):** Stimmen aus einem Konzert oder aus einzelnen Stücken zu einem Druck-PDF zusammenstellen. «Bestimmte Stimmen» (z. B. die eigene Euphonium-Stimme vom ganzen Konzert, pro Stück abwählbar) oder «Alle Stimmen» mit Anzahl pro Stimme (Standard aus der Besetzung). Sortierung nach Stimme (Mappen) oder nach Stück, Papier A4/A5/A3, doppelseitig, kleine Stimmen vergrössern, Übersicht mit fehlenden Stimmen. Erreichbar auch über «Drucken» auf der Stückseite und in der Konzertansicht.
+- **Druck (Druckzentrale):** Stimmen aus einem Konzert oder aus einzelnen Stücken zu einem Druck-PDF zusammenstellen. «Bestimmte Stimmen» (z. B. die eigene Euphonium-Stimme vom ganzen Konzert, pro Stück abwählbar) oder «Alle Stimmen» mit Anzahl pro Stimme (Standard aus der Besetzung). Sortierung nach Stimme (Mappen) oder nach Stück, Papier automatisch (A4, Karten A5) oder A4/A5/A3, 2 A5 auf ein A4-Blatt, Ränder weg und schiefe Scans gerade gestellt, doppelseitig, kleine Stimmen vergrössern, Übersicht mit fehlenden Stimmen. Erreichbar auch über «Drucken» auf der Stückseite und in der Konzertansicht.
 - **Besetzung und Vorlagen** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen, Vorlagen (z. B. Brass Band, Harmonie) erstellen, bearbeiten und übernehmen; gilt für das ganze Archiv
 - **Lernen aus Korrekturen:** Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung (für alle, in `_notenarchiv.json` unter `cfg.learn`). Gelerntes lässt sich in den Einstellungen ansehen und vergessen.
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
@@ -95,7 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.7.0** (20.12.2026)
+Aktuell: **2.8.0** (20.12.2026)
+
+- 2.8.0: Stimmen druckfertig: Einzel-PDFs und Druck schneiden weisse Ränder weg, stellen schiefe Scans anhand der Notenlinien gerade (bis ±3°) und passen jede Seite auf A4 oder A5 ein (halbe Seiten und A5-Seiten auf A5, sonst A4; hoch oder quer wie der Inhalt, z. B. Partitur quer), oben bündig mit 5 mm Rand. Druck: Papier «Automatisch» (neu Standard) und «2 A5-Seiten auf ein A4-Blatt» mit Schnittlinie
 
 - 2.7.0: Stimmen erkennen direkt beim Erfassen: im Dialog «Neues Stück» Häkchen «Danach Stimmen erkennen» (sobald PDFs gewählt sind, standardmässig an), beim Einsortieren Knopf «+ Stimmen» (einsortieren, erkennen, danach zurück zur Liste)
 

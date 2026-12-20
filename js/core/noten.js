@@ -308,7 +308,7 @@ function ntRestore(j,d){const doc=NT.docs[d],ps=(j.pages||[]).filter(p=>p.f===do
 const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))})};
 
 /* ---------- PDF einer Stimme erzeugen ---------- */
-// src(f) liefert die Bytes einer Original-Datei. Jeder Teil wird in seiner Grösse übernommen (A5 bleibt A5).
+// src(f) liefert die Bytes einer Original-Datei. Ein Teil ist eine (gedrehte) Seite; eingepasst wird er mit ntPlace.
 // eine Seite gedreht als eigene Seite (für Ausschnitte); leere Seiten ohne Inhalt: {blank, W, H}.
 // Zuerst als Vektorgrafik mit pdf-lib (scharf, klein). Manche PDFs (z. B. aus Scannern oder Notensatzprogrammen) kann
 // pdf-lib nicht übernehmen; dann wird die Seite mit pdf.js als Bild mit 200 dpi gezeichnet und eingesetzt.
@@ -332,29 +332,96 @@ async function ntRaster(a,src,cache){await needLib('pdf');const k='pdfjs|'+a.f;
  const{PDFDocument}=PDFLib,nd=await PDFDocument.create(),im=await nd.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
  nd.addPage([v1.width,v1.height]).drawImage(im,{x:0,y:0,width:v1.width,height:v1.height});
  const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}}
-// PDF einer Stimme: jeder Teil in seiner Grösse (A5 bleibt A5)
+/* ---------- Druckfertig: Schieflage, Ränder, Normformat ---------- */
+// Jeder Teil wird vor dem Einsetzen mit pdf.js vermessen (ca. 90 dpi): Schieflage aus den Notenlinien (bis ±3°) und
+// Rahmen um den Inhalt. Weisse Ränder fallen weg; fast ganz schwarze Zeilen/Spalten (Scanner-Schatten am Rand) zählen nicht.
+// Der Inhalt wird dann gerade gestellt, auf A4 oder A5 eingepasst, waagrecht zentriert und oben ausgerichtet.
+const MG=14.17;   // Rand auf dem Blatt: 5 mm
+const MEAS=new Map(),MPG=new Map();
+async function ntGray(a,src,cache){const k=a.f+'|'+a.i+'|'+(a.r||0);if(MPG.has(k))return MPG.get(k);
+ await needLib('pdf');const dk='pdfjs|'+a.f;
+ if(!cache[dk])cache[dk]=(async()=>pdfjsLib.getDocument({data:(await src(a.f)).slice()}).promise)();
+ const page=await(await cache[dk]).getPage(a.i),v1=page.getViewport({scale:1,rotation:a.r||0});
+ const c=await renderTo(page,a.r||0,Math.min(90/72,1100/Math.max(v1.width,v1.height)));
+ const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,g=new Uint8Array(W*H);
+ for(let p=0;p<W*H;p++)g[p]=(d[p*4]+d[p*4+1]+d[p*4+2])<480?1:0;
+ const o={W,H,g};MPG.set(k,o);if(MPG.size>4)MPG.delete(MPG.keys().next().value);return o}
+// Liefert {ang: Schieflage in Grad (positiv: Linien fallen nach rechts ab), bx0..bx1, by0..by1: Inhalt im gerade
+// gestellten Teil, relativ zur Mitte, als Anteil von Breite/Höhe} oder null (leer). Ohne pdf.js: ganzer Teil.
+async function ntMeasure(a,src,cache){const k=[a.f,a.i,a.r||0,a.y0,a.y1].join('|');if(MEAS.has(k))return MEAS.get(k);
+ let res={ang:0,bx0:-.5,bx1:.5,by0:-.5,by1:.5};
+ try{const{W,H,g}=await ntGray(a,src,cache),Y0=Math.round(a.y0*H),h=Math.max(1,Math.round(a.y1*H)-Y0);
+  const rowN=new Uint32Array(h),colN=new Uint32Array(W);
+  for(let y=0;y<h;y++){const o=(Y0+y)*W;for(let x=0;x<W;x++)if(g[o+x]){rowN[y]++;colN[x]++}}
+  const xs=[],ys=[],cx=W/2,cy=h/2;
+  for(let y=0;y<h;y++){if(rowN[y]>W*.8)continue;const o=(Y0+y)*W;for(let x=0;x<W;x++)if(g[o+x]&&colN[x]<h*.8){xs.push(x-cx);ys.push(y-cy)}}
+  if(xs.length<30)res=null;
+  else{
+   // Schieflage: Winkel, bei dem die Zeilenprojektion am schärfsten ist (Notenlinien liegen dann in wenigen Zeilen)
+   const n=xs.length,st=Math.max(1,Math.floor(n/150000)),off=Math.ceil(W*.06+h/2)+2,bins=new Float64Array(2*off+2);
+   const score=t=>{bins.fill(0);for(let p=0;p<n;p+=st){const b=Math.round(ys[p]-xs[p]*t)+off;if(b>=0&&b<bins.length)bins[b]++}let s=0;for(const v of bins)s+=v*v;return s};
+   const s0=score(0);let best=0,bs=s0;
+   for(let d=-3;d<=3.001;d+=.1){const t=Math.tan(d*Math.PI/180),s=score(t);if(s>bs){bs=s;best=d}}
+   if(best){for(const d of[best-.05,best+.05]){const s=score(Math.tan(d*Math.PI/180));if(s>bs){bs=s;best=d}}}
+   const ang=Math.abs(best)>=.15&&bs>s0*1.04?+best.toFixed(2):0,A=ang*Math.PI/180,co=Math.cos(A),si=Math.sin(A);
+   // Rahmen im gerade gestellten Teil: Projektionen, einzelne Staubkörner (unter 3 Punkten) zählen nicht
+   const R=Math.ceil(Math.hypot(W,h)/2)+2,px=new Uint32Array(2*R),py=new Uint32Array(2*R);
+   for(let p=0;p<n;p++){px[Math.round(xs[p]*co+ys[p]*si)+R]++;py[Math.round(ys[p]*co-xs[p]*si)+R]++}
+   const ext=q=>{let i0=0,i1=q.length-1;while(i0<i1&&q[i0]<3)i0++;while(i1>i0&&q[i1]<3)i1--;return[i0-R-3,i1-R+4]};
+   const[x0,x1]=ext(px),[y0,y1]=ext(py);
+   res=x1-x0<8||y1-y0<8?null:{ang,bx0:Math.max(-.5,x0/W),bx1:Math.min(.5,x1/W),by0:Math.max(-.5,y0/h),by1:Math.min(.5,y1/h)}}
+ }catch(e){console.warn('Vermessen nicht möglich:',a.f,a.i,e)}
+ MEAS.set(k,res);return res}
+const PAPER={A5:[419.53,595.28],A4:[595.28,841.89],A3:[841.89,1190.55]};
+// Blatt für einen Teil: fest (A4/A5/A3) oder automatisch: A5 für A5-Seiten und geteilte Seiten (Karten), sonst A4.
+// Hoch oder quer wie der Inhalt (eine Partitur im Querformat kommt auf A4 quer).
+function ntSheet(a,c,M,pp){const m=M||{bx0:-.5,bx1:.5,by0:-.5,by1:.5},rh=c.H*(a.y1-a.y0);
+ const nm=PAPER[pp]?pp:(paper(c.W,c.H).nm==='A5'||a.y1-a.y0<.75?'A5':'A4');
+ const q=(m.bx1-m.bx0)*c.W>(m.by1-m.by0)*rh*1.05,[w,h]=PAPER[nm];return{nm,q,w:q?h:w,h:q?w:h}}
+// Teil a gerade gestellt in den Rahmen fr {x,y,w,h} (Punkte) auf Seite pg zeichnen: waagrecht zentriert, oben bündig,
+// höchstens mx-fach vergrössert. Liefert den Massstab.
+async function ntPlace(out,pg,a,c,M,fr,mx){const rw=c.W,rh=c.H*(a.y1-a.y0),m=M||{ang:0,bx0:-.5,bx1:.5,by0:-.5,by1:.5};
+ const bw=(m.bx1-m.bx0)*rw,bh=(m.by1-m.by0)*rh,sc=Math.min(fr.w/bw,fr.h/bh,mx);
+ const A=(m.ang||0)*Math.PI/180,co=Math.cos(A),si=Math.sin(A);
+ // gerade gestellt (Bild, y nach unten, Mitte = 0) → PDF-Koordinaten des Teils (y nach oben)
+ const pdf=(xp,yp)=>[rw/2+xp*co-yp*si,rh/2-(xp*si+yp*co)];
+ const cs=[[m.bx0,m.by0],[m.bx1,m.by0],[m.bx0,m.by1],[m.bx1,m.by1]].map(([x,y])=>pdf(x*rw,y*rh));
+ const L=Math.max(0,Math.min(...cs.map(p=>p[0]))),Rt=Math.min(rw,Math.max(...cs.map(p=>p[0]))),B=Math.max(0,Math.min(...cs.map(p=>p[1]))),T=Math.min(rh,Math.max(...cs.map(p=>p[1])));
+ const[ccx,ccy]=pdf((m.bx0+m.bx1)/2*rw,(m.by0+m.by1)/2*rh),bot=c.H*(1-a.y1);
+ const ep=await out.embedPage(c.np,{left:L,right:Rt,bottom:bot+B,top:bot+T});
+ // Ziel: Mitte des Inhalts → waagrecht Mitte des Rahmens, oben bündig
+ const tx=fr.x+fr.w/2,ty=fr.y+fr.h-bh*sc/2,dx=L-ccx,dy=B-ccy;
+ pg.drawPage(ep,{x:tx+sc*(dx*co-dy*si),y:ty+sc*(dx*si+dy*co),width:ep.width*sc,height:ep.height*sc,rotate:PDFLib.degrees(m.ang||0)});
+ return sc}
+const MXS=1.15; // ohne «vergrössern»: höchstens 15 % grösser (fällt durch das Wegschneiden der Ränder an)
+
+// PDF einer Stimme: jeder Teil gerade gestellt auf A4 oder A5 (A5-Seiten und geteilte Seiten auf A5)
 async function ntPdf(parts,src,cache={}){
  const out=await PDFLib.PDFDocument.create();
- for(const a of parts){const c=await ntPart(a,src,cache);
-  if(c.blank){out.addPage([c.W,c.H*(a.y1-a.y0)]);continue}
-  const ep=await out.embedPage(c.np,{left:0,right:c.W,bottom:c.H*(1-a.y1),top:c.H*(1-a.y0)});
-  out.addPage([c.W,c.H*(a.y1-a.y0)]).drawPage(ep,{x:0,y:0,width:ep.width,height:ep.height})}
+ for(const a of parts){const c=await ntPart(a,src,cache),M=c.blank?null:await ntMeasure(a,src,cache),s=ntSheet(a,c,M,'auto'),pg=out.addPage([s.w,s.h]);
+  if(!c.blank)await ntPlace(out,pg,a,c,M,{x:MG,y:MG,w:s.w-2*MG,h:s.h-2*MG},MXS)}
  return out.save()}
 
 /* ---------- Druck: viele Stimmen auf ein Papierformat ---------- */
-const PAPER={A5:[419.53,595.28],A4:[595.28,841.89],A3:[841.89,1190.55]};
 // jobs: [{parts:[{f,i,r,y0,y1}], src: f => Bytes, key: Zwischenspeicher-Name, label}] in Druckreihenfolge.
-// opt: {paper:'A4', duplex: jede Stimme beginnt auf einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern}
-// Jeder Teil kommt auf ein eigenes Blatt (hoch oder quer wie der Teil), eingepasst und zentriert.
+// opt: {paper:'auto'|'A4'|'A5'|'A3', two: 2 A5 auf ein A4-Blatt (mit Schnittlinie), duplex: jede Stimme beginnt auf
+// einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern}
 // Liefert {bytes, pages, small:[Bezeichnungen stark verkleinerter Stimmen]}
 async function ntPrint(jobs,opt,P){
- const out=await PDFLib.PDFDocument.create(),[pw0,ph0]=PAPER[opt.paper]||PAPER.A4,caches={},small=new Set();
+ const out=await PDFLib.PDFDocument.create(),caches={},small=new Set(),mx=opt.grow?Math.SQRT2:MXS,[aw,ah]=PAPER.A4;
+ let half=null;   // A4-Blatt mit erst einer A5-Hälfte: {pg, q}
+ const cutLine=(pg,q)=>{const o={thickness:.5,color:PDFLib.rgb(.65,.65,.65),dashArray:[5,4]};
+  if(q)pg.drawLine({start:{x:0,y:ah/2},end:{x:aw,y:ah/2},...o});else pg.drawLine({start:{x:ah/2,y:0},end:{x:ah/2,y:aw},...o})};
  for(let k=0;k<jobs.length;k++){const j=jobs[k],cache=caches[j.key]||(caches[j.key]={});if(P)P(`${j.label} (${k+1} von ${jobs.length})`,k/jobs.length);
-  if(opt.duplex&&out.getPageCount()%2)out.addPage([pw0,ph0]);
-  for(const a of j.parts){const c=await ntPart(a,j.src,cache),rw=c.W,rh=c.H*(a.y1-a.y0),q=rw>rh*1.05,pw=q?ph0:pw0,ph=q?pw0:ph0;
-   const pg=out.addPage([pw,ph]);if(c.blank)continue;
-   const sc=Math.min(pw/rw,ph/rh,opt.grow?Math.SQRT2:1);if(sc<.7)small.add(j.label);
-   const ep=await out.embedPage(c.np,{left:0,right:c.W,bottom:c.H*(1-a.y1),top:c.H*(1-a.y0)});
-   pg.drawPage(ep,{x:(pw-rw*sc)/2,y:(ph-rh*sc)/2,width:rw*sc,height:rh*sc})}}
+  if(opt.duplex){half=null;const n=out.getPageCount();if(n%2){const{width,height}=out.getPage(n-1).getSize();out.addPage([width,height])}}
+  for(const a of j.parts){const c=await ntPart(a,j.src,cache),M=c.blank?null:await ntMeasure(a,j.src,cache),s=ntSheet(a,c,M,opt.paper);let pg,fr;
+   if(opt.two&&s.nm==='A5'){
+    // A5 quer: oben/unten auf A4 hoch; A5 hoch: links/rechts auf A4 quer
+    const second=half&&half.q===s.q;
+    if(second){pg=half.pg;half=null}else{pg=out.addPage(s.q?[aw,ah]:[ah,aw]);cutLine(pg,s.q);half={pg,q:s.q}}
+    fr=s.q?{x:MG,y:second?MG:ah/2+MG,w:aw-2*MG,h:ah/2-2*MG}:{x:second?ah/2+MG:MG,y:MG,w:ah/2-2*MG,h:aw-2*MG}}
+   else{half=null;pg=out.addPage([s.w,s.h]);fr={x:MG,y:MG,w:s.w-2*MG,h:s.h-2*MG}}
+   if(c.blank)continue;
+   const sc=await ntPlace(out,pg,a,c,M,fr,mx);if(sc<.7)small.add(j.label)}}
  if(P)P('PDF wird erstellt …',1);
  return{bytes:await out.save(),pages:out.getPageCount(),small:[...small]}}

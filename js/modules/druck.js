@@ -4,11 +4,11 @@
 // die PDFs entstehen im Browser mit ntPrint (js/core/noten.js).
 const DRK='na_druck';
 const drLoad=()=>{try{return JSON.parse(localStorage.getItem(DRK)||'{}')}catch{return{}}};
-const drKeep=()=>{try{localStorage.setItem(DRK,JSON.stringify({mode:DR.mode,vs:DR.vs,vn:DR.vn,paper:DR.paper,sort:DR.sort,duplex:DR.duplex,grow:DR.grow,raw:DR.raw}))}catch{}};
+const drKeep=()=>{try{localStorage.setItem(DRK,JSON.stringify({mode:DR.mode,vs:DR.vs,vn:DR.vn,paper:DR.paper,two:DR.two,pv:2,sort:DR.sort,duplex:DR.duplex,grow:DR.grow,raw:DR.raw}))}catch{}};
 // DR: Druckauftrag. src: 'c' Konzert | 'p' Stücke; ids: Stücke in Reihenfolge; mode: 'sel' | 'all'; vs: gewählte Stimmen;
 // vn: Anzahl pro gewählte Stimme; cnt: Anzahl pro Stimme (Alle Stimmen); off: abgewählte Zellen «Stück|Stimme»; out: fertiges PDF
 let DR=null;
-function drInit(){const k=drLoad();DR={src:'c',cid:'',ids:[],mode:k.mode||'sel',vs:k.vs||[],vn:k.vn||{},cnt:null,off:new Set(),paper:k.paper||'A4',sort:k.sort||'voice',duplex:!!k.duplex,grow:k.grow!==false,raw:k.raw||'skip',q:'',out:null}}
+function drInit(){const k=drLoad();DR={src:'c',cid:'',ids:[],mode:k.mode||'sel',vs:k.vs||[],vn:k.vn||{},cnt:null,off:new Set(),paper:k.pv===2&&k.paper||'auto',two:!!k.two,sort:k.sort||'voice',duplex:!!k.duplex,grow:k.grow!==false,raw:k.raw||'skip',q:'',out:null}}
 const drCnt=()=>{if(!DR.cnt)DR.cnt=Object.fromEntries(besVoices().map(v=>[v.k,v.c!=null?v.c:1]));return DR.cnt};
 // Stücke des Auftrags (Konzert: Programmreihenfolge; Einträge ohne Stück im Archiv werden gezählt)
 function drPieces(){if(DR.src==='c'){const c=S.C.find(k=>k.name===DR.cid);if(!c)return{xs:[],lost:0};const xs=[];let lost=0;for(const i of c.items){const x=byId(srcOf(c,i));if(x)xs.push(x);else lost++}return{xs,lost}}
@@ -43,9 +43,11 @@ function druck(){if(!DR)drInit();const{xs,lost}=drPieces();drFetch(xs);
    ${DR.q?`<div class="drhits">${S.data.filter(x=>!DR.ids.includes(x.id)&&(m(x).title+' '+(m(x).composer||'')).toLowerCase().includes(DR.q.toLowerCase())).slice(0,8).map(x=>`<button class="it" data-a="drAdd" data-v="${esc(x.id)}"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><b>+</b></button>`).join('')||'<p class="mu">Nichts gefunden.</p>'}</div>`:''}
    <div class="mt8">${xs.map((x,i)=>`<div class="it"><span>${i+1}. ${esc(m(x).title)} ${stTag(x)}</span><span class="row nw"><button class="mini" data-a="drMv" data-v="${i},-1" aria-label="Nach oben">↑</button><button class="mini" data-a="drMv" data-v="${i},1" aria-label="Nach unten">↓</button><button class="mini" data-a="drRm" data-v="${i}" aria-label="Entfernen">${IC.rm}</button></span></div>`).join('')||'<p class="mu">Noch keine Stücke gewählt.</p>'}</div>`}</div>`;
  const what=`<div class="pan"><h3>2. Was drucken</h3>${seg('drMode',DR.mode,[['sel','Bestimmte Stimmen'],['all','Alle Stimmen']])}${DR.mode==='sel'?drSel(xs):drAll(xs)}</div>`;
- const lay=`<div class="pan"><h3>3. Darstellung</h3><div class="two"><label>Papier<select data-drf="paper">${['A4','A5','A3'].map(p=>`<option${DR.paper===p?' selected':''}>${p}</option>`).join('')}</select></label>
+ const lay=`<div class="pan"><h3>3. Darstellung</h3><div class="two"><label>Papier<select data-drf="paper">${[['auto','Automatisch: A4, Karten A5'],['A4','A4'],['A5','A5'],['A3','A3']].map(([v,l])=>`<option value="${v}"${DR.paper===v?' selected':''}>${l}</option>`).join('')}</select></label>
   <label>Sortierung<select data-drf="sort"><option value="voice"${DR.sort==='voice'?' selected':''}>nach Stimme (Mappen)</option><option value="piece"${DR.sort==='piece'?' selected':''}>nach Stück</option></select></label></div>
+  <p class="mu mb6">Ränder werden weggeschnitten, schiefe Scans gerade gestellt, jede Seite hoch oder quer wie der Inhalt.${DR.paper==='auto'?' Halbe Seiten und A5-Seiten kommen auf A5, alles andere auf A4.':''}</p>
   <p class="mu mb6">${DR.sort==='voice'?'Pro Stimme alle Stücke hintereinander, so oft wie die Anzahl.':'Pro Stück alle Stimmen, dann das nächste Stück.'}</p>
+  ${DR.paper==='auto'||DR.paper==='A5'?`<label class="ck"><input type="checkbox" data-drf="two"${DR.two?' checked':''}> 2 A5-Seiten auf ein A4-Blatt, mit Schnittlinie</label>`:''}
   <label class="ck"><input type="checkbox" data-drf="duplex"${DR.duplex?' checked':''}> Doppelseitig: jede Stimme beginnt auf einer Vorderseite</label>
   <label class="ck"><input type="checkbox" data-drf="grow"${DR.grow?' checked':''}> Kleine Stimmen (z. B. A5) auf das Papier vergrössern</label></div>`;
  return`<div class="bar"><h1>Druck</h1></div><div class="drg"><div class="f1">${src}${what}${lay}</div>${drSum(xs)}</div>`}
@@ -64,7 +66,7 @@ function drAll(xs){const c=drCnt(),miss=new Map();
 function drSum(xs){const jobs=drJobs(),raw=drRaw(),pages=jobs.reduce((t,j)=>t+j.v.parts.length,0),load=xs.some(x=>drState(x)==='load'),none=xs.filter(x=>drState(x)==='none').length;
  const ks=DR.mode==='sel'?DR.vs:[],mis=DR.mode==='sel'?ks.flatMap(k=>xs.filter(x=>drState(x)==='ok'&&!drVoices(x,k).length).map(x=>`${vName(k)}: ${m(x).title}`)):[];
  return`<aside class="pan drsum"><h3>Übersicht</h3>
- <div class="it"><span>Stücke</span><b>${xs.length}</b></div><div class="it"><span>Stimmen-Ausdrucke</span><b>${jobs.length}</b></div><div class="it"><span>Seiten</span><b>${pages}${raw.length?' + Original-PDFs':''}${DR.duplex?' (+ Leerseiten)':''}</b></div><div class="it"><span>Papier</span><b>${DR.paper}${DR.duplex?', doppelseitig':''}</b></div>
+ <div class="it"><span>Stücke</span><b>${xs.length}</b></div><div class="it"><span>Stimmen-Ausdrucke</span><b>${jobs.length}</b></div><div class="it"><span>Seiten</span><b>${pages}${raw.length?' + Original-PDFs':''}${DR.duplex?' (+ Leerseiten)':''}</b></div><div class="it"><span>Papier</span><b>${DR.paper==='auto'?'A4/A5':DR.paper}${DR.two&&(DR.paper==='auto'||DR.paper==='A5')?', 2 A5 auf A4':''}${DR.duplex?', doppelseitig':''}</b></div>
  ${load?'<p class="mu mt8">Stimmen werden geladen …</p>':''}
  ${none&&DR.mode==='sel'?`<div class="warn mt8">${pl(none,'Stück','Stücke')} ohne erkannte Stimmen ${none===1?'wird':'werden'} nicht gedruckt:<br>${xs.filter(x=>drState(x)==='none').map(x=>`${esc(m(x).title)} ${stTag(x)}`).join('<br>')}</div>`:''}
  ${mis.length?`<div class="warn mt8"><b>Fehlt</b><br>${mis.slice(0,10).map(esc).join('<br>')}${mis.length>10?'<br>…':''}</div>`:''}
@@ -105,7 +107,7 @@ Object.assign(A,{
    const list=jobs.map(j=>({parts:j.v.parts,src:srcOf2(j.x),key:j.x.id,label:`${m(j.x).title} – ${j.v.n}`}));
    // ganze Original-PDFs: jede Seite als eigener Teil
    for(const x of raw)for(const f of x.pdfs){const src=srcOf2(x),d=await PDFLib.PDFDocument.load(await src(f.n),{ignoreEncryption:true});list.push({parts:d.getPages().map((p,i)=>({f:f.n,i:i+1,r:(p.getRotation().angle||0)%360,y0:0,y1:1})),src,key:x.id,label:`${m(x).title} – ${f.n}`})}
-   return ntPrint(list,{paper:DR.paper,duplex:DR.duplex,grow:DR.grow},(t,f)=>prog(t,f))});
+   return ntPrint(list,{paper:DR.paper,two:DR.two,duplex:DR.duplex,grow:DR.grow},(t,f)=>prog(t,f))});
   const name=drName();DR.out={name,pages:r.pages,small:r.small,file:new File([r.bytes],name,{type:'application/pdf'})};render();toast(`Druck-PDF mit ${pl(r.pages,'Seite','Seiten')} erstellt`)},
  drView(){if(DR.out)return A.showPdf(DR.out.name,{getFile:async()=>DR.out.file})},
  drDl(){if(!DR.out)return;const a=document.createElement('a');a.href=URL.createObjectURL(DR.out.file);a.download=DR.out.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},30000)},
