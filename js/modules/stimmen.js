@@ -45,6 +45,8 @@ async function writeVoices(x,vs,src,P){await needLib('pdflib');const vd=await x.
 async function dropOld(old){if(old.length&&await sure('Alte Stimmen-PDFs löschen?',`Im Ordner «Stimmen» ${old.length===1?'gehört 1 Datei':`gehören ${old.length} Dateien`} zu keiner Stimme mehr:<br>${old.map(h=>'· '+esc(h.name)).join('<br>')}`,'Löschen'))await work('Alte Dateien werden gelöscht …',async()=>{for(const h of old)await h.del()})}
 
 /* ---------- Editor: erkennen und zuteilen ---------- */
+// nach dem Editor zurück: zur Stückseite (Reiter Noten) oder dorthin, woher er geöffnet wurde (z. B. Druck)
+const stBackTo=ret=>{S.st=null;if(ret==='druck'){S.view='druck';S.sel=null}else{S.view='pieces';S.tab='noten'}};
 const stDirty=()=>!!(ED&&ED.dirty&&S.view==='stimmen'&&S.st==='edit');
 function stLeave(){if(ED){ED=null;NT=null;ntFree()}}
 async function stStart(x,force){
@@ -141,7 +143,7 @@ VIEWS.stimmen=()=>{const x=S.sel&&byId(S.sel);if(x&&S.st==='edit'&&ED&&NT&&ED.id
 Object.assign(A,{
  stNew(){return stStart(byId(S.sel),true)},
  stEdit(){return stStart(byId(S.sel),false)},
- async stCancel(){if(stDirty()&&!await sure('Zuteilung verwerfen?','Die Zuteilung der Stimmen ist noch nicht gespeichert.','Verwerfen'))return;stLeave();S.view='pieces';S.st=null;S.tab='noten';render()},
+ async stCancel(){if(stDirty()&&!await sure('Zuteilung verwerfen?','Die Zuteilung der Stimmen ist noch nicht gespeichert.','Verwerfen'))return;const ret=ED&&ED.ret;stLeave();stBackTo(ret);render()},
  stFilt(v){ED.filt=v;render()},
  stDup(v){ED.dup=v;render();reBig()},
  stRm(v){const i=v.lastIndexOf('|'),sg=v.slice(0,i),ix=v.slice(i+1);if(ix==='n'){ED.dup=null;render();return reBig()}const R=regOf(sg),cur=R&&R.items?R.items.map(o=>({...o})):[];cur.splice(+ix,1);stSet(sg,cur)},
@@ -157,7 +159,7 @@ Object.assign(A,{
   let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();saveM();
-  ED.dirty=false;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);S.view='pieces';S.st=null;S.tab='noten';render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
+  ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${vs.length} Stimmen gespeichert`);await dropOld(old)},
  async stMk(){const x=byId(S.sel),st=stOf(x);if(!SJ||!SJ.j)return;let old=[];
   await work('Einzel-PDFs werden erstellt …',async()=>{old=await writeVoices(x,SJ.j.voices,srcOfX(x),(t,f)=>prog(t,f))});
   S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};saveM();SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},

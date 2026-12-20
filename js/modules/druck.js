@@ -4,11 +4,11 @@
 // die PDFs entstehen im Browser mit ntPrint (js/core/noten.js).
 const DRK='na_druck';
 const drLoad=()=>{try{return JSON.parse(localStorage.getItem(DRK)||'{}')}catch{return{}}};
-const drKeep=()=>{try{localStorage.setItem(DRK,JSON.stringify({mode:DR.mode,vs:DR.vs,n:DR.n,paper:DR.paper,sort:DR.sort,duplex:DR.duplex,grow:DR.grow,raw:DR.raw}))}catch{}};
+const drKeep=()=>{try{localStorage.setItem(DRK,JSON.stringify({mode:DR.mode,vs:DR.vs,vn:DR.vn,paper:DR.paper,sort:DR.sort,duplex:DR.duplex,grow:DR.grow,raw:DR.raw}))}catch{}};
 // DR: Druckauftrag. src: 'c' Konzert | 'p' Stücke; ids: Stücke in Reihenfolge; mode: 'sel' | 'all'; vs: gewählte Stimmen;
-// n: Anzahl je gewählte Stimme; cnt: Anzahl pro Stimme (Alle Stimmen); off: abgewählte Zellen «Stück|Stimme»; out: fertiges PDF
+// vn: Anzahl pro gewählte Stimme; cnt: Anzahl pro Stimme (Alle Stimmen); off: abgewählte Zellen «Stück|Stimme»; out: fertiges PDF
 let DR=null;
-function drInit(){const k=drLoad();DR={src:'c',cid:'',ids:[],mode:k.mode||'sel',vs:k.vs||[],n:k.n||1,cnt:null,off:new Set(),paper:k.paper||'A4',sort:k.sort||'voice',duplex:!!k.duplex,grow:k.grow!==false,raw:k.raw||'skip',q:'',out:null}}
+function drInit(){const k=drLoad();DR={src:'c',cid:'',ids:[],mode:k.mode||'sel',vs:k.vs||[],vn:k.vn||{},cnt:null,off:new Set(),paper:k.paper||'A4',sort:k.sort||'voice',duplex:!!k.duplex,grow:k.grow!==false,raw:k.raw||'skip',q:'',out:null}}
 const drCnt=()=>{if(!DR.cnt)DR.cnt=Object.fromEntries(besVoices().map(v=>[v.k,v.c!=null?v.c:1]));return DR.cnt};
 // Stücke des Auftrags (Konzert: Programmreihenfolge; Einträge ohne Stück im Archiv werden gezählt)
 function drPieces(){if(DR.src==='c'){const c=S.C.find(k=>k.name===DR.cid);if(!c)return{xs:[],lost:0};const xs=[];let lost=0;for(const i of c.items){const x=byId(srcOf(c,i));if(x)xs.push(x);else lost++}return{xs,lost}}
@@ -23,7 +23,7 @@ async function drFetch(xs){if(pjRun)return;const need=xs.filter(x=>stOf(x)&&x.di
 const drVoices=(x,k)=>{const j=PJ.get(x.id);return j&&j.voices?j.voices.filter(v=>vBase(v.k)===k):[]};
 const drState=x=>!stOf(x)?'none':!pjOk(x)?'load':PJ.get(x.id).err?'err':'ok';
 // Druckaufträge: [{x, k, v, copy}] in Druckreihenfolge
-function drJobs(){const{xs}=drPieces(),out=[],keys=DR.mode==='sel'?DR.vs:besVoices().map(v=>v.k).filter(k=>(drCnt()[k]||0)>0),n=k=>DR.mode==='sel'?DR.n:drCnt()[k]||0;
+function drJobs(){const{xs}=drPieces(),out=[],keys=DR.mode==='sel'?DR.vs:besVoices().map(v=>v.k).filter(k=>(drCnt()[k]||0)>0),n=k=>DR.mode==='sel'?(DR.vn[k]||1):drCnt()[k]||0;
  const on=(x,k)=>DR.mode!=='sel'||!DR.off.has(x.id+'|'+k);
  if(DR.sort==='voice'){for(const k of keys)for(let c=0;c<n(k);c++)for(const x of xs)if(on(x,k))for(const v of drVoices(x,k))out.push({x,k,v})}
  else for(const x of xs)for(const k of keys)if(on(x,k))for(const v of drVoices(x,k))for(let c=0;c<n(k);c++)out.push({x,k,v});
@@ -33,7 +33,7 @@ const drRaw=()=>DR.mode==='all'&&DR.raw==='pdf'?drPieces().xs.filter(x=>!stOf(x)
 
 /* ---------- Ansicht ---------- */
 const seg=(a,cur,opts)=>`<div class="seg" role="radiogroup">${opts.map(([v,l])=>`<button role="radio" aria-checked="${cur===v}" class="${cur===v?'on':''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
-const stTag=x=>({none:'<span class="tg">nicht erkannt</span>',load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
+const stTag=x=>({none:`<a class="tg lkt" data-a="drRec" data-v="${esc(x.id)}" title="Stimmen dieses Stücks jetzt erkennen">Stimmen erkennen</a>`,load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
 function druck(){if(!DR)drInit();const{xs,lost}=drPieces();drFetch(xs);
  if(DR.src==='c'&&!DR.cid){const up=[...S.C].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));const t=new Date().toLocaleDateString('sv-SE'),nx=up.find(c=>c.date&&c.date>=t)||up[0];if(nx)DR.cid=nx.name}
  const src=`<div class="pan"><h3>1. Stücke</h3>${seg('drSrc',DR.src,[['c','Konzert'],['p','Einzelne Stücke']])}
@@ -51,9 +51,8 @@ function druck(){if(!DR)drInit();const{xs,lost}=drPieces();drFetch(xs);
  return`<div class="bar"><h1>Druck</h1></div><div class="drg"><div class="f1">${src}${what}${lay}</div>${drSum(xs)}</div>`}
 function drSel(xs){const ks=DR.vs.filter(k=>besVoices().some(v=>v.k===k));
  return`<p class="mu mt8 mb6">Zum Beispiel die eigene Stimme für ein ganzes Konzert.</p>
- <div class="row">${ks.map(k=>`<span class="chip on">${esc(vName(k))} <button class="lk mini" data-a="drVr" data-v="${esc(k)}" aria-label="${esc(vName(k))} entfernen">✕</button></span>`).join('')}
-  <select id="drv" class="wa" aria-label="Stimme hinzufügen"><option value="">${ks.length?'+ weitere Stimme':'Stimme wählen …'}</option>${bes().map(g=>`<optgroup label="${esc(g.g)}">${g.v.filter(v=>!ks.includes(v.k)).map(v=>`<option value="${esc(v.k)}">${esc(v.n)}</option>`).join('')}</optgroup>`).join('')}</select>
-  <label class="row nw drn">Anzahl je Stimme <input type="number" min="1" max="20" data-drf="n" value="${DR.n}"></label></div>
+ ${ks.length?`<div class="drvs">${ks.map(k=>`<div class="it"><span><b>${esc(vName(k))}</b></span><label class="row nw drn">Anzahl <input type="number" min="1" max="20" data-drn="${esc(k)}" value="${DR.vn[k]||1}" aria-label="Anzahl ${esc(vName(k))}"></label><button class="mini" data-a="drVr" data-v="${esc(k)}" title="Stimme entfernen" aria-label="${esc(vName(k))} entfernen">${IC.rm}</button></div>`).join('')}</div>`:''}
+ <select id="drv" class="wa mt8" aria-label="Stimme hinzufügen"><option value="">${ks.length?'+ Stimme hinzufügen':'Stimme wählen …'}</option>${bes().map(g=>`<optgroup label="${esc(g.g)}">${g.v.filter(v=>!ks.includes(v.k)).map(v=>`<option value="${esc(v.k)}">${esc(v.n)}</option>`).join('')}</optgroup>`).join('')}</select>
  ${ks.length&&xs.length?`<div class="tw mt8"><table class="drt"><thead><tr><th>Stück</th>${ks.map(k=>`<th>${esc(vName(k))}</th>`).join('')}</tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(m(x).title)}</td>${ks.map(k=>{const s=drState(x);if(s!=='ok')return`<td>${stTag(x)}</td>`;const n=drVoices(x,k).length,key=x.id+'|'+k;
   return`<td>${n?`<label class="ck"><input type="checkbox" data-drc="${esc(key)}"${DR.off.has(key)?'':' checked'}>${n>1?` ${n} Stimmen`:''}</label>`:'<span class="mu">fehlt</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}`}
 function drAll(xs){const c=drCnt(),miss=new Map();
@@ -61,13 +60,13 @@ function drAll(xs){const c=drCnt(),miss=new Map();
  const none=xs.filter(x=>drState(x)==='none');
  return`<div class="row mt8 mb6"><button class="b sm" data-a="drCset" data-v="std">Standard</button><button class="b sm" data-a="drCset" data-v="plus">Alle +1 Reserve</button><button class="b sm" data-a="drCset" data-v="one">Alle auf 1</button><button class="b sm" data-a="drCset" data-v="zero">Alle auf 0</button></div>
  <div class="drcnt">${bes().map(g=>`<div><h4>${esc(g.g)}</h4>${g.v.map(v=>`<div class="it"><span>${esc(v.n)}${miss.has(v.k)?`<small class="brc" title="${esc(miss.get(v.k).join(', '))}">fehlt in ${miss.get(v.k).length} Stück(en)</small>`:''}</span><input type="number" min="0" max="30" data-drk="${esc(v.k)}" value="${c[v.k]||0}" aria-label="Anzahl ${esc(v.n)}"></div>`).join('')}</div>`).join('')}</div>
- ${none.length?`<div class="warn mt8">${none.length} Stück(e) ohne erkannte Stimmen: ${esc(none.map(x=>m(x).title).join(', '))}<label class="mt8">Diese Stücke<select data-drf="raw"><option value="skip"${DR.raw==='skip'?' selected':''}>weglassen</option><option value="pdf"${DR.raw==='pdf'?' selected':''}>ganze Original-PDFs einmal drucken</option></select></label></div>`:''}`}
+ ${none.length?`<div class="warn mt8">${none.length} Stück(e) ohne erkannte Stimmen: ${none.map(x=>`${esc(m(x).title)} ${stTag(x)}`).join(', ')}<label class="mt8">Diese Stücke<select data-drf="raw"><option value="skip"${DR.raw==='skip'?' selected':''}>weglassen</option><option value="pdf"${DR.raw==='pdf'?' selected':''}>ganze Original-PDFs einmal drucken</option></select></label></div>`:''}`}
 function drSum(xs){const jobs=drJobs(),raw=drRaw(),pages=jobs.reduce((t,j)=>t+j.v.parts.length,0),load=xs.some(x=>drState(x)==='load'),none=xs.filter(x=>drState(x)==='none').length;
  const ks=DR.mode==='sel'?DR.vs:[],mis=DR.mode==='sel'?ks.flatMap(k=>xs.filter(x=>drState(x)==='ok'&&!drVoices(x,k).length).map(x=>`${vName(k)}: ${m(x).title}`)):[];
  return`<aside class="pan drsum"><h3>Übersicht</h3>
  <div class="it"><span>Stücke</span><b>${xs.length}</b></div><div class="it"><span>Stimmen-Ausdrucke</span><b>${jobs.length}</b></div><div class="it"><span>Seiten</span><b>${pages}${raw.length?' + Original-PDFs':''}${DR.duplex?' (+ Leerseiten)':''}</b></div><div class="it"><span>Papier</span><b>${DR.paper}${DR.duplex?', doppelseitig':''}</b></div>
  ${load?'<p class="mu mt8">Stimmen werden geladen …</p>':''}
- ${none&&DR.mode==='sel'?`<div class="warn mt8">${none} Stück(e) ohne erkannte Stimmen werden nicht gedruckt.</div>`:''}
+ ${none&&DR.mode==='sel'?`<div class="warn mt8">${none} Stück(e) ohne erkannte Stimmen werden nicht gedruckt:<br>${xs.filter(x=>drState(x)==='none').map(x=>`${esc(m(x).title)} ${stTag(x)}`).join('<br>')}</div>`:''}
  ${mis.length?`<div class="warn mt8"><b>Fehlt</b><br>${mis.slice(0,10).map(esc).join('<br>')}${mis.length>10?'<br>…':''}</div>`:''}
  <button class="b p mt" data-a="drMake"${(!jobs.length&&!raw.length)||load?' disabled':''}>PDF erstellen</button>
  ${DR.out?`<div class="drout mt"><b>${esc(DR.out.name)}</b><small class="mu">${DR.out.pages} Seiten · ${(DR.out.file.size/1048576).toFixed(1)} MB</small>${DR.out.small.length?`<p class="wl">⚠ Stark verkleinert (unter 70 %): ${esc(DR.out.small.slice(0,5).join(', '))}${DR.out.small.length>5?' …':''}</p>`:''}<div class="row mt8"><button class="b" data-a="drView">Ansehen</button><button class="b p" data-a="drDl">Herunterladen</button></div></div>`:''}</aside>`}
@@ -77,7 +76,8 @@ const drChg=()=>{DR.out=null;drKeep();render()};
 document.addEventListener('change',e=>{if(S.view!=='druck'||!DR)return;const t=e.target;
  if(t.id==='drc'){DR.cid=t.value;DR.off.clear();return drChg()}
  if(t.id==='drv'){if(t.value&&!DR.vs.includes(t.value))DR.vs.push(t.value);return drChg()}
- if(t.dataset.drf){const f=t.dataset.drf;DR[f]=t.type==='checkbox'?t.checked:f==='n'?Math.max(1,Math.min(20,+t.value||1)):t.value;return drChg()}
+ if(t.dataset.drn!=null){DR.vn[t.dataset.drn]=Math.max(1,Math.min(20,+t.value||1));return drChg()}
+ if(t.dataset.drf){const f=t.dataset.drf;DR[f]=t.type==='checkbox'?t.checked:t.value;return drChg()}
  if(t.dataset.drk!=null){drCnt()[t.dataset.drk]=Math.max(0,Math.min(30,+t.value||0));DR.out=null;return render()}
  if(t.dataset.drc!=null){const k=t.dataset.drc;if(t.checked)DR.off.delete(k);else DR.off.add(k);DR.out=null;return render()}});
 document.addEventListener('input',e=>{if(e.target.id!=='drq'||!DR)return;DR.q=e.target.value;render();const i=$('#drq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
@@ -92,7 +92,9 @@ Object.assign(A,{
  drAdd(id){DR.ids.push(id);DR.q='';DR.out=null;render();const i=$('#drq');if(i)i.focus()},
  drRm(i){DR.ids.splice(+i,1);DR.out=null;render()},
  drMv(v){const[i,d]=v.split(',').map(Number),j=i+d;if(j<0||j>=DR.ids.length)return;[DR.ids[i],DR.ids[j]]=[DR.ids[j],DR.ids[i]];DR.out=null;render()},
- drVr(k){DR.vs=DR.vs.filter(x=>x!==k);drChg()},
+ drVr(k){DR.vs=DR.vs.filter(x=>x!==k);delete DR.vn[k];drChg()},
+ // Stimmen eines Stücks direkt erkennen; nach Speichern oder Abbrechen zurück zum Druck
+ async drRec(id){const x=byId(id);if(!x)return;S.sel=id;await stStart(x,true);if(ED&&ED.id===id)ED.ret='druck';else{S.sel=null;S.view='druck';render()}},
  drCset(v){const c=drCnt();for(const b of besVoices())c[b.k]=v==='std'?(b.c!=null?b.c:1):v==='plus'?(c[b.k]||0)+1:v==='one'?1:0;DR.out=null;render()},
  // Druck öffnen mit einem Stück oder einem Konzert
  drPiece(id){if(!DR)drInit();DR.src='p';DR.ids=[id];DR.off.clear();DR.out=null;S.view='druck';S.sel=null;render()},

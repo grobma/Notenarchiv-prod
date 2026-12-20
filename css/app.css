@@ -275,3 +275,10 @@ select.wa{width:auto}
 .drcnt .it input{width:70px;flex:none}
 .drcnt small{display:block}
 @media(max-width:1100px){.drg{grid-template-columns:1fr}.drsum{position:static}}
+
+/* 2.4.1: Druck – gewählte Stimmen mit Anzahl, Link «Stimmen erkennen» */
+.drvs{margin-top:8px;border:1px solid var(--bd);border-radius:10px;padding:2px 12px;background:var(--card)}
+.drvs .it{gap:12px}
+.drvs .it>span{flex:1}
+a.lkt{cursor:pointer;text-decoration:none;color:#000}
+a.lkt:hover{text-decoration:underline}

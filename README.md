@@ -95,7 +95,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.4.0** (20.12.2026)
+Aktuell: **2.4.1** (20.12.2026)
+
+- 2.4.1: Druck: bei «Bestimmte Stimmen» stehen die gewählten Stimmen untereinander, jede mit eigener Anzahl; bei Stücken ohne erkannte Stimmen direkter Link «Stimmen erkennen», danach zurück in die Druckzentrale
 
 - 2.4.0: Druckzentrale (Menü «Druck» unter Konzerte) mit «Bestimmte Stimmen» und «Alle Stimmen»; Standardanzahl pro Stimme in der Besetzung; Knöpfe «Drucken» auf der Stückseite und beim Konzert
 
