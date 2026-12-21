@@ -9,31 +9,43 @@
  const day=d=>d?new Date(d+'T12:00').toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'';
  const today=new Date().toLocaleDateString('sv-SE'),past=c=>!!(c.d&&c.d<today),wide=()=>matchMedia('(min-width:820px)').matches;
  const dur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
- const st=()=>{const h=new URLSearchParams(location.hash.slice(1));return{k:h.get('k')||'',s:h.get('s')||''}};
+ // gewählte Stimme: aus der Adresse, sonst die zuletzt auf diesem Gerät gewählte («-» = keine)
+ const MS='na_mg_stimme',ls=k=>{try{return localStorage.getItem(k)||''}catch{return''}},lset=v=>{try{v?localStorage.setItem(MS,v):localStorage.removeItem(MS)}catch{}};
+ const st=()=>{const h=new URLSearchParams(location.hash.slice(1)),s=h.get('s');if(s!=null)lset(s==='-'?'':s);return{k:h.get('k')||'',s:s==null?ls(MS):s==='-'?'':s}};
  const hr=(k,s)=>'#'+new URLSearchParams(s?{k,s}:{k});
- const pdf=(u,t,sub,cls='')=>`<a class="mgl ${cls}" href="${E(u)}" target="_blank" rel="noopener"><span>${t}${sub?`<small>${sub}</small>`:''}</span><b>PDF ↗</b></a>`;
+ const SV=(d,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const IC={doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',note:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  head:'<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2zM3 15a2 2 0 0 0 2 2h1v-5H5a2 2 0 0 0-2 2z"/>',print:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/>',
+  ext:'<path d="M7 17 17 7M8 7h9v9"/>',cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'};
+ const pdf=(u,t,sub,cls='')=>`<a class="mgl ${cls}" href="${E(u)}" target="_blank" rel="noopener"><span class="mgli">${SV(IC.doc)}</span><span>${t}${sub?`<small>${sub}</small>`:''}</span><b>Öffnen ${SV(IC.ext,14)}</b></a>`;
  const ogl=o=>o.f.map(f=>pdf(f.u,`<i>${o.nr}</i> ${E(o.t)}`,`Ganze PDF «${E(f.n.replace(/\.pdf$/i,''))}», alle Stimmen`)).join('');
- const tip='<p class="mu mgtip">Die PDF öffnet sich in OneDrive. Dort auf «Drucken» oder «Herunterladen» tippen. Eine Anmeldung ist nicht nötig.</p>';
+ const tip=`<p class="mgtip">${SV(IC.print,16)}<span>Die PDF öffnet sich in OneDrive, ohne Anmeldung. Dort auf «Drucken» oder «Herunterladen» tippen.</span></p>`;
+ const dd=d=>d?new Date(d+'T12:00'):null,days=d=>d?Math.round((dd(d)-dd(today))/864e5):null;
+ const until=d=>{const n=days(d);return n==null?'':n<0?'vorbei':n===0?'heute':n===1?'morgen':`in ${n} Tagen`};
+ const tile=d=>{const x=dd(d);return`<span class="mgdt">${x?`<b>${x.getDate()}</b><small>${x.toLocaleDateString('de-CH',{month:'short'}).replace('.','')}</small>`:SV(IC.cal)}</span>`};
+ const min=s=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)} Std. ${m%60} Min.`:`${m} Min.`};
  // linke Spalte
- function side(ks,c){const up=ks.filter(x=>!past(x)),pa=ks.filter(past).sort((a,b)=>b.d.localeCompare(a.d)),
-  li=x=>`<a class="mgc${past(x)?' mgold':''}${c===x?' on':''}" href="${hr(x.n)}"><b>${E(x.n)}</b><small>${E(day(x.d))||'&nbsp;'}${past(x)?' · vorbei':''}</small></a>`;
-  return`<aside class="mgside"><header class="mgh"><img src="${E(ICON)}" width="36" height="36" alt=""><h1>Noten</h1></header>
+ function side(ks,c){const up=ks.filter(x=>!past(x)).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')),pa=ks.filter(past).sort((a,b)=>b.d.localeCompare(a.d)),
+  li=x=>`<a class="mgc${past(x)?' mgold':''}${c===x?' on':''}" href="${hr(x.n)}">${tile(x.d)}<span><b>${E(x.n)}</b><small>${x.d?E(new Date(x.d+'T12:00').toLocaleDateString('de-CH',{weekday:'long'}))+' · '+until(x.d):'Ohne Datum'}</small></span></a>`;
+  return`<aside class="mgside"><header class="mgh"><img src="${E(ICON)}" width="40" height="40" alt=""><div><h1>Noten</h1><small>für Mitglieder</small></div></header>
   ${up.length?`<h2>Anstehend</h2><div class="mgg">${up.map(li).join('')}</div>`:''}${pa.length?`<h2>Vergangen</h2><div class="mgg">${pa.map(li).join('')}</div>`:''}
   ${ks.length?'':'<p class="mu">Zurzeit sind keine Noten freigegeben.</p>'}
   <footer class="mgf mu">${D.ml?`<a href="${E(D.ml)}" target="_blank" rel="noopener">Alle Ordner in OneDrive ↗</a><br>`:''}Stand ${E(new Date(D.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}))}</footer></aside>`}
  // rechte Spalte: ein Konzert
- function main(c,s){const p=c.p||[],au=c.au||[],og=c.og||[],v=(c.st||[]).find(x=>x.k===s),tot=p.reduce((a,x)=>a+(x.du||0),0);
-  const prog=p.length?`<section class="pan"><h3>Programm</h3><ol class="mgprog">${p.map(x=>`<li><i>${x.nr}</i><span>${E(x.t)}<small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span>${x.du?`<b>${dur(x.du)}</b>`:''}</li>`).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}</section>`:'';
-  const aud=au.length?`<section class="pan"><h3>Demoaufnahmen</h3>${au.map(a=>`<a class="mgl" href="${E(a.u)}" target="_blank" rel="noopener"><span>▶ ${E(a.n)}${a.du?` <small>${dur(a.du)}</small>`:''}</span><b>Anhören ↗</b></a>`).join('')}<p class="mu">Die Aufnahme spielt in OneDrive ab.</p></section>`:'';
+ function main(c,s){const p=c.p||[],au=c.au||[],og=c.og||[],v=(c.st||[]).find(x=>x.k===s),tot=p.reduce((a,x)=>a+(x.du||0),0),n=days(c.d);
+  const hero=`<header class="mghero${past(c)?' mgpast':''}"><small>${past(c)?'Vergangenes Konzert':n!=null&&n>=0?'Anstehendes Konzert':'Konzert'}</small><h1>${E(c.n)}</h1>
+   <p>${SV(IC.cal,16)} ${E(day(c.d))||'Ohne Datum'}</p><div class="mgstats">${n!=null&&n>=0?`<span class="mgcd">${until(c.d)}</span>`:''}${p.length?`<span>${p.length} ${p.length===1?'Stück':'Stücke'}</span>`:''}${tot?`<span>${p.some(x=>!x.du)?'mind. ':'≈ '}${min(tot)}</span>`:''}${au.length?`<span>${au.length} ${au.length===1?'Aufnahme':'Aufnahmen'}</span>`:''}</div></header>`;
+  const prog=p.length?`<section class="pan mgsec"><h3>${SV(IC.list)} Programm</h3><ol class="mgprog">${p.map(x=>`<li><i>${x.nr}</i><span><b>${E(x.t)}</b><small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span>${x.du?`<em>${dur(x.du)}</em>`:''}</li>`).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}</section>`:'';
+  const aud=au.length?`<section class="pan mgsec"><h3>${SV(IC.head)} Demoaufnahmen</h3>${au.map(a=>`<a class="mga" href="${E(a.u)}" target="_blank" rel="noopener"><span class="mgpl">${SV(IC.play,16)}</span><span>${E(a.n)}${a.du?`<small>${dur(a.du)}</small>`:''}</span><b>${SV(IC.ext,14)}</b></a>`).join('')}<p class="mu mgsm">Die Aufnahme spielt in OneDrive ab.</p></section>`:'';
   let notes;
   if(!(c.st||[]).length)notes=`<p class="mu">Für dieses Konzert gibt es noch keine Einzelstimmen. Hier sind die ganzen PDFs mit allen Stimmen.</p>${og.map(ogl).join('')}${tip}`;
   else{const gs=[];for(const x of c.st){let g=gs.find(q=>q.g===x.g);if(!g)gs.push(g={g:x.g,v:[]});g.v.push(x)}
-   notes=`<p class="mu">Stimme wählen</p>${gs.map(g=>`<div class="mgreg">${g.g?`<h4>${E(g.g)}</h4>`:''}<div class="mgv">${g.v.map(x=>`<a class="mgch${x===v?' on':''}" href="${x===v?hr(c.n):hr(c.n,x.k)}">${E(x.n)}</a>`).join('')}</div></div>`).join('')}
-   ${v?`<div id="mgsel" class="mgselv"><h4>${E(v.n)}</h4>${pdf(v.u,'Ganzes Konzert',`${v.s.length} ${v.s.length===1?'Stück':'Stücke'} in Programmreihenfolge`,'mgp')}
-    ${[...v.s.map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}
-    ${og.length?`<p class="mu">${og.length===1?'Ein Stück hat':og.length+' Stücke haben'} noch keine Einzelstimmen und ${og.length===1?'ist':'sind'} nicht in der Mappe «Ganzes Konzert». Dafür gibt es die ganze PDF mit allen Stimmen.</p>`:''}${tip}</div>`:''}`}
-  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a><div class="mghd"><h1>${E(c.n)}</h1><p class="mu">${E(day(c.d))}${past(c)?' · vorbei':''}</p></div>
-  ${prog}${aud}<section class="pan" id="mgnoten"><h3>Noten</h3>${notes}</section></section>`}
+   notes=`<p class="mgstep"><i>1</i>Deine Stimme wählen</p>${gs.map(g=>`<div class="mgreg">${g.g?`<h4>${E(g.g)}</h4>`:''}<div class="mgv">${g.v.map(x=>`<a class="mgch${x===v?' on':''}" href="${x===v?hr(c.n,'-'):hr(c.n,x.k)}">${E(x.n)}</a>`).join('')}</div></div>`).join('')}
+   ${v?`<div id="mgsel" class="mgselv"><p class="mgstep"><i>2</i>Noten für ${E(v.n)} öffnen und drucken</p>${pdf(v.u,'Ganzes Konzert',`Alle ${v.s.length} ${v.s.length===1?'Stück':'Stücke'} in Programmreihenfolge, eine PDF`,'mgp')}
+    <h4 class="mgsub">Einzelne Stücke</h4>${[...v.s.map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}
+    ${og.length?`<p class="mu mgsm">${og.length===1?'Ein Stück hat':og.length+' Stücke haben'} noch keine Einzelstimmen und ${og.length===1?'ist':'sind'} nicht in der Mappe «Ganzes Konzert». Dafür gibt es die ganze PDF mit allen Stimmen.</p>`:''}${tip}</div>`:'<p class="mu mgsm">Tippe auf deine Stimme. Die App merkt sich deine Wahl auf diesem Gerät.</p>'}`}
+  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section><div class="mgcols">${prog}${aud}</div></section>`}
  function view(){if(err)return`<div class="mgone"><header class="mgh"><img src="${E(ICON)}" width="36" height="36" alt=""><h1>Noten</h1></header><div class="pan"><p>${E(err)}</p><button class="b" onclick="location.reload()">Nochmals versuchen</button></div></div>`;
   if(!D)return'<p class="mu mgone">Wird geladen …</p>';
   const ks=D.k,s=st();let c=ks.find(x=>x.n===s.k)||null;
@@ -41,7 +53,7 @@
   if(!c&&(wide()||ks.length===1))c=ks.filter(x=>!past(x)).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'))[0]||ks.filter(past).sort((a,b)=>b.d.localeCompare(a.d))[0]||null;
   return`<div class="mgw${c&&(s.k||ks.length===1)?' mgsel':''}">${side(ks,c)}${c?main(c,s.s):'<section class="mgmain mgempty"></section>'}</div>`}
  let lastK=null;
- const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&document.getElementById('mgsel');if(el&&s.k===lastK)el.scrollIntoView({block:'start',behavior:'smooth'});else if(s.k!==lastK)window.scrollTo(0,0);lastK=s.k};
+ const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');if(el&&s.k===lastK)el.scrollIntoView({block:'start',behavior:'smooth'});else if(s.k!==lastK)window.scrollTo(0,0);lastK=s.k};
  addEventListener('hashchange',draw);addEventListener('resize',()=>{if(!st().k)draw()});
  fetch(`https://raw.githubusercontent.com/${repo}/HEAD/mitglieder.json?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
   .then(j=>{D=j;draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
