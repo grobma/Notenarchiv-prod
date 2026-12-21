@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.16.3** (21.12.2026)
+Aktuell: **2.17.0** (21.12.2026)
 
+- 2.17.0: Im Konzertprogramm öffnet ein Tipp auf den Titel das Stück im Archiv (Zurück führt ins Konzert). Stücke ohne Dauer erhalten sie automatisch aus der passenden Demoaufnahme des Konzerts (Dateiname enthält den Titel), beim Öffnen des Konzerts und nach dem Hochladen.
 - 2.16.3: Entschlüsseln repariert (z. B. Verlags-PDFs aus Adobe Acrobat mit AES-256): die alten Querverweise der Originaldatei werden entfernt, sonst blieb die Datei für pdf-lib verschlüsselt. Einzel-PDFs sind jetzt wieder so scharf wie das Original (Notenschrift als Vektor). Betroffene Einzel-PDFs neu erstellen.
 - 2.16.2: Korrektur zu 2.16.1: Bei manchen Notensatz-PDFs ging beim Entschlüsseln die Notenschrift kaputt. Die App vergleicht jetzt die entschlüsselte Datei mit dem Original (erste Seiten mit pdf.js gezeichnet); weicht sie ab, wird die Seite als Bild mit 300 dpi übernommen. Betroffene Einzel-PDFs neu erstellen.
 - 2.16.1: Einzel-PDFs und Druck in voller Qualität auch bei verschlüsselten Verlags-PDFs (Bearbeiten gesperrt, Öffnen ohne Passwort): sie werden vorher entschlüsselt, statt als unschärferes Bild (200 dpi) übernommen zu werden. Bilder als Notlösung neu mit 300 dpi. Betroffene Einzel-PDFs neu erstellen.
