@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.15.0** (21.12.2026)
+Aktuell: **2.16.0** (21.12.2026)
 
+- 2.16.0: Mitglieder werden nie ins Archiv verlinkt: Mappen und Links entstehen nur aus der Kopie im Konzertordner (`_stimmen.json`, Einzel-PDFs im Ordner `Stimmen`, Original-PDFs). Nach «Aktualisieren» eines Stücks im Konzert werden Mappen, Links und Mitgliederseite automatisch erneuert. Links auf nicht mehr verwendete Dateien (auch Archiv-Links aus 2.15.0) werden aufgehoben. «Veraltet» nur noch bei Änderungen an Programm, Besetzung oder Konzertname.
 - 2.15.0: Mappen verwenden die Einzel-PDFs der Stimmen-Erkennung (Ordner `Stimmen` im Stückordner, schon druckfertig) direkt: Links auf diese Dateien, die ganze Mappe pro Stimme wird nur noch aus ihnen zusammengesetzt. Gezeichnet wird nur noch für Stücke ohne Einzel-PDFs. Stücke ohne Erkennung: Links auf die Original-PDFs im Archiv (bleiben auch nach «Aktualisieren» im Konzert gültig). Kein Dialog mehr (Darstellung wie die Einzel-PDFs: A4, Karten A5).
 - 2.14.0: Mitgliederseite neu aufgeteilt: links die Konzerte (anstehend, vergangen), rechts das gewählte Konzert mit Programm (Komponist, Arrangeur, Dauer, Gesamtdauer), Demoaufnahmen (Freigabelinks, spielen in OneDrive) und Noten (Stimme wählen, Mappe und Stücke). Auf dem Handy zuerst die Liste, dann das Konzert. Nach dem Hochladen oder Löschen einer Aufnahme wird die Mitgliederseite aktualisiert. Linkliste Version 2 (`p`, `au`).
 - 2.13.0: Mappen aktualisieren viel schneller: nur Stücke mit geänderter Erkennung oder Darstellung werden neu gezeichnet, unveränderte PDFs bleiben und werden bei neuer Nummer nur umbenannt; die ganze Mappe einer Stimme entsteht nur neu, wenn sich ihre Stücke geändert haben; Freigabelinks nur für neue Dateien (`mp.pc`, `mp.vh`, `mp.lk`). Stücke ohne Erkennung: Links direkt auf die PDFs im Konzertordner statt Kopie nach `Mappen/Originale` (nach «Aktualisieren» eines solchen Stücks gelten die Mappen als veraltet). Der Nur-Lesen-Link auf «Aktuelle Literatur» wird beim Veröffentlichen automatisch erstellt; der Eintrag in den Einstellungen entfällt.

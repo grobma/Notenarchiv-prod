@@ -21,12 +21,12 @@ const ghTok=()=>{if(mgCfg().tk)return mgCfg().tk;try{return localStorage.getItem
 const mgSet=o=>{const g={...mgCfg(),...o};for(const k in g)if(g[k]==null)delete g[k];S.M.cfg={...(S.M.cfg||{}),mg:g}};
 // Adresse der Mitgliederseite (liegt neben der App); bei einem anderen Repository als Standard mit ?r=
 const mgUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'mitglieder.html'+(mgCfg().repo?'?r='+encodeURIComponent(mgCfg().repo):'');
-// Prüfsumme über alles, was den Inhalt der Mappen bestimmt: Name, Programm, Stimmen-Erkennung der Stücke, Besetzung, Darstellung
-function mpSig(c,o){const its=c.items.map(i=>{const x=byId(srcOf(c,i)),st=x&&stOf(x);return[base(i),x?x.id:'',st?st.d:'',st&&st.x||0,!st&&x?x.pdfs.map(f=>f.n).join('|'):'']});
- const s=JSON.stringify([c.name,its,besVoices().map(v=>v.k),o.paper,!!o.grow]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
+// Prüfsumme über alles, was die Mappen bestimmt: Name, Programm, Besetzung, Darstellung. Neue Kopien eines Stücks im Konzert
+// («Aktualisieren») erneuern die Mappen gleich selbst (mpAuto).
+function mpSig(c,o){return mpH(JSON.stringify([c.name,c.items.map(base),besVoices().map(v=>v.k),o.paper,!!o.grow]))}
 // Zustand: 'none' | 'ok' | 'old'
 const mpState=c=>{const mp=mpOf(c);return!mp?'none':!mp.dirty&&mp.sig===mpSig(c,mp.o||{})?'ok':'old'};
-const mpTouch=()=>{};   // seit 2.15.0 verweisen die Links aufs Archiv, nicht auf die Kopie im Konzert
+const mpTouch=c=>{const mp=mpOf(c);if(mp)mp.dirty=1};
 // Stücke des Konzerts in Programmreihenfolge mit Nummer: xs mit Stimmen-Erkennung, org ohne (ganze Original-PDFs),
 // skip: nicht im Archiv oder ohne PDFs
 function mpPieces(c){const xs=[],org=[],skip=[];c.items.forEach((i,n)=>{const x=byId(srcOf(c,i));if(!x)skip.push(base(i)+' (nicht im Archiv)');else if(stOf(x))xs.push({x,nr:n+1});else if(x.pdfs.length)org.push({x,nr:n+1});else skip.push(m(x).title+' (ohne PDF)')});return{xs,org,skip}}
@@ -66,59 +66,65 @@ async function mpLinks(hs,P){const out=new Map(),rq={type:'view',scope:'anonymou
    if(!u){const q=await gf(`/drives/${part[k].drive}/items/${part[k].id}/createLink`,{method:'POST',headers:JH,body:JSON.stringify(rq)});u=q&&q.link&&q.link.webUrl}
    if(!u)throw new Error('OneDrive hat für «'+part[k].name+'» keinen Freigabelink geliefert');out.set(part[k],u)}}
  return out}
-// Prüfsumme eines Stücks für die Mappen (ändert sie sich nicht, bleiben seine PDFs und werden nur umbenannt)
-const mpPS=(x,o)=>JSON.stringify([(stOf(x)||{}).d||'',(stOf(x)||{}).x||0,o.paper,!!o.grow,besVoices().map(v=>v.k).join()]);
 const mpH=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return(h>>>0).toString(36)};
-// Mappen erstellen oder aktualisieren. Schnell, weil nur Neues entsteht:
-// - Stücke, deren Stimmen und Darstellung gleich geblieben sind, werden nicht neu gezeichnet; ihre PDFs bleiben und
-//   werden bei geänderter Nummer nur umbenannt (gleiche Datei = gleicher Link).
+// Mappen erstellen oder aktualisieren. Grundlage ist allein die Kopie der Stücke im Konzertordner («NN - Stück» mit
+// Original-PDFs, _stimmen.json und Ordner «Stimmen»); die Mitglieder werden nie ins Archiv verlinkt.
+// - Stücke mit Einzel-PDFs (Ordner «Stimmen», schon druckfertig): direkt verlinkt, nichts wird gezeichnet.
+// - Stücke mit Erkennung, aber ohne Einzel-PDFs: die App zeichnet die Stimmen nach «Mappen/<Stimme>/NN - Titel.pdf»;
+//   unverändert gebliebene werden nicht neu gezeichnet, bei neuer Nummer nur umbenannt.
+// - Stücke ohne Erkennung: Links auf die Original-PDFs im Konzertordner.
 // - Die ganze Mappe einer Stimme entsteht nur neu, wenn sich ihre Stücke oder deren Reihenfolge geändert haben.
-// - Stücke mit Einzel-PDFs (Ordner «Stimmen» im Archiv, entstehen bei der Stimmen-Erkennung, schon druckfertig): direkt verlinkt,
-//   nichts wird gezeichnet; beim neuen Erkennen werden sie überschrieben, die Links bleiben. Nur ohne Einzel-PDFs zeichnet die App.
-// - Stücke ohne Erkennung: Links direkt auf die Original-PDFs im Archiv, nichts wird kopiert.
-// - Freigabelinks nur für Dateien, die noch keinen haben.
-// mp.pc = {Stück-ID: {s: Prüfsumme, f: {Stimme: Dateiname}}}, mp.vh = {Stimme: Prüfsumme der ganzen Mappe}, mp.lk = {Datei-ID: Link}
+// - Freigabelinks nur für Dateien, die noch keinen haben; Links auf nicht mehr verwendete Dateien werden entfernt.
+// mp.pc = {Ordnername: {s: Prüfsumme, f: {Stimme: Dateiname}}}, mp.vh = {Stimme: Prüfsumme der ganzen Mappe}, mp.lk = {Datei-ID: Link}
 async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{},plk=prev.lk||{};
- const{xs,org,skip}=mpPieces(c),keys=besVoices().map(v=>v.k),files=new Map(),og=[],pc={},vh={},N=xs.length+3;
+ const keys=besVoices().map(v=>v.k),files=new Map(),og=[],skip=[],pc={},vh={},N=c.items.length+3;
  const md=await c.dir.getDirectoryHandle(MPD,{create:true}),old=await mpList(md),keep=new Set(),keepId=new Set(),dirs=new Map();
  const sub=async k=>{const n=fname(vName(k));keep.add(n);return dirs.get(k)||(dirs.set(k,await md.getDirectoryHandle(n,{create:true})),dirs.get(k))};
  const fs=k=>files.get(k)||(files.set(k,{all:null,s:[]}),files.get(k));   // pro Stimme: ganze Mappe und Stücke [{nr, t, h, b: Bytes, id}]
- // Hochladen läuft nebenher, bis zu 4 Dateien gleichzeitig, während schon die nächsten PDFs entstehen
+ // Hochladen läuft nebenher, bis zu 4 Dateien gleichzeitig
  const pool=new Set(),ups=[],upl=async(d,fn,bytes,set)=>{while(pool.size>=4)await Promise.race(pool);const p=put(d,fn,bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/pdf'})).then(h=>{set(h);return h});const q=p.catch(()=>{}).then(()=>pool.delete(q));pool.add(q);ups.push(p);return p};
  let made=0,kept=0;
- for(let p=0;p<xs.length;p++){const{x,nr}=xs[p],P=(t,f)=>prog(`${m(x).title}: ${t} (Stück ${p+1} von ${xs.length})`,(p+f)/N),ps=mpPS(x,o),fn=`${String(nr).padStart(2,'0')} - ${fname(m(x).title)||base(c.items[nr-1])}.pdf`,pv=ppc[x.id];
-  // ohne Einzel-PDFs und unverändert: früher gezeichnete PDFs übernehmen, nur umbenennen
-  if(pv&&pv.s===ps&&!pv.e&&pv.f&&Object.keys(pv.f).length&&Object.entries(pv.f).every(([k,f])=>old.has(fname(vName(k))+'/'+f))){P('unverändert',0);let ok=true;const done=[];
+ for(let p=0;p<c.items.length;p++){const it=c.items[p],nr=p+1,bn=base(it),d=c.h[it],x=byId(srcOf(c,it)),t=x?m(x).title:bn,P=(s,f)=>prog(`${t}: ${s} (Stück ${nr} von ${c.items.length})`,(p+f)/N);
+  if(!d){skip.push(t);continue}P('wird gelesen …',0);
+  const kids=new Map((await rest(d)).map(([n,h])=>[n.toLowerCase(),h])),pdfs=[...kids.values()].filter(h=>h.kind==='file'&&/\.pdf$/i.test(h.name)).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  let j=null;const sj=kids.get(STF.toLowerCase());if(sj&&sj.kind==='file')try{j=JSON.parse(await(await sj.getFile()).text())}catch{}
+  const vs=(j&&j.voices||[]).filter(v=>v.parts&&v.parts.length);
+  // ohne Erkennung: ganze Original-PDFs
+  if(!vs.length){if(pdfs.length)og.push([nr,t,pdfs.map(h=>[h.name,h])]);else skip.push(t+' (ohne PDF)');continue}
+  // Einzel-PDFs im Ordner «Stimmen» der Kopie («Titel_Stimme.pdf»)
+  let vf=null;const sd=kids.get(STD.toLowerCase());
+  if(sd&&sd.kind==='directory'){const fl=(await rest(sd)).filter(([n,h])=>h.kind==='file'&&/\.pdf$/i.test(n)),pick=v=>{const e='_'+fname(v.n).toLowerCase()+'.pdf',f=fl.find(([n])=>n.toLowerCase().endsWith(e));return f&&f[1]};if(vs.every(pick))vf=pick}
+  if(vf){kept++;for(const k of keys){const vk=vs.filter(v=>vBase(v.k)===k);for(const v of vk){const h=vf(v);fs(k).s.push({nr,t:t+(vk.length>1?' – '+v.n:''),h,id:h.id+':'+(h.mod||'')})}}continue}
+  // ohne Einzel-PDFs: Stimmen zeichnen (unverändert gebliebene nur umbenennen)
+  const ps=JSON.stringify([j.d||'',pdfs.map(h=>h.name+':'+(h.mod||'')).join('|'),o.paper,!!o.grow,keys.join()]),fn=`${String(nr).padStart(2,'0')} - ${fname(t)||bn}.pdf`,pv=ppc[bn];
+  if(pv&&pv.s===ps&&pv.f&&Object.keys(pv.f).length&&Object.entries(pv.f).every(([k,f])=>old.has(fname(vName(k))+'/'+f))){P('unverändert',0);let ok=true;const done=[];
    for(const[k,f]of Object.entries(pv.f)){const h=old.get(fname(vName(k))+'/'+f);if(f!==fn){try{await h.move(await sub(k),fn);h.name=fn}catch{ok=false;break}}done.push([k,h])}
-   if(ok){pc[x.id]={s:ps,f:{}};for(const[k,h]of done){await sub(k);keep.add(fname(vName(k))+'/'+fn);keepId.add(h.id);pc[x.id].f[k]=fn;fs(k).s.push({nr,t:m(x).title,h,id:x.id+ps})}kept++;continue}}
-  P('Stimmen werden gelesen …',0);
-  let vs;try{vs=await mpVoices(x)}catch(e){if(x.pdfs.length)org.push({x,nr});else skip.push(m(x).title);continue}
-  // Einzel-PDFs aus der Stimmen-Erkennung (Ordner «Stimmen» im Stückordner) sind schon druckfertig: direkt übernehmen und verlinken
-  let vf=null;if(stOf(x).pdf)try{const vd=await x.dir.getDirectoryHandle(STD),mm=new Map();for(const[n,h]of await rest(vd))if(h.kind==='file')mm.set(n.toLowerCase(),h);if(vs.length&&vs.every(v=>mm.has(vfName(x,v).toLowerCase())))vf=mm}catch{}
-  if(vf){pc[x.id]={s:ps,e:1};kept++;for(const k of keys){const vk=vs.filter(v=>vBase(v.k)===k);for(const v of vk){const h=vf.get(vfName(x,v).toLowerCase());fs(k).s.push({nr,t:m(x).title+(vk.length>1?' – '+v.n:''),h,id:h.id+':'+(h.mod||'')})}}continue}
-  await needLib('pdflib');const src=srcOfX(x),caches={},ks=keys.filter(k=>vs.some(v=>vBase(v.k)===k));pc[x.id]={s:ps,f:{}};made++;
-  for(let q=0;q<ks.length;q++){const k=ks[q],jobs=vs.filter(v=>vBase(v.k)===k).map(v=>({parts:v.parts,src,key:x.id,label:`${m(x).title} – ${v.n}`}));P(vName(k),q/ks.length);
-   const r=await ntPrint(jobs,{paper:o.paper,grow:o.grow,caches}),e={nr,t:m(x).title,h:null,b:r.bytes,id:x.id+ps};keep.add(fname(vName(k))+'/'+fn);pc[x.id].f[k]=fn;fs(k).s.push(e);
-   await upl(await sub(k),fn,r.bytes,h=>{e.h=h;keepId.add(h.id)})}}
- // Stücke ohne Erkennung: die PDFs im Konzertordner («NN - Stück») verlinken
- org.sort((a,b)=>a.nr-b.nr);prog('Original-PDFs …',(N-3)/N);
- for(const{x,nr}of org){const e=[nr,m(x).title,[]];
-  for(const f of x.pdfs)if(f.h)e[2].push([f.n,f.h]);e[2].sort((a,b)=>a[0].localeCompare(b[0],'de'));if(e[2].length)og.push(e);else skip.push(m(x).title+' (ohne PDF)')}
+   if(ok){pc[bn]={s:ps,f:{}};for(const[k,h]of done){await sub(k);keep.add(fname(vName(k))+'/'+fn);keepId.add(h.id);pc[bn].f[k]=fn;fs(k).s.push({nr,t,h,id:h.id+':'+ps})}kept++;continue}}
+  await needLib('pdflib');const by=new Map(pdfs.map(h=>[h.name,h])),bc={},src=f=>bc[f]||(bc[f]=(async()=>{const h=by.get(f);if(!h)throw new Error(`Die Datei «${f}» fehlt im Konzertordner «${it}». Bitte das Stück im Konzert aktualisieren.`);return new Uint8Array(await(await h.getFile()).arrayBuffer())})());
+  const caches={},ks=keys.filter(k=>vs.some(v=>vBase(v.k)===k));pc[bn]={s:ps,f:{}};made++;
+  for(let q=0;q<ks.length;q++){const k=ks[q],jobs=vs.filter(v=>vBase(v.k)===k).map(v=>({parts:v.parts,src,key:bn,label:`${t} – ${v.n}`}));P(vName(k),q/ks.length);
+   const r=await ntPrint(jobs,{paper:o.paper,grow:o.grow,caches}),e={nr,t,h:null,b:r.bytes,id:''};keep.add(fname(vName(k))+'/'+fn);pc[bn].f[k]=fn;fs(k).s.push(e);
+   await upl(await sub(k),fn,r.bytes,h=>{e.h=h;e.id=h.id+':'+ps;keepId.add(h.id)})}}
+ prog('Dateien werden hochgeladen …',(N-3)/N);await Promise.all(ups);
  // ganze Mappe pro Stimme: nur neu, wenn sich ihre Stücke oder die Reihenfolge geändert haben
  const ks=keys.filter(k=>files.has(k));
  for(let q=0;q<ks.length;q++){const k=ks[q],f=fs(k),fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`,h0=old.get(fn);vh[k]=mpH(JSON.stringify([fn,f.s.map(e=>[e.nr,e.id])]));keep.add(fn);
   if(h0&&pvh[k]===vh[k]){f.all=h0;keepId.add(h0.id);continue}
   prog(`Mappe ${vName(k)} (${q+1} von ${ks.length})`,(N-2+q/ks.length)/N);await needLib('pdflib');
-  const out=await PDFLib.PDFDocument.create();for(const e of f.s){const b=e.b||new Uint8Array(await(await e.h.getFile()).arrayBuffer());const d=await PDFLib.PDFDocument.load(b);for(const pg of await out.copyPages(d,d.getPageIndices()))out.addPage(pg)}
+  const out=await PDFLib.PDFDocument.create();for(const e of f.s){const b=e.b||new Uint8Array(await(await e.h.getFile()).arrayBuffer());const d=await PDFLib.PDFDocument.load(b,{ignoreEncryption:true});for(const pg of await out.copyPages(d,d.getPageIndices()))out.addPage(pg)}
   await upl(md,fn,await out.save(),h=>{f.all=h;keepId.add(h.id)})}
  prog('Dateien werden hochgeladen …',(N-1.5)/N);await Promise.all(ups);
- // Dateien und Ordner, die zu keiner Stimme oder keinem Stück mehr gehören (in einem gelöschten Ordner nicht einzeln)
+ // Dateien und Ordner im Ordner «Mappen», die nicht mehr gebraucht werden (in einem gelöschten Ordner nicht einzeln)
  prog('Alte Dateien werden entfernt …',(N-1.2)/N);for(const[p,h]of old){const par=p.split('/').slice(0,-1).join('/');if(!keep.has(p)&&!keepId.has(h.id)&&(!par||keep.has(par)))await h.del().catch(()=>{})}
  // Freigabelinks: vorhandene übernehmen, nur für neue Dateien erstellen
  const all=[...ks.flatMap(k=>[fs(k).all,...fs(k).s.map(e=>e.h)]),...og.flatMap(e=>e[2].map(r=>r[1]))],lk={},need=all.filter(h=>!plk[h.id]);
  const L=need.length?await mpLinks(need,f=>prog('Freigabelinks werden erstellt …',(N-1+f)/N)):new Map();for(const h of all)lk[h.id]=plk[h.id]||L.get(h);
  const l={};for(const k of ks)l[k]=[lk[fs(k).all.id],fs(k).s.map(e=>[e.nr,e.t,lk[e.h.id]])];
+ // Links auf Dateien, die nicht mehr verwendet werden (z. B. Archiv-Dateien aus 2.15.0, ersetzte Kopien), im Hintergrund aufheben
+ const gone=Object.keys(plk).filter(id=>!lk[id]&&!(c.au||[]).some(a=>a.h&&a.h.id===id));if(gone.length)enq('Alte Freigabelinks entfernen',()=>mpRevoke(c.dir.drive,gone));
  return{n:ks.length,skip,l,og:og.map(([nr,t,fs])=>[nr,t,fs.map(([n,h])=>[n,lk[h.id]])]),pc,vh,lk,made,kept}}
+// «Jeder mit dem Link»-Freigaben einer Datei entfernen (nicht mehr vorhandene Dateien werden übersprungen)
+async function mpRevoke(drive,ids){for(const id of ids){try{const j=await gf(`/drives/${drive}/items/${id}/permissions`);for(const p of j.value||[])if(p.link&&p.link.scope==='anonymous')await gf(`/drives/${drive}/items/${id}/permissions/${p.id}`,{method:'DELETE'}).catch(()=>{})}catch{}}}
 
 /* ---------- Linkliste veröffentlichen (GitHub) ---------- */
 // Inhalt von mitglieder.json: alle Konzerte mit Mappen und Links (die Seite trennt anstehend/vergangen); Stimmen in Besetzungsreihenfolge
@@ -152,14 +158,17 @@ async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Eins
 // im Hintergrund veröffentlichen (z. B. nach Löschen oder Umbenennen eines Konzerts), Fehler als Meldung
 const mgPubBg=()=>{if(ghTok())enq('Mitgliederseite',async()=>{try{await mgPublish(1);if(S.view==='concerts'||S.view==='settings')render()}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}})};
 
+// Mappen erstellen und Mitgliederseite aktualisieren; auto: nach «Aktualisieren» im Konzert
+async function mpRun(c,auto){if(!c)return;const o=MPOPT;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
+ const r=await work(auto?'Mappen und Links werden aktualisiert …':'Mappen werden erstellt …',()=>mpMake(c,o));
+ S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk}};saveM();
+ let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message}}
+ render();toast((auto?'Mappen und Links aktualisiert':`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt`)+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.made?`, ${pl(r.made,'Stück','Stücke')} ohne Einzel-PDFs neu gezeichnet`:'')+(r.skip.length?`, nicht dabei: ${r.skip.join(', ')}`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)}
+// nach «Aktualisieren» im Konzert: bestehende Mappen und Links gleich erneuern
+const mpAuto=c=>mpOf(c)?mpRun(c,1):null;
 Object.assign(A,{
  mpDlg(){return A.mpGo()},
- async mpGo(){const c=cur(),o=MPOPT;
-  const{xs,org}=mpPieces(c);if(!xs.length&&!org.length)return toast('Kein Stück im Programm hat PDFs.',1);
-  const r=await work('Mappen werden erstellt …',()=>mpMake(c,o));
-  S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk}};saveM();
-  let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message}}
-  render();toast(`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt (${r.kept} aus Einzel-PDFs oder unverändert${r.made?`, ${pl(r.made,'Stück','Stücke')} neu gezeichnet`:''})`+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.skip.length?`, ${pl(r.skip.length,'Stück','Stücke')} nicht dabei`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)},
+ mpGo(){return mpRun(cur())},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte die Mappen neu erstellen.',1)}},
  async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish()))toast('Mitgliederseite aktualisiert')}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
  mgOpen(){window.open(mgUrl(),'_blank','noopener')},
