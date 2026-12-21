@@ -325,7 +325,13 @@ const pdfDec=()=>PDFDEC||(PDFDEC=(async()=>{const cur=window.PDFLib;
 // Danach wird geprüft, ob die entschlüsselte Datei gleich aussieht wie das Original (bei manchen Notensatz-PDFs gehen
 // sonst eingebettete Notenschriften kaputt). Weicht sie ab, wird die Datei als Bild mit 300 dpi übernommen (ntRaster).
 async function pdfLoad(u){const{PDFDocument}=PDFLib,d=await PDFDocument.load(u,{ignoreEncryption:true});if(!d.isEncrypted)return d;
- const D=await pdfDec(),plain=await(await D.PDFDocument.load(u.slice(),{password:''})).save();
+ const D=await pdfDec(),dd=await D.PDFDocument.load(u.slice(),{password:''}),cx=dd.context,X=D.PDFName.of('XRef'),T=D.PDFName.of('Type');
+ // Verschlüsselungs-Einträge entfernen: die Inhalte sind jetzt entschlüsselt und dürfen nicht nochmals entschlüsselt werden.
+ // Auch die alten Querverweis-Objekte (XRef) der Originaldatei fallen weg, sonst hält pdf-lib die Datei weiter für verschlüsselt.
+ const er=cx.trailerInfo.Encrypt;if(er){cx.trailerInfo.Encrypt=undefined;if(er instanceof D.PDFRef)cx.delete(er)}
+ for(const[r,o]of cx.enumerateIndirectObjects()){const dct=o&&o.dict;
+  if(dct&&dct.get(T)===X||o instanceof D.PDFInvalidObject&&/\/Type\s*\/XRef/.test(new TextDecoder('latin1').decode(o.data.subarray(0,4000))))cx.delete(r)}
+ const plain=await dd.save({useObjectStreams:false});
  if(!await pdfSame(u,plain))throw new Error('Entschlüsselte Datei sieht anders aus als das Original');
  return PDFDocument.load(plain)}
 async function pdfSame(a,b){await needLib('pdf');const A=await pdfjsLib.getDocument({data:a.slice()}).promise,B=await pdfjsLib.getDocument({data:b.slice()}).promise;

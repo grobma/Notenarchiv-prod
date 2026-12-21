@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.16.2** (21.12.2026)
+Aktuell: **2.16.3** (21.12.2026)
 
+- 2.16.3: Entschlüsseln repariert (z. B. Verlags-PDFs aus Adobe Acrobat mit AES-256): die alten Querverweise der Originaldatei werden entfernt, sonst blieb die Datei für pdf-lib verschlüsselt. Einzel-PDFs sind jetzt wieder so scharf wie das Original (Notenschrift als Vektor). Betroffene Einzel-PDFs neu erstellen.
 - 2.16.2: Korrektur zu 2.16.1: Bei manchen Notensatz-PDFs ging beim Entschlüsseln die Notenschrift kaputt. Die App vergleicht jetzt die entschlüsselte Datei mit dem Original (erste Seiten mit pdf.js gezeichnet); weicht sie ab, wird die Seite als Bild mit 300 dpi übernommen. Betroffene Einzel-PDFs neu erstellen.
 - 2.16.1: Einzel-PDFs und Druck in voller Qualität auch bei verschlüsselten Verlags-PDFs (Bearbeiten gesperrt, Öffnen ohne Passwort): sie werden vorher entschlüsselt, statt als unschärferes Bild (200 dpi) übernommen zu werden. Bilder als Notlösung neu mit 300 dpi. Betroffene Einzel-PDFs neu erstellen.
 - 2.16.0: Mitglieder werden nie ins Archiv verlinkt: Mappen und Links entstehen nur aus der Kopie im Konzertordner (`_stimmen.json`, Einzel-PDFs im Ordner `Stimmen`, Original-PDFs). Nach «Aktualisieren» eines Stücks im Konzert werden Mappen, Links und Mitgliederseite automatisch erneuert. Links auf nicht mehr verwendete Dateien (auch Archiv-Links aus 2.15.0) werden aufgehoben. «Veraltet» nur noch bei Änderungen an Programm, Besetzung oder Konzertname.
