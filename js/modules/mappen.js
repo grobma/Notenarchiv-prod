@@ -137,7 +137,7 @@ function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);
  const k=S.C.filter(mgShown).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name,'de')).map(c=>{const mp=mpOf(c),lk=mp.lk||{};
   return{n:c.name,d:c.date||'',
    p:c.items.map((i,n)=>{const x=byId(srcOf(c,i)),md=x?m(x):{};return{nr:n+1,t:md.title||base(i),k:md.composer||'',a:md.arranger||'',du:md.dur||0}}),
-   au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>({n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id],du:a.du||0})),
+   au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>{const x=typeof pieceOfAudio==='function'?pieceOfAudio(c,a):null,i=x?c.items.findIndex(it=>srcOf(c,it)===x.id):-1;return{n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id],du:a.du||0,...(i>=0?{nr:i+1}:{})}}),
    st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u])=>({n,u}))}))}});
  return{v:2,t:new Date().toISOString(),ml:mpLink(),k}}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));

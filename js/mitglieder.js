@@ -2,7 +2,7 @@
 // Noten (Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und dort drucken). Ohne Anmeldung.
 // Auf dem Handy zuerst die Liste, dann das Konzert. Liest die Linkliste mitglieder.json, die die Verwalter-App beim Erstellen
 // der Mappen ins GitHub-Repository schreibt (Standard MG_REPO aus config.js, sonst ?r=besitzer/name).
-// Aufbau: {v, t, ml, k:[{n, d, p:[{nr, t, k, a, du}], au:[{n, u, du}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
+// Aufbau: {v, t, ml, k:[{n, d, p:[{nr, t, k, a, du}], au:[{n, u, du, nr}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
 // og: Stücke ohne Einzelstimmen (ganze Original-PDFs). Die Auswahl steht in der Adresse (#k=Konzert&s=Stimme) für Lesezeichen.
 (()=>{const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const repo=new URLSearchParams(location.search).get('r')||MG_REPO,root=document.getElementById('mg');let D=null,err='';
@@ -36,8 +36,16 @@
  function main(c,s){const p=c.p||[],au=c.au||[],og=c.og||[],v=(c.st||[]).find(x=>x.k===s),tot=p.reduce((a,x)=>a+(x.du||0),0),n=days(c.d);
   const hero=`<header class="mghero${past(c)?' mgpast':''}"><small>${past(c)?'Vergangenes Konzert':n!=null&&n>=0?'Anstehendes Konzert':'Konzert'}</small><h1>${E(c.n)}</h1>
    <p>${SV(IC.cal,16)} ${E(day(c.d))||'Ohne Datum'}</p><div class="mgstats">${n!=null&&n>=0?`<span class="mgcd">${until(c.d)}</span>`:''}${p.length?`<span>${p.length} ${p.length===1?'Stück':'Stücke'}</span>`:''}${tot?`<span>${p.some(x=>!x.du)?'mind. ':'≈ '}${min(tot)}</span>`:''}${au.length?`<span>${au.length} ${au.length===1?'Aufnahme':'Aufnahmen'}</span>`:''}</div></header>`;
-  const prog=p.length?`<section class="pan mgsec"><h3>${SV(IC.list)} Programm</h3><ol class="mgprog">${p.map(x=>`<li><i>${x.nr}</i><span><b>${E(x.t)}</b><small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span>${x.du?`<em>${dur(x.du)}</em>`:''}</li>`).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}</section>`:'';
-  const aud=au.length?`<section class="pan mgsec"><h3>${SV(IC.head)} Demoaufnahmen</h3>${au.map(a=>`<a class="mga" href="${E(a.u)}" target="_blank" rel="noopener"><span class="mgpl">${SV(IC.play,16)}</span><span>${E(a.n)}${a.du?`<small>${dur(a.du)}</small>`:''}</span><b>${SV(IC.ext,14)}</b></a>`).join('')}<p class="mu mgsm">Die Aufnahme spielt in OneDrive ab.</p></section>`:'';
+  // Programm mit der Demoaufnahme jedes Stücks in derselben Zeile (Zuordnung aus der App: nr, sonst über den Namen)
+  const nm=t=>String(t||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
+  const auOf=new Map(),used=new Set();
+  for(const a of au)if(a.nr&&p.some(x=>x.nr===a.nr)&&!auOf.has(a.nr)){auOf.set(a.nr,a);used.add(a)}
+  for(const x of p){if(auOf.has(x.nr))continue;const t=nm(x.t);if(t.length<3)continue;const f=au.filter(a=>!used.has(a)&&!a.nr&&nm(a.n.replace(/^\d+\s*[-_.]?\s*/,'')).includes(t));if(f.length===1){auOf.set(x.nr,f[0]);used.add(f[0])}}
+  const rest=au.filter(a=>!used.has(a));
+  const play=a=>`<a class="mgpb" href="${E(a.u)}" target="_blank" rel="noopener" title="Demoaufnahme «${E(a.n)}» anhören${a.du?' ('+dur(a.du)+')':''}" aria-label="Demoaufnahme anhören">${SV(IC.play,15)}</a>`;
+  const prog=p.length||au.length?`<section class="pan mgsec"><h3>${SV(IC.list)} Programm${au.length?' und Demoaufnahmen':''}</h3>${p.length?`<ol class="mgprog">${p.map(x=>{const a=auOf.get(x.nr);return`<li><i>${x.nr}</i><span><b>${E(x.t)}</b><small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span><em>${x.du?dur(x.du):''}</em>${au.length?a?play(a):'<span class="mgpb mgpx" title="Keine Demoaufnahme"></span>':''}</li>`}).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}`:''}
+   ${rest.length?`<h4 class="mgsub">${p.length?'Weitere Aufnahmen':'Aufnahmen'}</h4><ol class="mgprog">${rest.map(a=>`<li><i>${SV(IC.head,14)}</i><span><b>${E(a.n)}</b></span><em>${a.du?dur(a.du):''}</em>${play(a)}</li>`).join('')}</ol>`:''}
+   ${au.length?`<p class="mu mgsm">${SV(IC.play,12)} spielt die Demoaufnahme in OneDrive ab.</p>`:''}</section>`:'';
   let notes;
   if(!(c.st||[]).length)notes=`<p class="mu">Für dieses Konzert gibt es noch keine Einzelstimmen. Hier sind die ganzen PDFs mit allen Stimmen.</p>${og.map(ogl).join('')}${tip}`;
   else{const gs=[];for(const x of c.st){let g=gs.find(q=>q.g===x.g);if(!g)gs.push(g={g:x.g,v:[]});g.v.push(x)}
@@ -45,7 +53,7 @@
    ${v?`<div id="mgsel" class="mgselv"><p class="mgstep"><i>2</i>Noten für ${E(v.n)} öffnen und drucken</p>${pdf(v.u,'Ganzes Konzert',`Alle ${v.s.length} ${v.s.length===1?'Stück':'Stücke'} in Programmreihenfolge, eine PDF`,'mgp')}
     <h4 class="mgsub">Einzelne Stücke</h4>${[...v.s.map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}
     ${og.length?`<p class="mu mgsm">${og.length===1?'Ein Stück hat':og.length+' Stücke haben'} noch keine Einzelstimmen und ${og.length===1?'ist':'sind'} nicht in der Mappe «Ganzes Konzert». Dafür gibt es die ganze PDF mit allen Stimmen.</p>`:''}${tip}</div>`:'<p class="mu mgsm">Tippe auf deine Stimme. Die App merkt sich deine Wahl auf diesem Gerät.</p>'}`}
-  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}${prog||aud?`<div class="mgcols">${prog}${aud}</div>`:''}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section></section>`}
+  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}${prog}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section></section>`}
  function view(){if(err)return`<div class="mgone"><header class="mgh"><img src="${E(ICON)}" width="36" height="36" alt=""><h1>Noten</h1></header><div class="pan"><p>${E(err)}</p><button class="b" onclick="location.reload()">Nochmals versuchen</button></div></div>`;
   if(!D)return'<p class="mu mgone">Wird geladen …</p>';
   const ks=D.k,s=st();let c=ks.find(x=>x.n===s.k)||null;

@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.18.0** (21.12.2026)
+Aktuell: **2.18.1** (21.12.2026)
 
+- 2.18.1: Mitgliederseite: Programm und Demoaufnahmen in einer Liste, die Aufnahme steht als Abspielknopf in der Zeile ihres Stücks (Zuordnung aus der App, sonst über den Namen); nicht zugeordnete unter «Weitere Aufnahmen».
 - 2.18.0: Hilfe überarbeitet und ergänzt (69 Themen, neu u. a. erste Schritte, Ordneraufbau, Fehlermeldungen, Mappen und «veraltet», Mitgliederseite und ihr Link, GitHub-Zugang Schritt für Schritt, Aufnahmen zuordnen, Programmdauer, Qualität der Einzel-PDFs); der Assistent erkennt neu u. a. fehlende Mappen, veraltete Mappen, nicht veröffentlichte Konzerte und einen fehlenden GitHub-Zugang. Neu eine eigene Hilfe auf der Mitgliederseite (`js/mitglieder-hilfe.js`, ?-Knopf unten rechts): nur was Mitglieder tun können (Noten finden, drucken, auf Tablet speichern, A5, ganze PDFs, Aufnahmen, Lesezeichen, Probleme melden), mit passenden Fragen zur gewählten Ansicht. Die Suche liegt gemeinsam in `js/core/hilfe-suche.js`.
 - 2.17.4: Mitgliederseite: Programm und Demoaufnahmen zuerst, Stimmenwahl kompakter (Register nebeneinander, kleinere Knöpfe).
 - 2.17.3: Mitgliederseite neu gestaltet: Konzertkarten mit Datum, farbiger Kopf mit Countdown, Stückzahl, Dauer und Aufnahmen; Noten in zwei Schritten (Stimme wählen, öffnen und drucken); Programm und Demoaufnahmen nebeneinander. Die gewählte Stimme wird auf dem Gerät gemerkt.
