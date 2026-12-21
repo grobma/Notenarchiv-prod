@@ -366,3 +366,4 @@ a.lkt:hover{text-decoration:underline}
 .mgtip{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--soft);color:var(--tx);font-size:13px}.mgtip svg{flex:none;color:var(--ac);margin-top:2px}
 .mgsm{font-size:13px}.mgf{margin-top:26px;font-size:12px}.mgf a{color:inherit}
 @media(max-width:819px){.mg{padding:16px 14px 40px}.mgw{display:block}.mgside{position:static}.mgw.mgsel .mgside{display:none}.mgw:not(.mgsel) .mgmain{display:none}.mgbk{display:inline-block}.mghero{padding:22px 20px 18px;border-radius:18px}.mghero h1{font-size:26px}}
+.mgb .mg{padding-bottom:96px}
