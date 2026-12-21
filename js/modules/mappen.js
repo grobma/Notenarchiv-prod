@@ -116,10 +116,18 @@ async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{
 
 /* ---------- Linkliste veröffentlichen (GitHub) ---------- */
 // Inhalt von mitglieder.json: alle Konzerte mit Mappen und Links (die Seite trennt anstehend/vergangen); Stimmen in Besetzungsreihenfolge
+// Demoaufnahmen der Konzerte: Freigabelinks (vorhandene aus mp.lk) für die Wiedergabe in OneDrive
+async function mgAudio(cs){const hs=[];for(const c of cs){if(c.audio&&!c.au)await loadAudio(c);for(const a of c.au||[])if(a.h&&a.h.id&&!mpOf(c).lk?.[a.h.id])hs.push([c,a.h])}
+ if(!hs.length)return;const L=await mpLinks(hs.map(e=>e[1]));for(const[c,h]of hs){const mp=mpOf(c);mp.lk={...(mp.lk||{}),[h.id]:L.get(h)}}}
+// Inhalt von mitglieder.json: alle Konzerte mit Mappen und Links (die Seite trennt anstehend/vergangen); Programm mit Komponist und
+// Dauer, Demoaufnahmen, Stimmen in Besetzungsreihenfolge, Stücke ohne Erkennung als ganze PDFs
 function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);return i<0?999:i};
- const k=S.C.filter(mgShown).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name,'de')).map(c=>{const mp=mpOf(c);
-  return{n:c.name,d:c.date||'',st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u])=>({n,u}))}))}});
- return{v:1,t:new Date().toISOString(),ml:mpLink(),k}}
+ const k=S.C.filter(mgShown).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name,'de')).map(c=>{const mp=mpOf(c),lk=mp.lk||{};
+  return{n:c.name,d:c.date||'',
+   p:c.items.map((i,n)=>{const x=byId(srcOf(c,i)),md=x?m(x):{};return{nr:n+1,t:md.title||base(i),k:md.composer||'',a:md.arranger||'',du:md.dur||0}}),
+   au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>({n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id]})),
+   st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u])=>({n,u}))}))}});
+ return{v:2,t:new Date().toISOString(),ml:mpLink(),k}}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 async function ghReq(path,o={}){const t=o.tok||ghTok();if(!t)throw new Error('Es ist kein GitHub-Zugang hinterlegt');
  const r=await fetch('https://api.github.com'+path,{...o,cache:'no-store',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json',...(o.body?{'Content-Type':'application/json'}:{})}});
@@ -129,7 +137,7 @@ async function ghReq(path,o={}){const t=o.tok||ghTok();if(!t)throw new Error('Es
 // Nur-Lesen-Link auf «Aktuelle Literatur» (für «Alle Ordner in OneDrive» auf der Mitgliederseite), einmal von OneDrive geholt
 async function mlAuto(){if(mpLink()||!S.lit)return;try{const j=await gf(S.lit.base()+'/createLink',{method:'POST',headers:JH,body:JSON.stringify({type:'view',scope:'anonymous'})});if(j&&j.link&&j.link.webUrl)S.M.cfg={...(S.M.cfg||{}),ml:j.link.webUrl}}catch{}}
 async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Einstellungen den GitHub-Zugang hinterlegen',1);return false}
- await mlAuto();
+ await mlAuto();await mgAudio(S.C.filter(mgShown));
  const repo=mgRepo(),body=JSON.stringify(mgData(),null,1);
  for(let t=0;;t++){const cur=await ghReq(`/repos/${repo}/contents/${MGF}`);
   try{await ghReq(`/repos/${repo}/contents/${MGF}`,{method:'PUT',body:JSON.stringify({message:'Mitgliederseite: Linkliste aktualisiert',content:b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});break}

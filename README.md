@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.13.0** (21.12.2026)
+Aktuell: **2.14.0** (21.12.2026)
 
+- 2.14.0: Mitgliederseite neu aufgeteilt: links die Konzerte (anstehend, vergangen), rechts das gewählte Konzert mit Programm (Komponist, Arrangeur, Dauer, Gesamtdauer), Demoaufnahmen (Freigabelinks, spielen in OneDrive) und Noten (Stimme wählen, Mappe und Stücke). Auf dem Handy zuerst die Liste, dann das Konzert. Nach dem Hochladen oder Löschen einer Aufnahme wird die Mitgliederseite aktualisiert. Linkliste Version 2 (`p`, `au`).
 - 2.13.0: Mappen aktualisieren viel schneller: nur Stücke mit geänderter Erkennung oder Darstellung werden neu gezeichnet, unveränderte PDFs bleiben und werden bei neuer Nummer nur umbenannt; die ganze Mappe einer Stimme entsteht nur neu, wenn sich ihre Stücke geändert haben; Freigabelinks nur für neue Dateien (`mp.pc`, `mp.vh`, `mp.lk`). Stücke ohne Erkennung: Links direkt auf die PDFs im Konzertordner statt Kopie nach `Mappen/Originale` (nach «Aktualisieren» eines solchen Stücks gelten die Mappen als veraltet). Der Nur-Lesen-Link auf «Aktuelle Literatur» wird beim Veröffentlichen automatisch erstellt; der Eintrag in den Einstellungen entfällt.
 - 2.12.0: Stücke ohne Stimmen-Erkennung kommen mit ihren ganzen Original-PDFs in die Mappen (`Mappen/Originale/NN - Titel/`, `concerts[name].mp.og`) und auf die Mitgliederseite (in der Stückliste jeder Stimme; ein Konzert ganz ohne Erkennung zeigt direkt die PDFs). Knopf «Öffnen ↗» neben «Link kopieren» für die Mitgliederseite.
 - 2.11.3: Mitgliederseite zeigt auch vergangene Konzerte, getrennt in «Anstehend» und «Vergangen» (vorbei markiert).
