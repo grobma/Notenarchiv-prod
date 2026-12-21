@@ -2,7 +2,7 @@
 // Noten (Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und dort drucken). Ohne Anmeldung.
 // Auf dem Handy zuerst die Liste, dann das Konzert. Liest die Linkliste mitglieder.json, die die Verwalter-App beim Erstellen
 // der Mappen ins GitHub-Repository schreibt (Standard MG_REPO aus config.js, sonst ?r=besitzer/name).
-// Aufbau: {v, t, ml, k:[{n, d, p:[{nr, t, k, a, du}], au:[{n, u}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
+// Aufbau: {v, t, ml, k:[{n, d, p:[{nr, t, k, a, du}], au:[{n, u, du}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
 // og: Stücke ohne Einzelstimmen (ganze Original-PDFs). Die Auswahl steht in der Adresse (#k=Konzert&s=Stimme) für Lesezeichen.
 (()=>{const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const repo=new URLSearchParams(location.search).get('r')||MG_REPO,root=document.getElementById('mg');let D=null,err='';
@@ -24,7 +24,7 @@
  // rechte Spalte: ein Konzert
  function main(c,s){const p=c.p||[],au=c.au||[],og=c.og||[],v=(c.st||[]).find(x=>x.k===s),tot=p.reduce((a,x)=>a+(x.du||0),0);
   const prog=p.length?`<section class="pan"><h3>Programm</h3><ol class="mgprog">${p.map(x=>`<li><i>${x.nr}</i><span>${E(x.t)}<small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span>${x.du?`<b>${dur(x.du)}</b>`:''}</li>`).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}</section>`:'';
-  const aud=au.length?`<section class="pan"><h3>Demoaufnahmen</h3>${au.map(a=>`<a class="mgl" href="${E(a.u)}" target="_blank" rel="noopener"><span>▶ ${E(a.n)}</span><b>Anhören ↗</b></a>`).join('')}<p class="mu">Die Aufnahme spielt in OneDrive ab.</p></section>`:'';
+  const aud=au.length?`<section class="pan"><h3>Demoaufnahmen</h3>${au.map(a=>`<a class="mgl" href="${E(a.u)}" target="_blank" rel="noopener"><span>▶ ${E(a.n)}${a.du?` <small>${dur(a.du)}</small>`:''}</span><b>Anhören ↗</b></a>`).join('')}<p class="mu">Die Aufnahme spielt in OneDrive ab.</p></section>`:'';
   let notes;
   if(!(c.st||[]).length)notes=`<p class="mu">Für dieses Konzert gibt es noch keine Einzelstimmen. Hier sind die ganzen PDFs mit allen Stimmen.</p>${og.map(ogl).join('')}${tip}`;
   else{const gs=[];for(const x of c.st){let g=gs.find(q=>q.g===x.g);if(!g)gs.push(g={g:x.g,v:[]});g.v.push(x)}
