@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.19.3** (21.12.2026)
+Aktuell: **2.19.4** (21.12.2026)
 
+- 2.19.4: Die Stücksuche im Konzert findet auch noch nicht einsortierte Stücke. «Einsortieren …» öffnet das Formular, «Einsortieren und hinzufügen» legt den Stückordner an und kopiert das Stück gleich ins Konzert.
 - 2.19.3: Mitgliederseite lädt ihre Dateien immer frisch (Zusatz ?v=, wechselt alle 5 Minuten), damit Mitglieder nach einem Update keine alte Version aus dem Browser-Speicher sehen.
 - 2.19.2: Die Suche findet auch Stücke, die noch nicht einsortiert sind (PDFs ohne Stückordner). Sie erscheinen über der Stückliste unter «Noch nicht einsortiert», mit PDF-Ansicht und Einsortieren direkt aus der Suche.
 - 2.19.1: Mitgliederseite: Farbwahl als dezente Auswahlliste («Vereinsfarbe» oder eigene Farbe) statt Farbpunkten.
