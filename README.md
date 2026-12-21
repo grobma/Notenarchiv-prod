@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.19.2** (21.12.2026)
+Aktuell: **2.19.3** (21.12.2026)
 
+- 2.19.3: Mitgliederseite lädt ihre Dateien immer frisch (Zusatz ?v=, wechselt alle 5 Minuten), damit Mitglieder nach einem Update keine alte Version aus dem Browser-Speicher sehen.
 - 2.19.2: Die Suche findet auch Stücke, die noch nicht einsortiert sind (PDFs ohne Stückordner). Sie erscheinen über der Stückliste unter «Noch nicht einsortiert», mit PDF-Ansicht und Einsortieren direkt aus der Suche.
 - 2.19.1: Mitgliederseite: Farbwahl als dezente Auswahlliste («Vereinsfarbe» oder eigene Farbe) statt Farbpunkten.
 - 2.19.0: Einstellungen neu aufgebaut in Reitern (Allgemein, Besetzung, Mitglieder, Archiv und Konto); jeder Bereich zeigt, ob er nur für diesen Browser oder für alle gilt. Farbe: «Standard» als erste Wahl, die Standardfarbe des Archivs als Auswahlliste darunter.
