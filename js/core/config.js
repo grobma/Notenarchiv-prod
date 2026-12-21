@@ -4,16 +4,18 @@ const ACC=[['indigo','Indigo','#3322e8','#a59cff'],['blau','Blau','#2563eb','#7a
 // Logo: schlichtes «N» auf einer Fläche in der Akzentfarbe (Favicon, Navigation, Anmeldung, Mitgliederseite)
 const iconSvg=c=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="${c}"/><path d="M19 46V18h7.5L38.5 35.5V18h6.5v28h-7.5L25.5 28.5V46Z" fill="#fff"/></svg>`);
 let ICON=iconSvg(ACC[0][2]);
-// Design (na_theme: auto/light/dark) und Akzentfarbe anwenden: k = Schlüssel aus ACC, sonst na_acc dieses Browsers.
+// Design (na_theme: auto/light/dark) und Akzentfarbe anwenden: k = Schlüssel aus ACC, sonst na_acc dieses Browsers, sonst die Standardfarbe des Archivs.
 // --hero ist immer die helle Variante (Flächen mit weisser Schrift, z. B. der Kopf der Mitgliederseite).
+// Standardfarbe des Archivs (cfg.acc in _notenarchiv.json), gilt, wenn dieser Browser keine eigene Farbe gewählt hat
+const archAcc=()=>typeof S!=='undefined'&&S.M&&S.M.cfg&&S.M.cfg.acc||'';
 const applyTheme=k=>{const t=localStorage.getItem('na_theme')||'auto',r=document.documentElement;if(t==='auto')delete r.dataset.theme;else r.dataset.theme=t;
- const a=ACC.find(x=>x[0]===(k||localStorage.getItem('na_acc')))||ACC[0],[,,L,D]=a,dk=`--ac:${D};--soft:color-mix(in srgb,${D} 16%,#131c2e)`;let st=document.getElementById('accst');if(!st){st=document.createElement('style');st.id='accst';document.head.appendChild(st)}
+ const a=ACC.find(x=>x[0]===(k||localStorage.getItem('na_acc')||archAcc()))||ACC[0],[,,L,D]=a,dk=`--ac:${D};--soft:color-mix(in srgb,${D} 16%,#131c2e)`;let st=document.getElementById('accst');if(!st){st=document.createElement('style');st.id='accst';document.head.appendChild(st)}
  st.textContent=`:root{--hero:${L}}`+(a===ACC[0]?'':`:root{--ac:${L};--soft:color-mix(in srgb,${L} 11%,#fff)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){${dk}}}:root[data-theme=dark]{${dk}}`);
  ICON=iconSvg(L);const fl=document.querySelector('link[rel=icon]');if(fl)fl.href=ICON;const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=L;
  // Symbol für den Home-Bildschirm (PNG)
  const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle=L;x.fillRect(0,0,180,180);x.drawImage(i,0,0,180,180);let l=document.querySelector('link[rel=apple-touch-icon]');if(!l){l=document.createElement('link');l.rel='apple-touch-icon';document.head.appendChild(l)}l.href=c.toDataURL('image/png')};i.src=ICON;
  return a[0]};applyTheme();
-const VER='2.18.2',VERD='21.12.2026';
+const VER='2.18.3',VERD='21.12.2026';
 // Repository mit der Linkliste für die Mitgliederseite (mitglieder.json); änderbar in den Einstellungen (cfg.mg.repo)
 const MG_REPO='grobma/Notenarchiv-mitglieder';
 const CFG={clientId:'6ea3f370-5ea4-400b-94ca-7a42aa3bcbbb',authority:'https://login.microsoftonline.com/common'};

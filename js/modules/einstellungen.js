@@ -1,14 +1,15 @@
 // Modul Einstellungen: Darstellung (automatisch, hell, dunkel) und Akzentfarbe (nur dieser Browser),
 // Besetzung (für das ganze Archiv in _notenarchiv.json unter cfg.bes, siehe bes() in noten.js)
-VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'indigo';
+VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'',da=(S.M.cfg&&S.M.cfg.acc)||'indigo';
  return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg">
  <h2 class="setsec">Für das ganze Archiv<small>gilt für alle, die das Archiv verwalten</small></h2>
+ <div class="pan"><h3>Standardfarbe</h3><p class="mu mb10">Gilt für alle Verwalter, die keine eigene Farbe gewählt haben, für das Logo und als Farbe der Mitgliederseite.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${da===k?'on':''}" data-a="setDAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${da===k}" aria-label="${n}"><i>${da===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div></div>
  ${besPan()}
  ${typeof mlPan==='function'?mlPan():''}
  ${typeof ghPan==='function'?ghPan():''}
  <h2 class="setsec">Dieser Browser<small>nur auf diesem Gerät</small></h2>
  <div class="pan"><h3>Darstellung</h3><p class="mu mb10">«Automatisch» folgt der Einstellung des Geräts.</p><div class="thm">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>`<button class="thc ${t===v?'on':''}" data-a="setTheme" data-v="${v}" aria-pressed="${t===v}"><span class="tpv ${v}"><i></i><i></i></span>${l}</button>`).join('')}</div></div>
- <div class="pan"><h3>Farbe</h3><p class="mu mb10">Akzentfarbe für Knöpfe, Auswahl, Hervorhebungen und Logo. Die Mitgliederseite übernimmt sie als Standardfarbe.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${a===k?'on':''}" data-a="setAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${a===k}" aria-label="${n}"><i>${a===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div></div>
+ <div class="pan"><h3>Farbe</h3><p class="mu mb10">Eigene Farbe nur für diesen Browser. Ohne eigene Wahl gilt die Standardfarbe des Archivs.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${(a||da)===k?'on':''}" data-a="setAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${(a||da)===k}" aria-label="${n}"><i>${(a||da)===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div>${a?'<div class="mt"><button class="b sm" data-a="setAcc" data-v="">Standardfarbe des Archivs verwenden</button></div>':''}</div>
  ${typeof hSetPan==='function'?hSetPan():''}
  <h2 class="setsec">Archiv und Konto</h2>
  <div class="pan"><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div></div>`};
@@ -18,7 +19,8 @@ function folderInfo(){const r=S.root;if(!r)return'<small>–</small>';const i=S.
  return i?`<b class="fpath">${esc(i.path)}</b><small>${esc(i.where)}</small>`:`<b class="fpath">${esc(r.name)}</b><small>Ort wird ermittelt …</small>`}
 Object.assign(A,{
  setTheme(v){localStorage.setItem('na_theme',v);applyTheme();render()},
- setAcc(v){localStorage.setItem('na_acc',v);applyTheme();render();if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
+ setAcc(v){v?localStorage.setItem('na_acc',v):localStorage.removeItem('na_acc');applyTheme();render()},
+ setDAcc(v){setCfg({acc:v});applyTheme();render();toast('Standardfarbe für alle gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
 });
 SAFE.add('setTheme');SAFE.add('setAcc');
 
