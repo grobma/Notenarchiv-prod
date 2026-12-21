@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.11.3** (21.12.2026)
+Aktuell: **2.12.0** (21.12.2026)
 
+- 2.12.0: Stücke ohne Stimmen-Erkennung kommen mit ihren ganzen Original-PDFs in die Mappen (`Mappen/Originale/NN - Titel/`, `concerts[name].mp.og`) und auf die Mitgliederseite (in der Stückliste jeder Stimme; ein Konzert ganz ohne Erkennung zeigt direkt die PDFs). Knopf «Öffnen ↗» neben «Link kopieren» für die Mitgliederseite.
 - 2.11.3: Mitgliederseite zeigt auch vergangene Konzerte, getrennt in «Anstehend» und «Vergangen» (vorbei markiert).
 - 2.11.2: Mappen schneller (bis zu 4 Dateien gleichzeitig hochladen, während die nächsten PDFs entstehen); Hinweis, wenn Mappen aus 2.10 noch keine Links für die Mitgliederseite haben.
 - 2.11.1: GitHub-Zugang für die Mitgliederseite im Archiv gespeichert (`cfg.mg.tk`, Einstellungen › Für das ganze Archiv) statt pro Browser; ein in 2.11.0 im Browser gespeicherter Token wird weiter verwendet, bis er neu hinterlegt wird.
