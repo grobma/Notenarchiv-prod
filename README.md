@@ -81,7 +81,7 @@ Einmal einrichten:
 
 1. Auf GitHub ein **öffentliches** Repository `Notenarchiv-mitglieder` anlegen (mit README, damit es einen Branch hat). Es enthält nur die Linkliste `mitglieder.json`. Ein anderer Name lässt sich unter Einstellungen › Mitglieder › Linkliste ändern; die Mitgliederseite bekommt ihn dann mit `?r=besitzer/name`.
 2. GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token: *Repository access* «Only select repositories» → `Notenarchiv-mitglieder`; *Permissions* → Repository permissions → **Contents: Read and write**. Ablaufdatum nach Wunsch (danach neu erstellen).
-3. In der App unter Einstellungen › Dieser Browser › **GitHub-Zugang** den Token einfügen. Er bleibt nur in diesem Browser.
+3. In der App unter Einstellungen › Für das ganze Archiv › **GitHub-Zugang** den Token einfügen. Er wird in `_notenarchiv.json` gespeichert und gilt für alle Verwalter und Browser (die Mitglieder haben keinen Zugriff auf diese Datei).
 4. In einem Konzert **Mappen erstellen**. Die App erstellt pro PDF einen Nur-Lesen-Link und veröffentlicht die Linkliste.
 
 Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der freigegebenen Konzerte. Vergangene Konzerte verschwinden beim nächsten Veröffentlichen von der Liste (ihre Dateien und Links bleiben in OneDrive, bis das Konzert gelöscht wird).
@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.11.0** (21.12.2026)
+Aktuell: **2.11.1** (21.12.2026)
 
+- 2.11.1: GitHub-Zugang für die Mitgliederseite im Archiv gespeichert (`cfg.mg.tk`, Einstellungen › Für das ganze Archiv) statt pro Browser; ein in 2.11.0 im Browser gespeicherter Token wird weiter verwendet, bis er neu hinterlegt wird.
 - 2.11.0: Mitgliederseite `mitglieder.html` (ohne Anmeldung): Konzert und Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und drucken; Auswahl in der Adresse (Lesezeichen). Beim Erstellen der Mappen entsteht pro PDF ein Freigabelink (Nur ansehen, jeder mit dem Link); die Dateien werden überschrieben statt neu angelegt, die Links bleiben gleich. Die App schreibt die Linkliste `mitglieder.json` mit einem Fine-grained Token (nur im Browser, Einstellungen › Dieser Browser) ins Repository `grobma/Notenarchiv-mitglieder` (änderbar). Vergangene und gelöschte Konzerte verschwinden von der Mitgliederseite.
 - 2.10.1: Link für Mitglieder in den Einstellungen unter «Für das ganze Archiv» (einmal hinterlegen, gilt für alle Konzerte); im Konzert nur noch «Link kopieren».
 - 2.10.0: Mappen für Mitglieder (Modul `mappen.js`): im Konzert «Für Mitglieder» → «Mappen erstellen» legt im Konzertordner `Mappen` an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, druckfertig (A4, A5 oder automatisch). Hinweis «veraltet» bei Änderungen an Programm, Stimmen oder Besetzung (`concerts[name].mp` in `_notenarchiv.json`). Link für Mitglieder (`cfg.ml`) hinterlegen, von OneDrive erstellen lassen, kopieren. Der Ordner `Mappen` zählt nicht als Stück im Konzert.

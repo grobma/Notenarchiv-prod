@@ -7,13 +7,15 @@
 // (mitglieder.html, js/mitglieder.js) liest sie ohne Anmeldung.
 // Gespeichert in _notenarchiv.json: concerts[name].mp = {d: erstellt (ISO), sig: Prüfsumme, o: {paper, grow}, n: Stimmen,
 // skip: [Titel ohne Stimmen], l: {Stimme: [Link ganze Mappe, [[Nr, Titel, Link], …]]}}; cfg.ml = Ordnerlink auf
-// «Aktuelle Literatur»; cfg.mg = {repo, t: zuletzt veröffentlicht (ISO)}. Token im Browser: na_gh.
+// «Aktuelle Literatur»; cfg.mg = {repo, t: zuletzt veröffentlicht (ISO), tk: GitHub-Token}. Der Token liegt im Archiv,
+// damit jeder Verwalter-Browser veröffentlichen kann (Mitglieder sehen _notenarchiv.json nicht; Token nur für dieses Repository).
 const MPD='Mappen',MGF='mitglieder.json',GHK='na_gh';
 const mpOf=c=>(S.M.concerts[c.name]||{}).mp||null;
 const mpLink=()=>(S.M.cfg&&S.M.cfg.ml)||'';
 const mgCfg=()=>(S.M.cfg&&S.M.cfg.mg)||{};
 const mgRepo=()=>mgCfg().repo||MG_REPO;
-const ghTok=()=>{try{return localStorage.getItem(GHK)||''}catch{return''}};
+const ghTok=()=>{if(mgCfg().tk)return mgCfg().tk;try{return localStorage.getItem(GHK)||''}catch{return''}};   // na_gh: Browser-Speicher aus 2.11.0
+const mgSet=o=>{const g={...mgCfg(),...o};for(const k in g)if(g[k]==null)delete g[k];S.M.cfg={...(S.M.cfg||{}),mg:g}};
 // Adresse der Mitgliederseite (liegt neben der App); bei einem anderen Repository als Standard mit ?r=
 const mgUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'mitglieder.html'+(mgCfg().repo?'?r='+encodeURIComponent(mgCfg().repo):'');
 // Prüfsumme über alles, was den Inhalt der Mappen bestimmt: Name, Programm, Stimmen-Erkennung der Stücke, Besetzung, Darstellung
@@ -31,18 +33,18 @@ function mapPan(c){if(!c.items.length)return'';const st=mpState(c),mp=mpOf(c),{s
  const stat=st==='none'?`<p class="mu mb10">Noch keine Mappen. Die App legt im Konzertordner den Ordner «${MPD}» an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, und stellt die Links auf die Mitgliederseite.</p>`
   :st==='old'?`<div class="warn row sp"><span>Die Mappen sind veraltet: Programm, Stimmen oder Besetzung wurden geändert.</span></div>`
   :`<p class="mu mb10">Mappen für ${pl(mp.n||0,'Stimme','Stimmen')}, erstellt am ${fmt(mp.d.slice(0,10))}${mp.o&&mp.o.paper?' · '+(mp.o.paper==='auto'?'A4/A5':mp.o.paper):''}.</p>`;
- const on=mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt in diesem Browser der GitHub-Zugang (Einstellungen).')):'Nicht mehr auf der Mitgliederseite (das Konzert ist vorbei).'):'';
+ const on=mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt der GitHub-Zugang (Einstellungen).')):'Nicht mehr auf der Mitgliederseite (das Konzert ist vorbei).'):'';
  return`<div class="pan"><h3>Für Mitglieder</h3>${stat}
  ${skip.length?`<p class="mu mb10">Nicht in den Mappen (Stimmen nicht erkannt): ${esc(skip.join(', '))}</p>`:''}
  ${on?`<p class="mu mb10">${on}</p>`:''}
  <div class="row"><button class="b" data-a="mpDlg">${st==='none'?'Mappen erstellen':st==='old'?'Mappen aktualisieren':'Mappen neu erstellen'}</button>${mp&&c.dir?'<button class="b" data-a="mpOpen">Mappen in OneDrive öffnen ↗</button>':''}${mp&&mp.l&&mgShown(c)&&ghTok()&&!(pub&&pub>=mp.d)?'<button class="b" data-a="mgPub">Mitgliederseite aktualisieren</button>':''}</div>
  <div class="it mt"><span>Mitgliederseite<small>${esc(mgUrl())}</small></span><button class="b sm" data-a="mgCopy">Link kopieren</button></div></div>`}
-// Bereiche in den Einstellungen: «Für das ganze Archiv» (mlPan) und «Dieser Browser» (ghPan)
+// Bereiche in den Einstellungen, «Für das ganze Archiv»: Mitglieder (mlPan) und GitHub-Zugang (ghPan)
 const mlPan=()=>{const ln=mpLink(),g=mgCfg();return`<div class="pan"><h3>Mitglieder</h3><p class="mu mb10">Die Mitglieder öffnen die Mitgliederseite, wählen Konzert und Stimme und drucken ihre Noten, ohne Anmeldung. Die Links zu den PDFs entstehen beim Erstellen der Mappen eines Konzerts.</p>
  <div class="it"><span>Mitgliederseite<small><a href="${esc(mgUrl())}" target="_blank" rel="noopener">${esc(mgUrl())}</a></small></span><button class="b sm" data-a="mgCopy">Link kopieren</button></div>
- <div class="it"><span>Linkliste auf GitHub<small>${esc(mgRepo())} · ${g.t?'zuletzt veröffentlicht am '+new Date(g.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}):'noch nie veröffentlicht'}</small></span><button class="b sm" data-a="mgRepoDlg">Ändern</button><button class="b sm" data-a="mgPub"${ghTok()?'':' disabled title="Zuerst den GitHub-Zugang unter «Dieser Browser» hinterlegen"'}>Jetzt veröffentlichen</button></div>
+ <div class="it"><span>Linkliste auf GitHub<small>${esc(mgRepo())} · ${g.t?'zuletzt veröffentlicht am '+new Date(g.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}):'noch nie veröffentlicht'}</small></span><button class="b sm" data-a="mgRepoDlg">Ändern</button><button class="b sm" data-a="mgPub"${ghTok()?'':' disabled title="Zuerst den GitHub-Zugang hinterlegen"'}>Jetzt veröffentlichen</button></div>
  <div class="it"><span>Ordner «Aktuelle Literatur» (Nur-Lesen-Link)<small>${ln?`<a href="${esc(ln)}" target="_blank" rel="noopener">${esc(ln)}</a>`:'Freiwillig. Erscheint auf der Mitgliederseite unten als «Alle Ordner in OneDrive».'}</small></span>${ln?'<button class="b sm" data-a="mlCopy">Link kopieren</button>':''}<button class="b sm" data-a="mlDlg">${ln?'Ändern':'Link hinterlegen'}</button></div></div>`};
-const ghPan=()=>{const t=ghTok();return`<div class="pan"><h3>GitHub-Zugang für die Mitgliederseite</h3><p class="mu mb10">Damit diese App die Linkliste für die Mitgliederseite ins Repository «${esc(mgRepo())}» schreiben kann. Der Schlüssel (Fine-grained Token) bleibt nur in diesem Browser.</p>
+const ghPan=()=>{const t=ghTok();return`<div class="pan"><h3>GitHub-Zugang für die Mitgliederseite</h3><p class="mu mb10">Damit diese App die Linkliste für die Mitgliederseite ins Repository «${esc(mgRepo())}» schreiben kann. Der Schlüssel (Fine-grained Token) wird im Archiv gespeichert und gilt für alle Verwalter und Browser. Die Mitglieder sehen ihn nicht.</p>
  <div class="it"><span>${t?'Hinterlegt: '+esc(t.slice(0,11))+'…':'<span class="mu">Kein Zugang hinterlegt</span>'}</span><button class="b sm" data-a="ghDlg">${t?'Ändern':'Hinterlegen'}</button>${t?'<button class="mini del" data-a="ghDel" title="Zugang entfernen" aria-label="Zugang entfernen">'+IC.del+'</button>':''}</div></div>`};
 
 /* ---------- Mappen erstellen ---------- */
@@ -90,17 +92,17 @@ function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);
   return{n:c.name,d:c.date||'',st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}})}});
  return{v:1,t:new Date().toISOString(),ml:mpLink(),k}}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
-async function ghReq(path,o={}){const t=ghTok();if(!t)throw new Error('In diesem Browser ist kein GitHub-Zugang hinterlegt');
+async function ghReq(path,o={}){const t=o.tok||ghTok();if(!t)throw new Error('Es ist kein GitHub-Zugang hinterlegt');
  const r=await fetch('https://api.github.com'+path,{...o,cache:'no-store',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json',...(o.body?{'Content-Type':'application/json'}:{})}});
  if(r.status===404&&(!o.method||o.method==='GET'))return null;
  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch{}const e=new Error(r.status===401?'Der GitHub-Zugang ist ungültig oder abgelaufen':r.status===403||r.status===404?`Kein Schreibrecht auf «${mgRepo()}» (beim Token das Repository und «Contents: Read and write» prüfen)`:`GitHub-Fehler ${r.status}${m?': '+m:''}`);e.status=r.status;throw e}
  return r.json()}
-async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Einstellungen unter «Dieser Browser» den GitHub-Zugang hinterlegen',1);return false}
+async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Einstellungen den GitHub-Zugang hinterlegen',1);return false}
  const repo=mgRepo(),body=JSON.stringify(mgData(),null,1);
  for(let t=0;;t++){const cur=await ghReq(`/repos/${repo}/contents/${MGF}`);
   try{await ghReq(`/repos/${repo}/contents/${MGF}`,{method:'PUT',body:JSON.stringify({message:'Mitgliederseite: Linkliste aktualisiert',content:b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});break}
   catch(e){if((e.status===409||e.status===422)&&t<2)continue;throw e}}
- S.M.cfg={...(S.M.cfg||{}),mg:{...mgCfg(),t:new Date().toISOString()}};saveM();return true}
+ mgSet({t:new Date().toISOString()});saveM();return true}
 // im Hintergrund veröffentlichen (z. B. nach Löschen oder Umbenennen eines Konzerts), Fehler als Meldung
 const mgPubBg=()=>{if(ghTok())enq('Mitgliederseite',async()=>{try{await mgPublish(1);if(S.view==='concerts'||S.view==='settings')render()}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}})};
 
@@ -122,14 +124,14 @@ Object.assign(A,{
  mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${MGF}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
   <label>Repository (besitzer/name)<input id="mg_r" value="${esc(mgRepo())}" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mgRepoSave">Speichern</button></div>`;d.showModal();$('#mg_r').focus()},
  mgRepoSave(){const v=$('#mg_r').value.trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/$/,'');if(!/^[\w.-]+\/[\w.-]+$/.test(v))return toast('Bitte in der Form «besitzer/name» eingeben',1);
-  const g={...mgCfg()};if(v===MG_REPO)delete g.repo;else g.repo=v;delete g.t;S.M.cfg={...(S.M.cfg||{}),mg:g};saveM();$('#dlg').close();render();toast('Gespeichert')},
- ghDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>GitHub-Zugang</h2><p class="mu mb10">Fine-grained Token mit Zugriff nur auf «${esc(mgRepo())}» und der Berechtigung «Contents: Read and write». Er wird nur in diesem Browser gespeichert.</p>
+  mgSet({repo:v===MG_REPO?null:v,t:null});saveM();$('#dlg').close();render();toast('Gespeichert')},
+ ghDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>GitHub-Zugang</h2><p class="mu mb10">Fine-grained Token mit Zugriff nur auf «${esc(mgRepo())}» und der Berechtigung «Contents: Read and write». Er wird im Archiv gespeichert und gilt für alle Browser.</p>
   <label>Token<input id="gh_t" type="password" placeholder="github_pat_…" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="ghSave">Speichern</button></div>`;d.showModal();$('#gh_t').focus()},
- async ghSave(){const v=$('#gh_t').value.trim();if(!v)return toast('Bitte den Token einfügen',1);try{localStorage.setItem(GHK,v)}catch{return toast('Der Browser erlaubt das Speichern nicht',1)}
-  try{const r=await work('Zugang wird geprüft …',()=>ghReq(`/repos/${mgRepo()}`));if(!r)throw new Error(`Das Repository «${mgRepo()}» wurde nicht gefunden oder der Token hat keinen Zugriff darauf`);if(r.permissions&&!r.permissions.push)throw new Error('Der Token darf nicht schreiben («Contents: Read and write» wählen)')}
-  catch(e){localStorage.removeItem(GHK);return toast(e.message,1)}
-  $('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
- async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann dieser Browser die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;localStorage.removeItem(GHK);render()},
+ async ghSave(){const v=$('#gh_t').value.trim();if(!v)return toast('Bitte den Token einfügen',1);
+  try{const r=await work('Zugang wird geprüft …',()=>ghReq(`/repos/${mgRepo()}`,{tok:v}));if(!r)throw new Error(`Das Repository «${mgRepo()}» wurde nicht gefunden oder der Token hat keinen Zugriff darauf`);if(r.permissions&&!r.permissions.push)throw new Error('Der Token darf nicht schreiben («Contents: Read and write» wählen)')}
+  catch(e){return toast(e.message,1)}
+  mgSet({tk:v});saveM();try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
+ async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});saveM();try{localStorage.removeItem(GHK)}catch{}render()},
  // Ordnerlink auf «Aktuelle Literatur»: einfügen oder von OneDrive erstellen lassen
  mlDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Ordner «Aktuelle Literatur»</h2><p class="mu mb10">Nur-Lesen-Link auf den ganzen Ordner (freiwillig). Er erscheint auf der Mitgliederseite unten als «Alle Ordner in OneDrive».</p>
   <label>Link<input id="ml_v" value="${esc(mpLink())}" placeholder="https://1drv.ms/…" autocomplete="off"></label>
