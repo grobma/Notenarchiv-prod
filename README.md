@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.11.1** (21.12.2026)
+Aktuell: **2.11.2** (21.12.2026)
 
+- 2.11.2: Mappen schneller (bis zu 4 Dateien gleichzeitig hochladen, während die nächsten PDFs entstehen); Hinweis, wenn Mappen aus 2.10 noch keine Links für die Mitgliederseite haben.
 - 2.11.1: GitHub-Zugang für die Mitgliederseite im Archiv gespeichert (`cfg.mg.tk`, Einstellungen › Für das ganze Archiv) statt pro Browser; ein in 2.11.0 im Browser gespeicherter Token wird weiter verwendet, bis er neu hinterlegt wird.
 - 2.11.0: Mitgliederseite `mitglieder.html` (ohne Anmeldung): Konzert und Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und drucken; Auswahl in der Adresse (Lesezeichen). Beim Erstellen der Mappen entsteht pro PDF ein Freigabelink (Nur ansehen, jeder mit dem Link); die Dateien werden überschrieben statt neu angelegt, die Links bleiben gleich. Die App schreibt die Linkliste `mitglieder.json` mit einem Fine-grained Token (nur im Browser, Einstellungen › Dieser Browser) ins Repository `grobma/Notenarchiv-mitglieder` (änderbar). Vergangene und gelöschte Konzerte verschwinden von der Mitgliederseite.
 - 2.10.1: Link für Mitglieder in den Einstellungen unter «Für das ganze Archiv» (einmal hinterlegen, gilt für alle Konzerte); im Konzert nur noch «Link kopieren».

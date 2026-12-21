@@ -33,7 +33,7 @@ function mapPan(c){if(!c.items.length)return'';const st=mpState(c),mp=mpOf(c),{s
  const stat=st==='none'?`<p class="mu mb10">Noch keine Mappen. Die App legt im Konzertordner den Ordner «${MPD}» an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, und stellt die Links auf die Mitgliederseite.</p>`
   :st==='old'?`<div class="warn row sp"><span>Die Mappen sind veraltet: Programm, Stimmen oder Besetzung wurden geändert.</span></div>`
   :`<p class="mu mb10">Mappen für ${pl(mp.n||0,'Stimme','Stimmen')}, erstellt am ${fmt(mp.d.slice(0,10))}${mp.o&&mp.o.paper?' · '+(mp.o.paper==='auto'?'A4/A5':mp.o.paper):''}.</p>`;
- const on=mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt der GitHub-Zugang (Einstellungen).')):'Nicht mehr auf der Mitgliederseite (das Konzert ist vorbei).'):'';
+const on=mp&&!mp.l?'Für die Mitgliederseite fehlen die Links (Mappen aus einer älteren Version). Bitte «Mappen neu erstellen».':mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt der GitHub-Zugang (Einstellungen).')):'Nicht mehr auf der Mitgliederseite (das Konzert ist vorbei).'):'';
  return`<div class="pan"><h3>Für Mitglieder</h3>${stat}
  ${skip.length?`<p class="mu mb10">Nicht in den Mappen (Stimmen nicht erkannt): ${esc(skip.join(', '))}</p>`:''}
  ${on?`<p class="mu mb10">${on}</p>`:''}
@@ -65,19 +65,22 @@ async function mpMake(c,o){await needLib('pdflib');const{xs,skip}=mpPieces(c),ke
  const md=await c.dir.getDirectoryHandle(MPD,{create:true}),old=await mpList(md),keep=new Set(),dirs=new Map();
  const sub=async k=>{const n=fname(vName(k));keep.add(n);return dirs.get(k)||(dirs.set(k,await md.getDirectoryHandle(n,{create:true})),dirs.get(k))};
  const fs=k=>files.get(k)||(files.set(k,{all:null,s:[]}),files.get(k));   // pro Stimme: ganze Mappe und Stücke [[nr, Titel, Datei]]
+ // Hochladen läuft nebenher, bis zu 4 Dateien gleichzeitig, während schon die nächsten PDFs entstehen
+ const pool=new Set(),ups=[],upl=async(d,fn,bytes,set)=>{while(pool.size>=4)await Promise.race(pool);const p=put(d,fn,new Blob([bytes],{type:'application/pdf'})).then(h=>{set(h);return h});const q=p.catch(()=>{}).then(()=>pool.delete(q));pool.add(q);ups.push(p);return p};
  // Stück für Stück (die Original-PDFs eines Stücks werden nur einmal geladen), pro Stimme eine PDF im Ordner der Stimme
  for(let p=0;p<xs.length;p++){const{x,nr}=xs[p],P=(t,f)=>prog(`${m(x).title}: ${t} (Stück ${p+1} von ${xs.length})`,(p+f)/N);P('Stimmen werden gelesen …',0);
   let vs;try{vs=await mpVoices(x)}catch(e){skip.push(m(x).title);continue}
   const src=srcOfX(x),caches={},ks=keys.filter(k=>vs.some(v=>vBase(v.k)===k));
   for(let q=0;q<ks.length;q++){const k=ks[q],jobs=vs.filter(v=>vBase(v.k)===k).map(v=>({parts:v.parts,src,key:x.id,label:`${m(x).title} – ${v.n}`}));P(vName(k),q/ks.length);
    const r=await ntPrint(jobs,{paper:o.paper,grow:o.grow,caches}),fn=`${String(nr).padStart(2,'0')} - ${fname(m(x).title)||base(c.items[nr-1])}.pdf`;
-   const h=await put(await sub(k),fn,new Blob([r.bytes],{type:'application/pdf'}));keep.add(fname(vName(k))+'/'+fn);fs(k).s.push([nr,m(x).title,h]);
+   const e=[nr,m(x).title,null];keep.add(fname(vName(k))+'/'+fn);fs(k).s.push(e);await upl(await sub(k),fn,r.bytes,h=>e[2]=h);
    if(!per.has(k))per.set(k,[]);per.get(k).push(r.bytes)}}
  // ganze Mappe pro Stimme: die Stücke hintereinander
  const ks=keys.filter(k=>per.has(k));
  for(let q=0;q<ks.length;q++){const k=ks[q];prog(`Mappe ${vName(k)} (${q+1} von ${ks.length})`,(xs.length+q/ks.length)/N);
   const out=await PDFLib.PDFDocument.create();for(const b of per.get(k)){const d=await PDFLib.PDFDocument.load(b);for(const pg of await out.copyPages(d,d.getPageIndices()))out.addPage(pg)}
-  const fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`;fs(k).all=await put(md,fn,new Blob([await out.save()],{type:'application/pdf'}));keep.add(fn)}
+  const fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`,f=fs(k);keep.add(fn);await upl(md,fn,await out.save(),h=>f.all=h)}
+ prog('Dateien werden hochgeladen …',(N-1.7)/N);await Promise.all(ups);
  // Dateien und Ordner, die zu keiner Stimme oder keinem Stück mehr gehören (in einem gelöschten Ordner nicht einzeln)
  prog('Alte Dateien werden entfernt …',(N-1.5)/N);for(const[p,h]of old){const top=p.split('/')[0];if(!keep.has(p)&&(!p.includes('/')||keep.has(top)))await h.del().catch(()=>{})}
  // Freigabelinks
