@@ -10,7 +10,7 @@
  const today=new Date().toLocaleDateString('sv-SE'),past=c=>!!(c.d&&c.d<today),wide=()=>matchMedia('(min-width:820px)').matches;
  const dur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
  // gewählte Stimme: aus der Adresse, sonst die zuletzt auf diesem Gerät gewählte («-» = keine)
- const MS='na_mg_stimme',ls=k=>{try{return localStorage.getItem(k)||''}catch{return''}},lset=v=>{try{v?localStorage.setItem(MS,v):localStorage.removeItem(MS)}catch{}};
+ const MA='na_mg_farbe',MS='na_mg_stimme',ls=k=>{try{return localStorage.getItem(k)||''}catch{return''}},lset=v=>{try{v?localStorage.setItem(MS,v):localStorage.removeItem(MS)}catch{}};
  const st=()=>{const h=new URLSearchParams(location.hash.slice(1)),s=h.get('s');if(s!=null)lset(s==='-'?'':s);return{k:h.get('k')||'',s:s==null?ls(MS):s==='-'?'':s}};
  const hr=(k,s)=>'#'+new URLSearchParams(s?{k,s}:{k});
  const SV=(d,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -31,7 +31,7 @@
   return`<aside class="mgside"><header class="mgh"><img src="${E(ICON)}" width="40" height="40" alt=""><div><h1>Noten</h1><small>für Mitglieder</small></div></header>
   ${up.length?`<h2>Anstehend</h2><div class="mgg">${up.map(li).join('')}</div>`:''}${pa.length?`<h2>Vergangen</h2><div class="mgg">${pa.map(li).join('')}</div>`:''}
   ${ks.length?'':'<p class="mu">Zurzeit sind keine Noten freigegeben.</p>'}
-  <footer class="mgf mu">${D.ml?`<a href="${E(D.ml)}" target="_blank" rel="noopener">Alle Ordner in OneDrive ↗</a><br>`:''}Stand ${E(new Date(D.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}))}</footer></aside>`}
+  <footer class="mgf mu"><div class="mgacc" role="group" aria-label="Farbe"><span>Farbe</span>${ACC.map(([k,n,L])=>`<button data-acc="${k}" class="${(ls(MA)||D.ac||ACC[0][0])===k?'on':''}" style="--sw:${L}" title="${n}" aria-label="Farbe ${n}"></button>`).join('')}${ls(MA)?'<button data-acc="" class="mgaccr" title="Farbe des Vereins">zurücksetzen</button>':''}</div>${D.ml?`<a href="${E(D.ml)}" target="_blank" rel="noopener">Alle Ordner in OneDrive ↗</a><br>`:''}Stand ${E(new Date(D.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}))}</footer></aside>`}
  // rechte Spalte: ein Konzert
  function main(c,s){const p=c.p||[],au=c.au||[],og=c.og||[],v=(c.st||[]).find(x=>x.k===s),tot=p.reduce((a,x)=>a+(x.du||0),0),n=days(c.d);
   const hero=`<header class="mghero${past(c)?' mgpast':''}"><small>${past(c)?'Vergangenes Konzert':n!=null&&n>=0?'Anstehendes Konzert':'Konzert'}</small><h1>${E(c.n)}</h1>
@@ -62,7 +62,9 @@
   return`<div class="mgw${c&&(s.k||ks.length===1)?' mgsel':''}">${side(ks,c)}${c?main(c,s.s):'<section class="mgmain mgempty"></section>'}</div>`}
  let lastK=null;
  const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');if(el&&s.k===lastK)el.scrollIntoView({block:'start',behavior:'smooth'});else if(s.k!==lastK)window.scrollTo(0,0);lastK=s.k};
- addEventListener('hashchange',draw);addEventListener('resize',()=>{if(!st().k)draw()});
+ addEventListener('hashchange',draw);
+ // Farbe nur für dieses Gerät wählen (leer = Farbe des Vereins aus der Verwalter-App)
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const k=b.dataset.acc;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});addEventListener('resize',()=>{if(!st().k)draw()});
  fetch(`https://raw.githubusercontent.com/${repo}/HEAD/mitglieder.json?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
-  .then(j=>{D=j;draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
+  .then(j=>{D=j;applyTheme(ls(MA)||D.ac||ACC[0][0]);draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
  draw()})();
