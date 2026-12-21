@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.17.1** (21.12.2026)
+Aktuell: **2.17.2** (21.12.2026)
 
+- 2.17.2: Demoaufnahmen von Hand einem Stück zuordnen (Auswahl neben der Aufnahme, gespeichert pro Konzert als `am`); die Länge wird dann als Dauer übernommen.
 - 2.17.1: Demoaufnahmen zeigen ihre Länge, im Konzert und auf der Mitgliederseite.
 - 2.17.0: Im Konzertprogramm öffnet ein Tipp auf den Titel das Stück im Archiv (Zurück führt ins Konzert). Stücke ohne Dauer erhalten sie automatisch aus der passenden Demoaufnahme des Konzerts (Dateiname enthält den Titel), beim Öffnen des Konzerts und nach dem Hochladen.
 - 2.16.3: Entschlüsseln repariert (z. B. Verlags-PDFs aus Adobe Acrobat mit AES-256): die alten Querverweise der Originaldatei werden entfernt, sonst blieb die Datei für pdf-lib verschlüsselt. Einzel-PDFs sind jetzt wieder so scharf wie das Original (Notenschrift als Vektor). Betroffene Einzel-PDFs neu erstellen.
