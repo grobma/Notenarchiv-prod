@@ -334,3 +334,4 @@ a.lkt:hover{text-decoration:underline}
 .mgl span{flex:1;min-width:0}.mgl small{display:block;color:var(--mu)}.mgl b{color:var(--ac);white-space:nowrap}.mgl i{font-style:normal;color:var(--mu);margin-right:6px}
 .mgl.mgp{background:var(--ac);border-color:var(--ac);color:var(--onac);margin-top:14px;font-weight:600}.mgl.mgp small,.mgl.mgp b{color:var(--onac)}
 .mgtip{margin-top:16px}.mgf{margin-top:28px;font-size:12px}.mgf a{color:inherit}
+.mgc.mgold{opacity:.7}

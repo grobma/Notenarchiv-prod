@@ -25,15 +25,15 @@ function mpSig(c,o){const its=c.items.map(i=>{const x=byId(srcOf(c,i)),st=x&&stO
 const mpState=c=>{const mp=mpOf(c);return!mp?'none':mp.sig===mpSig(c,mp.o||{})?'ok':'old'};
 // Stücke des Konzerts in Programmreihenfolge mit Nummer; ohne Stück im Archiv oder ohne Erkennung: skip
 function mpPieces(c){const xs=[],skip=[];c.items.forEach((i,n)=>{const x=byId(srcOf(c,i));if(!x)skip.push(base(i)+' (nicht im Archiv)');else if(!stOf(x))skip.push(m(x).title);else xs.push({x,nr:n+1})});return{xs,skip}}
-// Konzert erscheint auf der Mitgliederseite: Mappen mit Links und nicht vorbei
-const mgShown=c=>{const mp=mpOf(c),t=new Date().toLocaleDateString('sv-SE');return!!(mp&&mp.l&&Object.keys(mp.l).length&&(!c.date||c.date>=t))};
+// Konzert erscheint auf der Mitgliederseite: Mappen mit Links (auch vergangene Konzerte, dort als «Vergangen»)
+const mgShown=c=>{const mp=mpOf(c);return!!(mp&&mp.l&&Object.keys(mp.l).length)};
 
 /* ---------- Bereich in der Konzertansicht ---------- */
 function mapPan(c){if(!c.items.length)return'';const st=mpState(c),mp=mpOf(c),{skip}=mpPieces(c),ln=mpLink(),pub=mgCfg().t;
  const stat=st==='none'?`<p class="mu mb10">Noch keine Mappen. Die App legt im Konzertordner den Ordner «${MPD}» an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, und stellt die Links auf die Mitgliederseite.</p>`
   :st==='old'?`<div class="warn row sp"><span>Die Mappen sind veraltet: Programm, Stimmen oder Besetzung wurden geändert.</span></div>`
   :`<p class="mu mb10">Mappen für ${pl(mp.n||0,'Stimme','Stimmen')}, erstellt am ${fmt(mp.d.slice(0,10))}${mp.o&&mp.o.paper?' · '+(mp.o.paper==='auto'?'A4/A5':mp.o.paper):''}.</p>`;
-const on=mp&&!mp.l?'Für die Mitgliederseite fehlen die Links (Mappen aus einer älteren Version). Bitte «Mappen neu erstellen».':mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt der GitHub-Zugang (Einstellungen).')):'Nicht mehr auf der Mitgliederseite (das Konzert ist vorbei).'):'';
+const on=mp&&!mp.l?'Für die Mitgliederseite fehlen die Links (Mappen aus einer älteren Version). Bitte «Mappen neu erstellen».':mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt der GitHub-Zugang (Einstellungen).')):''):'';
  return`<div class="pan"><h3>Für Mitglieder</h3>${stat}
  ${skip.length?`<p class="mu mb10">Nicht in den Mappen (Stimmen nicht erkannt): ${esc(skip.join(', '))}</p>`:''}
  ${on?`<p class="mu mb10">${on}</p>`:''}
@@ -89,7 +89,7 @@ async function mpMake(c,o){await needLib('pdflib');const{xs,skip}=mpPieces(c),ke
  return{n:ks.length,skip,l}}
 
 /* ---------- Linkliste veröffentlichen (GitHub) ---------- */
-// Inhalt von mitglieder.json: nur Konzerte, die nicht vorbei sind und Mappen mit Links haben; Stimmen in Besetzungsreihenfolge
+// Inhalt von mitglieder.json: alle Konzerte mit Mappen und Links (die Seite trennt anstehend/vergangen); Stimmen in Besetzungsreihenfolge
 function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);return i<0?999:i};
  const k=S.C.filter(mgShown).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name,'de')).map(c=>{const mp=mpOf(c);
   return{n:c.name,d:c.date||'',st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}})}});
