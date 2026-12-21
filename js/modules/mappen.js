@@ -8,7 +8,7 @@
 // Gespeichert in _notenarchiv.json: concerts[name].mp = {d: erstellt (ISO), sig: Prüfsumme, o: {paper, grow}, n: Stimmen,
 // skip: [Titel ohne PDFs], l: {Stimme: [Link ganze Mappe, [[Nr, Titel, Link], …]]}, og: [[Nr, Titel, [[Datei, Link], …]], …] =
 // Stücke ohne Stimmen-Erkennung mit ihren ganzen Original-PDFs (Kopie in «Mappen/Originale/NN - Titel/»)}; cfg.ml = Ordnerlink auf
-// «Aktuelle Literatur»; cfg.mg = {repo, t: zuletzt veröffentlicht (ISO), tk: GitHub-Token}. Der Token liegt im Archiv,
+// «Aktuelle Literatur» (automatisch beim Veröffentlichen); cfg.mg = {repo, t: zuletzt veröffentlicht (ISO), tk: GitHub-Token}. Der Token liegt im Archiv,
 // damit jeder Verwalter-Browser veröffentlichen kann (Mitglieder sehen _notenarchiv.json nicht; Token nur für dieses Repository).
 const MPD='Mappen',MPO='Originale',MGF='mitglieder.json',GHK='na_gh';
 const mpOf=c=>(S.M.concerts[c.name]||{}).mp||null;
@@ -23,7 +23,9 @@ const mgUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'mitglied
 function mpSig(c,o){const its=c.items.map(i=>{const x=byId(srcOf(c,i)),st=x&&stOf(x);return[base(i),x?x.id:'',st?st.d:'',st&&st.x||0,!st&&x?x.pdfs.map(f=>f.n).join('|'):'']});
  const s=JSON.stringify([c.name,its,besVoices().map(v=>v.k),o.paper,!!o.grow]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
 // Zustand: 'none' | 'ok' | 'old'
-const mpState=c=>{const mp=mpOf(c);return!mp?'none':mp.sig===mpSig(c,mp.o||{})?'ok':'old'};
+const mpState=c=>{const mp=mpOf(c);return!mp?'none':!mp.dirty&&mp.sig===mpSig(c,mp.o||{})?'ok':'old'};
+// Kopie eines Stücks im Konzert wurde ersetzt (Aktualisieren): Links auf Original-PDFs neu holen
+const mpTouch=c=>{const mp=mpOf(c);if(mp&&mp.og&&mp.og.length){mp.dirty=1;saveM()}};
 // Stücke des Konzerts in Programmreihenfolge mit Nummer: xs mit Stimmen-Erkennung, org ohne (ganze Original-PDFs),
 // skip: nicht im Archiv oder ohne PDFs
 function mpPieces(c){const xs=[],org=[],skip=[];c.items.forEach((i,n)=>{const x=byId(srcOf(c,i));if(!x)skip.push(base(i)+' (nicht im Archiv)');else if(stOf(x))xs.push({x,nr:n+1});else if(x.pdfs.length)org.push({x,nr:n+1});else skip.push(m(x).title+' (ohne PDF)')});return{xs,org,skip}}
@@ -46,7 +48,7 @@ const on=mp&&!mp.l?'Für die Mitgliederseite fehlen die Links (Mappen aus einer 
 const mlPan=()=>{const ln=mpLink(),g=mgCfg();return`<div class="pan"><h3>Mitglieder</h3><p class="mu mb10">Die Mitglieder öffnen die Mitgliederseite, wählen Konzert und Stimme und drucken ihre Noten, ohne Anmeldung. Die Links zu den PDFs entstehen beim Erstellen der Mappen eines Konzerts.</p>
  <div class="it"><span>Mitgliederseite<small><a href="${esc(mgUrl())}" target="_blank" rel="noopener">${esc(mgUrl())}</a></small></span><button class="b sm" data-a="mgCopy">Link kopieren</button><button class="b sm" data-a="mgOpen">Öffnen ↗</button></div>
  <div class="it"><span>Linkliste auf GitHub<small>${esc(mgRepo())} · ${g.t?'zuletzt veröffentlicht am '+new Date(g.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}):'noch nie veröffentlicht'}</small></span><button class="b sm" data-a="mgRepoDlg">Ändern</button><button class="b sm" data-a="mgPub"${ghTok()?'':' disabled title="Zuerst den GitHub-Zugang hinterlegen"'}>Jetzt veröffentlichen</button></div>
- <div class="it"><span>Ordner «Aktuelle Literatur» (Nur-Lesen-Link)<small>${ln?`<a href="${esc(ln)}" target="_blank" rel="noopener">${esc(ln)}</a>`:'Freiwillig. Erscheint auf der Mitgliederseite unten als «Alle Ordner in OneDrive».'}</small></span>${ln?'<button class="b sm" data-a="mlCopy">Link kopieren</button>':''}<button class="b sm" data-a="mlDlg">${ln?'Ändern':'Link hinterlegen'}</button></div></div>`};
+</div>`};
 const ghPan=()=>{const t=ghTok();return`<div class="pan"><h3>GitHub-Zugang für die Mitgliederseite</h3><p class="mu mb10">Damit diese App die Linkliste für die Mitgliederseite ins Repository «${esc(mgRepo())}» schreiben kann. Der Schlüssel (Fine-grained Token) wird im Archiv gespeichert und gilt für alle Verwalter und Browser. Die Mitglieder sehen ihn nicht.</p>
  <div class="it"><span>${t?'Hinterlegt: '+esc(t.slice(0,11))+'…':'<span class="mu">Kein Zugang hinterlegt</span>'}</span><button class="b sm" data-a="ghDlg">${t?'Ändern':'Hinterlegen'}</button>${t?'<button class="mini del" data-a="ghDel" title="Zugang entfernen" aria-label="Zugang entfernen">'+IC.del+'</button>':''}</div></div>`};
 
@@ -63,37 +65,54 @@ async function mpLinks(hs,P){const out=new Map(),rq={type:'view',scope:'anonymou
    if(!u){const q=await gf(`/drives/${part[k].drive}/items/${part[k].id}/createLink`,{method:'POST',headers:JH,body:JSON.stringify(rq)});u=q&&q.link&&q.link.webUrl}
    if(!u)throw new Error('OneDrive hat für «'+part[k].name+'» keinen Freigabelink geliefert');out.set(part[k],u)}}
  return out}
-async function mpMake(c,o){await needLib('pdflib');const{xs,org,skip}=mpPieces(c),keys=besVoices().map(v=>v.k),per=new Map(),files=new Map(),og=[],N=xs.length+(org.length?1:0)+2;
- // Die Dateien werden im bestehenden Ordner überschrieben (gleiche Datei = gleicher Freigabelink), Überzähliges am Schluss gelöscht
- const md=await c.dir.getDirectoryHandle(MPD,{create:true}),old=await mpList(md),keep=new Set(),dirs=new Map();
+// Prüfsumme eines Stücks für die Mappen (ändert sie sich nicht, bleiben seine PDFs und werden nur umbenannt)
+const mpPS=(x,o)=>JSON.stringify([(stOf(x)||{}).d||'',(stOf(x)||{}).x||0,o.paper,!!o.grow,besVoices().map(v=>v.k).join()]);
+const mpH=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return(h>>>0).toString(36)};
+// Mappen erstellen oder aktualisieren. Schnell, weil nur Neues entsteht:
+// - Stücke, deren Stimmen und Darstellung gleich geblieben sind, werden nicht neu gezeichnet; ihre PDFs bleiben und
+//   werden bei geänderter Nummer nur umbenannt (gleiche Datei = gleicher Link).
+// - Die ganze Mappe einer Stimme entsteht nur neu, wenn sich ihre Stücke oder deren Reihenfolge geändert haben.
+// - Stücke ohne Erkennung: Links direkt auf die Original-PDFs im Konzertordner, nichts wird kopiert.
+// - Freigabelinks nur für Dateien, die noch keinen haben.
+// mp.pc = {Stück-ID: {s: Prüfsumme, f: {Stimme: Dateiname}}}, mp.vh = {Stimme: Prüfsumme der ganzen Mappe}, mp.lk = {Datei-ID: Link}
+async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{},plk=prev.lk||{};
+ const{xs,org,skip}=mpPieces(c),keys=besVoices().map(v=>v.k),files=new Map(),og=[],pc={},vh={},N=xs.length+3;
+ const md=await c.dir.getDirectoryHandle(MPD,{create:true}),old=await mpList(md),keep=new Set(),keepId=new Set(),dirs=new Map();
  const sub=async k=>{const n=fname(vName(k));keep.add(n);return dirs.get(k)||(dirs.set(k,await md.getDirectoryHandle(n,{create:true})),dirs.get(k))};
- const fs=k=>files.get(k)||(files.set(k,{all:null,s:[]}),files.get(k));   // pro Stimme: ganze Mappe und Stücke [[nr, Titel, Datei]]
+ const fs=k=>files.get(k)||(files.set(k,{all:null,s:[]}),files.get(k));   // pro Stimme: ganze Mappe und Stücke [{nr, t, h, b: Bytes, id}]
  // Hochladen läuft nebenher, bis zu 4 Dateien gleichzeitig, während schon die nächsten PDFs entstehen
  const pool=new Set(),ups=[],upl=async(d,fn,bytes,set)=>{while(pool.size>=4)await Promise.race(pool);const p=put(d,fn,bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/pdf'})).then(h=>{set(h);return h});const q=p.catch(()=>{}).then(()=>pool.delete(q));pool.add(q);ups.push(p);return p};
- // Stück für Stück (die Original-PDFs eines Stücks werden nur einmal geladen), pro Stimme eine PDF im Ordner der Stimme
- for(let p=0;p<xs.length;p++){const{x,nr}=xs[p],P=(t,f)=>prog(`${m(x).title}: ${t} (Stück ${p+1} von ${xs.length})`,(p+f)/N);P('Stimmen werden gelesen …',0);
+ let made=0,kept=0;
+ for(let p=0;p<xs.length;p++){const{x,nr}=xs[p],P=(t,f)=>prog(`${m(x).title}: ${t} (Stück ${p+1} von ${xs.length})`,(p+f)/N),ps=mpPS(x,o),fn=`${String(nr).padStart(2,'0')} - ${fname(m(x).title)||base(c.items[nr-1])}.pdf`,pv=ppc[x.id];
+  // unverändert: vorhandene PDFs übernehmen, nur umbenennen
+  if(pv&&pv.s===ps&&Object.keys(pv.f).length&&Object.entries(pv.f).every(([k,f])=>old.has(fname(vName(k))+'/'+f))){P('unverändert',0);let ok=true;const done=[];
+   for(const[k,f]of Object.entries(pv.f)){const h=old.get(fname(vName(k))+'/'+f);if(f!==fn){try{await h.move(await sub(k),fn);h.name=fn}catch{ok=false;break}}done.push([k,h])}
+   if(ok){pc[x.id]={s:ps,f:{}};for(const[k,h]of done){await sub(k);keep.add(fname(vName(k))+'/'+fn);keepId.add(h.id);pc[x.id].f[k]=fn;fs(k).s.push({nr,t:m(x).title,h,id:x.id+ps})}kept++;continue}}
+  P('Stimmen werden gelesen …',0);
   let vs;try{vs=await mpVoices(x)}catch(e){if(x.pdfs.length)org.push({x,nr});else skip.push(m(x).title);continue}
-  const src=srcOfX(x),caches={},ks=keys.filter(k=>vs.some(v=>vBase(v.k)===k));
+  await needLib('pdflib');const src=srcOfX(x),caches={},ks=keys.filter(k=>vs.some(v=>vBase(v.k)===k));pc[x.id]={s:ps,f:{}};made++;
   for(let q=0;q<ks.length;q++){const k=ks[q],jobs=vs.filter(v=>vBase(v.k)===k).map(v=>({parts:v.parts,src,key:x.id,label:`${m(x).title} – ${v.n}`}));P(vName(k),q/ks.length);
-   const r=await ntPrint(jobs,{paper:o.paper,grow:o.grow,caches}),fn=`${String(nr).padStart(2,'0')} - ${fname(m(x).title)||base(c.items[nr-1])}.pdf`;
-   const e=[nr,m(x).title,null];keep.add(fname(vName(k))+'/'+fn);fs(k).s.push(e);await upl(await sub(k),fn,r.bytes,h=>e[2]=h);
-   if(!per.has(k))per.set(k,[]);per.get(k).push(r.bytes)}}
- // Stücke ohne Erkennung: ganze Original-PDFs nach «Originale/NN - Titel/»
- org.sort((a,b)=>a.nr-b.nr);for(let p=0;p<org.length;p++){const{x,nr}=org[p],fd=`${String(nr).padStart(2,'0')} - ${fname(m(x).title)||base(c.items[nr-1])}`,e=[nr,m(x).title,[]];og.push(e);
-  prog(`${m(x).title}: Original-PDFs (${p+1} von ${org.length})`,(xs.length+p/org.length)/N);keep.add(MPO);keep.add(MPO+'/'+fd);const od=await(await md.getDirectoryHandle(MPO,{create:true})).getDirectoryHandle(fd,{create:true});
-  for(const f of x.pdfs){const r=[f.n,null];e[2].push(r);keep.add(MPO+'/'+fd+'/'+f.n);await upl(od,f.n,await f.h.getFile(),h=>r[1]=h)}}
- // ganze Mappe pro Stimme: die Stücke hintereinander
- const ks=keys.filter(k=>per.has(k));
- for(let q=0;q<ks.length;q++){const k=ks[q];prog(`Mappe ${vName(k)} (${q+1} von ${ks.length})`,(N-2+q/ks.length)/N);
-  const out=await PDFLib.PDFDocument.create();for(const b of per.get(k)){const d=await PDFLib.PDFDocument.load(b);for(const pg of await out.copyPages(d,d.getPageIndices()))out.addPage(pg)}
-  const fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`,f=fs(k);keep.add(fn);await upl(md,fn,await out.save(),h=>f.all=h)}
- prog('Dateien werden hochgeladen …',(N-1.7)/N);await Promise.all(ups);
+   const r=await ntPrint(jobs,{paper:o.paper,grow:o.grow,caches}),e={nr,t:m(x).title,h:null,b:r.bytes,id:x.id+ps};keep.add(fname(vName(k))+'/'+fn);pc[x.id].f[k]=fn;fs(k).s.push(e);
+   await upl(await sub(k),fn,r.bytes,h=>{e.h=h;keepId.add(h.id)})}}
+ // Stücke ohne Erkennung: die PDFs im Konzertordner («NN - Stück») verlinken
+ org.sort((a,b)=>a.nr-b.nr);prog('Original-PDFs …',(N-3)/N);
+ for(const{x,nr}of org){const d=c.h[c.items[nr-1]],e=[nr,m(x).title,[]];if(!d){skip.push(m(x).title);continue}
+  for(const[n,h]of await rest(d))if(h.kind==='file'&&/\.pdf$/i.test(n))e[2].push([n,h]);e[2].sort((a,b)=>a[0].localeCompare(b[0],'de'));if(e[2].length)og.push(e);else skip.push(m(x).title+' (ohne PDF)')}
+ // ganze Mappe pro Stimme: nur neu, wenn sich ihre Stücke oder die Reihenfolge geändert haben
+ const ks=keys.filter(k=>files.has(k));
+ for(let q=0;q<ks.length;q++){const k=ks[q],f=fs(k),fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`,h0=old.get(fn);vh[k]=mpH(JSON.stringify([fn,f.s.map(e=>[e.nr,e.id])]));keep.add(fn);
+  if(h0&&pvh[k]===vh[k]){f.all=h0;keepId.add(h0.id);continue}
+  prog(`Mappe ${vName(k)} (${q+1} von ${ks.length})`,(N-2+q/ks.length)/N);await needLib('pdflib');
+  const out=await PDFLib.PDFDocument.create();for(const e of f.s){const b=e.b||new Uint8Array(await(await e.h.getFile()).arrayBuffer());const d=await PDFLib.PDFDocument.load(b);for(const pg of await out.copyPages(d,d.getPageIndices()))out.addPage(pg)}
+  await upl(md,fn,await out.save(),h=>{f.all=h;keepId.add(h.id)})}
+ prog('Dateien werden hochgeladen …',(N-1.5)/N);await Promise.all(ups);
  // Dateien und Ordner, die zu keiner Stimme oder keinem Stück mehr gehören (in einem gelöschten Ordner nicht einzeln)
- prog('Alte Dateien werden entfernt …',(N-1.5)/N);for(const[p,h]of old){const par=p.split('/').slice(0,-1).join('/');if(!keep.has(p)&&(!par||keep.has(par)))await h.del().catch(()=>{})}
- // Freigabelinks
- const all=[...ks.flatMap(k=>[fs(k).all,...fs(k).s.map(s=>s[2])]),...og.flatMap(e=>e[2].map(r=>r[1]))],L=await mpLinks(all,f=>prog('Freigabelinks werden erstellt …',(N-1+f)/N)),l={};
- for(const k of ks)l[k]=[L.get(fs(k).all),fs(k).s.map(([nr,t,h])=>[nr,t,L.get(h)])];
- return{n:ks.length,skip,l,og:og.map(([nr,t,fs])=>[nr,t,fs.map(([n,h])=>[n,L.get(h)])])}}
+ prog('Alte Dateien werden entfernt …',(N-1.2)/N);for(const[p,h]of old){const par=p.split('/').slice(0,-1).join('/');if(!keep.has(p)&&!keepId.has(h.id)&&(!par||keep.has(par)))await h.del().catch(()=>{})}
+ // Freigabelinks: vorhandene übernehmen, nur für neue Dateien erstellen
+ const all=[...ks.flatMap(k=>[fs(k).all,...fs(k).s.map(e=>e.h)]),...og.flatMap(e=>e[2].map(r=>r[1]))],lk={},need=all.filter(h=>!plk[h.id]);
+ const L=need.length?await mpLinks(need,f=>prog('Freigabelinks werden erstellt …',(N-1+f)/N)):new Map();for(const h of all)lk[h.id]=plk[h.id]||L.get(h);
+ const l={};for(const k of ks)l[k]=[lk[fs(k).all.id],fs(k).s.map(e=>[e.nr,e.t,lk[e.h.id]])];
+ return{n:ks.length,skip,l,og:og.map(([nr,t,fs])=>[nr,t,fs.map(([n,h])=>[n,lk[h.id]])]),pc,vh,lk,made,kept}}
 
 /* ---------- Linkliste veröffentlichen (GitHub) ---------- */
 // Inhalt von mitglieder.json: alle Konzerte mit Mappen und Links (die Seite trennt anstehend/vergangen); Stimmen in Besetzungsreihenfolge
@@ -107,7 +126,10 @@ async function ghReq(path,o={}){const t=o.tok||ghTok();if(!t)throw new Error('Es
  if(r.status===404&&(!o.method||o.method==='GET'))return null;
  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch{}const e=new Error(r.status===401?'Der GitHub-Zugang ist ungültig oder abgelaufen':r.status===403||r.status===404?`Kein Schreibrecht auf «${mgRepo()}» (beim Token das Repository und «Contents: Read and write» prüfen)`:`GitHub-Fehler ${r.status}${m?': '+m:''}`);e.status=r.status;throw e}
  return r.json()}
+// Nur-Lesen-Link auf «Aktuelle Literatur» (für «Alle Ordner in OneDrive» auf der Mitgliederseite), einmal von OneDrive geholt
+async function mlAuto(){if(mpLink()||!S.lit)return;try{const j=await gf(S.lit.base()+'/createLink',{method:'POST',headers:JH,body:JSON.stringify({type:'view',scope:'anonymous'})});if(j&&j.link&&j.link.webUrl)S.M.cfg={...(S.M.cfg||{}),ml:j.link.webUrl}}catch{}}
 async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Einstellungen den GitHub-Zugang hinterlegen',1);return false}
+ await mlAuto();
  const repo=mgRepo(),body=JSON.stringify(mgData(),null,1);
  for(let t=0;;t++){const cur=await ghReq(`/repos/${repo}/contents/${MGF}`);
   try{await ghReq(`/repos/${repo}/contents/${MGF}`,{method:'PUT',body:JSON.stringify({message:'Mitgliederseite: Linkliste aktualisiert',content:b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});break}
@@ -118,16 +140,16 @@ const mgPubBg=()=>{if(ghTok())enq('Mitgliederseite',async()=>{try{await mgPublis
 
 Object.assign(A,{
  mpDlg(){const c=cur();if(!c)return;const o=(mpOf(c)||{}).o||{paper:'A4',grow:true},d=$('#dlg');d.className='';
-  d.innerHTML=`<h2>Mappen für Mitglieder</h2><p class="mu mb10">Pro Stimme eine PDF mit dem ganzen Programm und ein Ordner mit den Stücken einzeln, im Konzertordner unter «${MPD}». Bestehende Mappen werden überschrieben, ihre Links bleiben gleich.${ghTok()?' Danach wird die Mitgliederseite aktualisiert.':''}</p>
+  d.innerHTML=`<h2>Mappen für Mitglieder</h2><p class="mu mb10">Pro Stimme eine PDF mit dem ganzen Programm und ein Ordner mit den Stücken einzeln, im Konzertordner unter «${MPD}». Nur geänderte Stücke werden neu erstellt, die Links bleiben gleich.${ghTok()?' Danach wird die Mitgliederseite aktualisiert.':''}</p>
   <label>Papier<select id="mp_p">${[['A4','A4 (für Drucker zu Hause)'],['auto','Automatisch: A4, Karten A5'],['A5','A5']].map(([v,l])=>`<option value="${v}"${o.paper===v?' selected':''}>${l}</option>`).join('')}</select></label>
   <label class="ck"><input type="checkbox" id="mp_g"${o.grow!==false?' checked':''}> Kleine Stimmen (z. B. A5) auf das Papier vergrössern</label>
   <div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mpGo">Mappen erstellen</button></div>`;d.showModal()},
  async mpGo(){const c=cur(),o={paper:$('#mp_p').value,grow:$('#mp_g').checked};$('#dlg').close();
   const{xs,org}=mpPieces(c);if(!xs.length&&!org.length)return toast('Kein Stück im Programm hat PDFs.',1);
   const r=await work('Mappen werden erstellt …',()=>mpMake(c,o));
-  S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og}};saveM();
+  S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk}};saveM();
   let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message}}
-  render();toast(`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt`+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.skip.length?`, ${pl(r.skip.length,'Stück','Stücke')} nicht dabei`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)},
+  render();toast(`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt (${pl(r.made,'Stück','Stücke')} neu, ${r.kept} unverändert)`+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.skip.length?`, ${pl(r.skip.length,'Stück','Stücke')} nicht dabei`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte die Mappen neu erstellen.',1)}},
  async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish()))toast('Mitgliederseite aktualisiert')}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
  mgOpen(){window.open(mgUrl(),'_blank','noopener')},
@@ -143,15 +165,5 @@ Object.assign(A,{
   catch(e){return toast(e.message,1)}
   mgSet({tk:v});saveM();try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
  async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});saveM();try{localStorage.removeItem(GHK)}catch{}render()},
- // Ordnerlink auf «Aktuelle Literatur»: einfügen oder von OneDrive erstellen lassen
- mlDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Ordner «Aktuelle Literatur»</h2><p class="mu mb10">Nur-Lesen-Link auf den ganzen Ordner (freiwillig). Er erscheint auf der Mitgliederseite unten als «Alle Ordner in OneDrive».</p>
-  <label>Link<input id="ml_v" value="${esc(mpLink())}" placeholder="https://1drv.ms/…" autocomplete="off"></label>
-  <button class="b sm" data-a="mlMake">Neuen Link von OneDrive erstellen lassen</button>
-  <div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mlSave">Speichern</button></div>`;d.showModal();$('#ml_v').focus()},
- async mlMake(){if(!S.lit)return toast('Den Ordner «Aktuelle Literatur» gibt es noch nicht. Bitte zuerst ein Konzert anlegen.',1);
-  try{const j=await work('Link wird erstellt …',()=>gf(S.lit.base()+'/createLink',{method:'POST',headers:JH,body:JSON.stringify({type:'view',scope:'anonymous'})}));const u=j&&j.link&&j.link.webUrl;if(!u)throw new Error('OneDrive hat keinen Link geliefert');$('#ml_v').value=u}
-  catch(e){toast('Link konnte nicht erstellt werden ('+e.message+'). Bitte den Link in OneDrive erstellen und hier einfügen.',1)}},
- mlSave(){const v=$('#ml_v').value.trim();if(v&&!/^https:\/\//i.test(v))return toast('Bitte einen Link einfügen, der mit https:// beginnt',1);S.M.cfg={...(S.M.cfg||{}),ml:v};if(!v)delete S.M.cfg.ml;saveM();$('#dlg').close();render();toast('Gespeichert');mgPubBg()},
- async mlCopy(){try{await navigator.clipboard.writeText(mpLink());toast('Link kopiert')}catch{toast('Kopieren nicht möglich. Link: '+mpLink(),1)}},
 });
-SAFE.add('mlCopy');SAFE.add('mpOpen');SAFE.add('mgCopy');SAFE.add('mgOpen');
+SAFE.add('mpOpen');SAFE.add('mgCopy');SAFE.add('mgOpen');
