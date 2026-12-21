@@ -29,7 +29,10 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
-                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Link für Mitglieder (cfg.ml)
+                            Freigabelinks pro PDF, Linkliste mitglieder.json auf GitHub (mgPublish, Token im Browser na_gh),
+                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Einstellungen (mlPan, ghPan)
+mitglieder.html             Mitgliederseite ohne Anmeldung; lädt nur css/app.css, js/core/config.js und js/mitglieder.js
+js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Repository MG_REPO oder ?r=) und zeigt Konzert › Stimme › PDFs
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer

@@ -9,6 +9,7 @@ VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStor
  <div class="pan"><h3>Darstellung</h3><p class="mu mb10">«Automatisch» folgt der Einstellung des Geräts.</p><div class="thm">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>`<button class="thc ${t===v?'on':''}" data-a="setTheme" data-v="${v}" aria-pressed="${t===v}"><span class="tpv ${v}"><i></i><i></i></span>${l}</button>`).join('')}</div></div>
  <div class="pan"><h3>Farbe</h3><p class="mu mb10">Akzentfarbe für Knöpfe, Auswahl und Hervorhebungen.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${a===k?'on':''}" data-a="setAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${a===k}" aria-label="${n}"><i>${a===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div></div>
  ${typeof hSetPan==='function'?hSetPan():''}
+ ${typeof ghPan==='function'?ghPan():''}
  <h2 class="setsec">Archiv und Konto</h2>
  <div class="pan"><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div></div>`};
 // Ort des Archivs im Klartext (rootPath aus onedrive.js), wird einmal pro Verbindung abgefragt

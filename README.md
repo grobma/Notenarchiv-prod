@@ -14,6 +14,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
+- **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
 - **Mappen für Mitglieder:** pro Konzert auf Knopfdruck der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Ändern sich Programm, Stimmen oder Besetzung, zeigt das Konzert «Die Mappen sind veraltet» mit «Mappen aktualisieren». Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
@@ -74,7 +75,16 @@ Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder de
 
 ### 4. Mitglieder
 
-Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* (jeder mit dem Link) erstellen und weitergeben, oder in den Einstellungen unter «Link für Mitglieder» hinterlegen bzw. von der App erstellen lassen. Die Mitglieder brauchen weder die App noch ein Konto: Sie öffnen das Konzert, darin `Mappen`, und drucken ihre Stimme. Eine eigene Mitgliederseite mit Stimmenauswahl ist ohne eigenen Server nicht möglich, weil Microsoft Seiten ohne Anmeldung keinen Zugriff auf OneDrive-Dateien gibt.
+Die Mitglieder öffnen die **Mitgliederseite** `…/mitglieder.html` (neben der App, Link unter Einstellungen › Mitglieder). Ohne Konto und ohne Anmeldung wählen sie Konzert und Stimme und öffnen die PDF in OneDrive, wo sie drucken oder herunterladen.
+
+Einmal einrichten:
+
+1. Auf GitHub ein **öffentliches** Repository `Notenarchiv-mitglieder` anlegen (mit README, damit es einen Branch hat). Es enthält nur die Linkliste `mitglieder.json`. Ein anderer Name lässt sich unter Einstellungen › Mitglieder › Linkliste ändern; die Mitgliederseite bekommt ihn dann mit `?r=besitzer/name`.
+2. GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token: *Repository access* «Only select repositories» → `Notenarchiv-mitglieder`; *Permissions* → Repository permissions → **Contents: Read and write**. Ablaufdatum nach Wunsch (danach neu erstellen).
+3. In der App unter Einstellungen › Dieser Browser › **GitHub-Zugang** den Token einfügen. Er bleibt nur in diesem Browser.
+4. In einem Konzert **Mappen erstellen**. Die App erstellt pro PDF einen Nur-Lesen-Link und veröffentlicht die Linkliste.
+
+Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der freigegebenen Konzerte. Vergangene Konzerte verschwinden beim nächsten Veröffentlichen von der Liste (ihre Dateien und Links bleiben in OneDrive, bis das Konzert gelöscht wird).
 
 ## Technik
 
@@ -97,8 +107,9 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* (jeder mit dem Lin
 
 ## Version
 
-Aktuell: **2.10.1** (20.12.2026)
+Aktuell: **2.11.0** (21.12.2026)
 
+- 2.11.0: Mitgliederseite `mitglieder.html` (ohne Anmeldung): Konzert und Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und drucken; Auswahl in der Adresse (Lesezeichen). Beim Erstellen der Mappen entsteht pro PDF ein Freigabelink (Nur ansehen, jeder mit dem Link); die Dateien werden überschrieben statt neu angelegt, die Links bleiben gleich. Die App schreibt die Linkliste `mitglieder.json` mit einem Fine-grained Token (nur im Browser, Einstellungen › Dieser Browser) ins Repository `grobma/Notenarchiv-mitglieder` (änderbar). Vergangene und gelöschte Konzerte verschwinden von der Mitgliederseite.
 - 2.10.1: Link für Mitglieder in den Einstellungen unter «Für das ganze Archiv» (einmal hinterlegen, gilt für alle Konzerte); im Konzert nur noch «Link kopieren».
 - 2.10.0: Mappen für Mitglieder (Modul `mappen.js`): im Konzert «Für Mitglieder» → «Mappen erstellen» legt im Konzertordner `Mappen` an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, druckfertig (A4, A5 oder automatisch). Hinweis «veraltet» bei Änderungen an Programm, Stimmen oder Besetzung (`concerts[name].mp` in `_notenarchiv.json`). Link für Mitglieder (`cfg.ml`) hinterlegen, von OneDrive erstellen lassen, kopieren. Der Ordner `Mappen` zählt nicht als Stück im Konzert.
 - 2.9.0: Hilfe: kleine ?-Zeichen bei Überschriften (antippen zeigt eine kurze Erklärung, «Mehr dazu» die ganze), Maus-Hinweise an wichtigen Knöpfen und ein Hilfe-Assistent (runder ?-Knopf unten rechts). Der Assistent kennt die aktuelle Seite, schlägt passende Fragen vor (z. B. bei Seiten ohne Stimme), beantwortet freie Fragen aus den Hilfetexten (tolerant gegenüber Tippfehlern, ohne Server und ohne KI) und bietet Knöpfe wie «Zuteilung prüfen» oder «Zeig es mir». Alle Texte in `js/modules/hilfe-texte.js`. Auf Handy und Tablet bedienbar (Assistent im Vollbild, Hinweise von unten). ?-Zeichen ausschaltbar in den Einstellungen unter «Dieser Browser».
