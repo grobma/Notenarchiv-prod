@@ -10,7 +10,9 @@
 // Stücke ohne Stimmen-Erkennung mit ihren ganzen Original-PDFs (Kopie in «Mappen/Originale/NN - Titel/»)}; cfg.ml = Ordnerlink auf
 // «Aktuelle Literatur» (automatisch beim Veröffentlichen); cfg.mg = {repo, t: zuletzt veröffentlicht (ISO), tk: GitHub-Token}. Der Token liegt im Archiv,
 // damit jeder Verwalter-Browser veröffentlichen kann (Mitglieder sehen _notenarchiv.json nicht; Token nur für dieses Repository).
-const MPD='Mappen',MPO='Originale',MGF='mitglieder.json',GHK='na_gh';
+// Darstellung wie die Einzel-PDFs der Stimmen-Erkennung (ntPdf): A4, Karten A5, nicht vergrössert
+const MPOPT={paper:'auto',grow:false};
+const MPD='Mappen',MGF='mitglieder.json',GHK='na_gh';
 const mpOf=c=>(S.M.concerts[c.name]||{}).mp||null;
 const mpLink=()=>(S.M.cfg&&S.M.cfg.ml)||'';
 const mgCfg=()=>(S.M.cfg&&S.M.cfg.mg)||{};
@@ -24,8 +26,7 @@ function mpSig(c,o){const its=c.items.map(i=>{const x=byId(srcOf(c,i)),st=x&&stO
  const s=JSON.stringify([c.name,its,besVoices().map(v=>v.k),o.paper,!!o.grow]);let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;return(h>>>0).toString(36)}
 // Zustand: 'none' | 'ok' | 'old'
 const mpState=c=>{const mp=mpOf(c);return!mp?'none':!mp.dirty&&mp.sig===mpSig(c,mp.o||{})?'ok':'old'};
-// Kopie eines Stücks im Konzert wurde ersetzt (Aktualisieren): Links auf Original-PDFs neu holen
-const mpTouch=c=>{const mp=mpOf(c);if(mp&&mp.og&&mp.og.length){mp.dirty=1;saveM()}};
+const mpTouch=()=>{};   // seit 2.15.0 verweisen die Links aufs Archiv, nicht auf die Kopie im Konzert
 // Stücke des Konzerts in Programmreihenfolge mit Nummer: xs mit Stimmen-Erkennung, org ohne (ganze Original-PDFs),
 // skip: nicht im Archiv oder ohne PDFs
 function mpPieces(c){const xs=[],org=[],skip=[];c.items.forEach((i,n)=>{const x=byId(srcOf(c,i));if(!x)skip.push(base(i)+' (nicht im Archiv)');else if(stOf(x))xs.push({x,nr:n+1});else if(x.pdfs.length)org.push({x,nr:n+1});else skip.push(m(x).title+' (ohne PDF)')});return{xs,org,skip}}
@@ -72,7 +73,9 @@ const mpH=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33+s.charCodeAt(i))|0;r
 // - Stücke, deren Stimmen und Darstellung gleich geblieben sind, werden nicht neu gezeichnet; ihre PDFs bleiben und
 //   werden bei geänderter Nummer nur umbenannt (gleiche Datei = gleicher Link).
 // - Die ganze Mappe einer Stimme entsteht nur neu, wenn sich ihre Stücke oder deren Reihenfolge geändert haben.
-// - Stücke ohne Erkennung: Links direkt auf die Original-PDFs im Konzertordner, nichts wird kopiert.
+// - Stücke mit Einzel-PDFs (Ordner «Stimmen» im Archiv, entstehen bei der Stimmen-Erkennung, schon druckfertig): direkt verlinkt,
+//   nichts wird gezeichnet; beim neuen Erkennen werden sie überschrieben, die Links bleiben. Nur ohne Einzel-PDFs zeichnet die App.
+// - Stücke ohne Erkennung: Links direkt auf die Original-PDFs im Archiv, nichts wird kopiert.
 // - Freigabelinks nur für Dateien, die noch keinen haben.
 // mp.pc = {Stück-ID: {s: Prüfsumme, f: {Stimme: Dateiname}}}, mp.vh = {Stimme: Prüfsumme der ganzen Mappe}, mp.lk = {Datei-ID: Link}
 async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{},plk=prev.lk||{};
@@ -84,20 +87,23 @@ async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{
  const pool=new Set(),ups=[],upl=async(d,fn,bytes,set)=>{while(pool.size>=4)await Promise.race(pool);const p=put(d,fn,bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/pdf'})).then(h=>{set(h);return h});const q=p.catch(()=>{}).then(()=>pool.delete(q));pool.add(q);ups.push(p);return p};
  let made=0,kept=0;
  for(let p=0;p<xs.length;p++){const{x,nr}=xs[p],P=(t,f)=>prog(`${m(x).title}: ${t} (Stück ${p+1} von ${xs.length})`,(p+f)/N),ps=mpPS(x,o),fn=`${String(nr).padStart(2,'0')} - ${fname(m(x).title)||base(c.items[nr-1])}.pdf`,pv=ppc[x.id];
-  // unverändert: vorhandene PDFs übernehmen, nur umbenennen
-  if(pv&&pv.s===ps&&Object.keys(pv.f).length&&Object.entries(pv.f).every(([k,f])=>old.has(fname(vName(k))+'/'+f))){P('unverändert',0);let ok=true;const done=[];
+  // ohne Einzel-PDFs und unverändert: früher gezeichnete PDFs übernehmen, nur umbenennen
+  if(pv&&pv.s===ps&&!pv.e&&pv.f&&Object.keys(pv.f).length&&Object.entries(pv.f).every(([k,f])=>old.has(fname(vName(k))+'/'+f))){P('unverändert',0);let ok=true;const done=[];
    for(const[k,f]of Object.entries(pv.f)){const h=old.get(fname(vName(k))+'/'+f);if(f!==fn){try{await h.move(await sub(k),fn);h.name=fn}catch{ok=false;break}}done.push([k,h])}
    if(ok){pc[x.id]={s:ps,f:{}};for(const[k,h]of done){await sub(k);keep.add(fname(vName(k))+'/'+fn);keepId.add(h.id);pc[x.id].f[k]=fn;fs(k).s.push({nr,t:m(x).title,h,id:x.id+ps})}kept++;continue}}
   P('Stimmen werden gelesen …',0);
   let vs;try{vs=await mpVoices(x)}catch(e){if(x.pdfs.length)org.push({x,nr});else skip.push(m(x).title);continue}
+  // Einzel-PDFs aus der Stimmen-Erkennung (Ordner «Stimmen» im Stückordner) sind schon druckfertig: direkt übernehmen und verlinken
+  let vf=null;if(stOf(x).pdf)try{const vd=await x.dir.getDirectoryHandle(STD),mm=new Map();for(const[n,h]of await rest(vd))if(h.kind==='file')mm.set(n.toLowerCase(),h);if(vs.length&&vs.every(v=>mm.has(vfName(x,v).toLowerCase())))vf=mm}catch{}
+  if(vf){pc[x.id]={s:ps,e:1};kept++;for(const k of keys){const vk=vs.filter(v=>vBase(v.k)===k);for(const v of vk){const h=vf.get(vfName(x,v).toLowerCase());fs(k).s.push({nr,t:m(x).title+(vk.length>1?' – '+v.n:''),h,id:h.id+':'+(h.mod||'')})}}continue}
   await needLib('pdflib');const src=srcOfX(x),caches={},ks=keys.filter(k=>vs.some(v=>vBase(v.k)===k));pc[x.id]={s:ps,f:{}};made++;
   for(let q=0;q<ks.length;q++){const k=ks[q],jobs=vs.filter(v=>vBase(v.k)===k).map(v=>({parts:v.parts,src,key:x.id,label:`${m(x).title} – ${v.n}`}));P(vName(k),q/ks.length);
    const r=await ntPrint(jobs,{paper:o.paper,grow:o.grow,caches}),e={nr,t:m(x).title,h:null,b:r.bytes,id:x.id+ps};keep.add(fname(vName(k))+'/'+fn);pc[x.id].f[k]=fn;fs(k).s.push(e);
    await upl(await sub(k),fn,r.bytes,h=>{e.h=h;keepId.add(h.id)})}}
  // Stücke ohne Erkennung: die PDFs im Konzertordner («NN - Stück») verlinken
  org.sort((a,b)=>a.nr-b.nr);prog('Original-PDFs …',(N-3)/N);
- for(const{x,nr}of org){const d=c.h[c.items[nr-1]],e=[nr,m(x).title,[]];if(!d){skip.push(m(x).title);continue}
-  for(const[n,h]of await rest(d))if(h.kind==='file'&&/\.pdf$/i.test(n))e[2].push([n,h]);e[2].sort((a,b)=>a[0].localeCompare(b[0],'de'));if(e[2].length)og.push(e);else skip.push(m(x).title+' (ohne PDF)')}
+ for(const{x,nr}of org){const e=[nr,m(x).title,[]];
+  for(const f of x.pdfs)if(f.h)e[2].push([f.n,f.h]);e[2].sort((a,b)=>a[0].localeCompare(b[0],'de'));if(e[2].length)og.push(e);else skip.push(m(x).title+' (ohne PDF)')}
  // ganze Mappe pro Stimme: nur neu, wenn sich ihre Stücke oder die Reihenfolge geändert haben
  const ks=keys.filter(k=>files.has(k));
  for(let q=0;q<ks.length;q++){const k=ks[q],f=fs(k),fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`,h0=old.get(fn);vh[k]=mpH(JSON.stringify([fn,f.s.map(e=>[e.nr,e.id])]));keep.add(fn);
@@ -147,17 +153,13 @@ async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Eins
 const mgPubBg=()=>{if(ghTok())enq('Mitgliederseite',async()=>{try{await mgPublish(1);if(S.view==='concerts'||S.view==='settings')render()}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}})};
 
 Object.assign(A,{
- mpDlg(){const c=cur();if(!c)return;const o=(mpOf(c)||{}).o||{paper:'A4',grow:true},d=$('#dlg');d.className='';
-  d.innerHTML=`<h2>Mappen für Mitglieder</h2><p class="mu mb10">Pro Stimme eine PDF mit dem ganzen Programm und ein Ordner mit den Stücken einzeln, im Konzertordner unter «${MPD}». Nur geänderte Stücke werden neu erstellt, die Links bleiben gleich.${ghTok()?' Danach wird die Mitgliederseite aktualisiert.':''}</p>
-  <label>Papier<select id="mp_p">${[['A4','A4 (für Drucker zu Hause)'],['auto','Automatisch: A4, Karten A5'],['A5','A5']].map(([v,l])=>`<option value="${v}"${o.paper===v?' selected':''}>${l}</option>`).join('')}</select></label>
-  <label class="ck"><input type="checkbox" id="mp_g"${o.grow!==false?' checked':''}> Kleine Stimmen (z. B. A5) auf das Papier vergrössern</label>
-  <div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mpGo">Mappen erstellen</button></div>`;d.showModal()},
- async mpGo(){const c=cur(),o={paper:$('#mp_p').value,grow:$('#mp_g').checked};$('#dlg').close();
+ mpDlg(){return A.mpGo()},
+ async mpGo(){const c=cur(),o=MPOPT;
   const{xs,org}=mpPieces(c);if(!xs.length&&!org.length)return toast('Kein Stück im Programm hat PDFs.',1);
   const r=await work('Mappen werden erstellt …',()=>mpMake(c,o));
   S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk}};saveM();
   let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message}}
-  render();toast(`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt (${pl(r.made,'Stück','Stücke')} neu, ${r.kept} unverändert)`+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.skip.length?`, ${pl(r.skip.length,'Stück','Stücke')} nicht dabei`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)},
+  render();toast(`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt (${r.kept} aus Einzel-PDFs oder unverändert${r.made?`, ${pl(r.made,'Stück','Stücke')} neu gezeichnet`:''})`+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.skip.length?`, ${pl(r.skip.length,'Stück','Stücke')} nicht dabei`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte die Mappen neu erstellen.',1)}},
  async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish()))toast('Mitgliederseite aktualisiert')}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
  mgOpen(){window.open(mgUrl(),'_blank','noopener')},
