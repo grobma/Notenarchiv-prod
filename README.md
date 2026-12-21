@@ -7,7 +7,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 ## Funktionen
 
 - **Archiv:** Genre-Ordner → Stückordner → PDFs, optional `cover.jpg`
-- **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
+- **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen, auch bei noch nicht einsortierten Stücken; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
 - **Stückdaten:** Titel, Komponist, Arrangeur, Besetzung, Schwierigkeit, Bemerkungen
 - **Vorschläge:** Komponist und Arrangeur aus dem Ordnernamen oder aus der ersten PDF-Seite
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.19.1** (21.12.2026)
+Aktuell: **2.19.2** (21.12.2026)
 
+- 2.19.2: Die Suche findet auch Stücke, die noch nicht einsortiert sind (PDFs ohne Stückordner). Sie erscheinen über der Stückliste unter «Noch nicht einsortiert», mit PDF-Ansicht und Einsortieren direkt aus der Suche.
 - 2.19.1: Mitgliederseite: Farbwahl als dezente Auswahlliste («Vereinsfarbe» oder eigene Farbe) statt Farbpunkten.
 - 2.19.0: Einstellungen neu aufgebaut in Reitern (Allgemein, Besetzung, Mitglieder, Archiv und Konto); jeder Bereich zeigt, ob er nur für diesen Browser oder für alle gilt. Farbe: «Standard» als erste Wahl, die Standardfarbe des Archivs als Auswahlliste darunter.
 - 2.18.3: Standardfarbe für das ganze Archiv (Einstellungen › Für das ganze Archiv, cfg.acc): gilt für alle Verwalter ohne eigene Farbe, für Logo und Mitgliederseite. Eigene Farbe pro Browser bleibt möglich und lässt sich zurücksetzen.
