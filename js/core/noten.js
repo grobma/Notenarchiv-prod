@@ -322,8 +322,20 @@ function ntPart(a,src,cache){const key=a.f+'|'+a.i+'|'+(a.r||0);
 let PDFDEC=null;
 const pdfDec=()=>PDFDEC||(PDFDEC=(async()=>{const cur=window.PDFLib;
  try{await loadJs(libUrl('lib/pdf-lib-entschluesseln.min.js'));return window.PDFLib}catch(e){PDFDEC=null;throw e}finally{window.PDFLib=cur}})());
+// Danach wird geprüft, ob die entschlüsselte Datei gleich aussieht wie das Original (bei manchen Notensatz-PDFs gehen
+// sonst eingebettete Notenschriften kaputt). Weicht sie ab, wird die Datei als Bild mit 300 dpi übernommen (ntRaster).
 async function pdfLoad(u){const{PDFDocument}=PDFLib,d=await PDFDocument.load(u,{ignoreEncryption:true});if(!d.isEncrypted)return d;
- const D=await pdfDec(),plain=await(await D.PDFDocument.load(u.slice(),{password:''})).save();return PDFDocument.load(plain)}
+ const D=await pdfDec(),plain=await(await D.PDFDocument.load(u.slice(),{password:''})).save();
+ if(!await pdfSame(u,plain))throw new Error('Entschlüsselte Datei sieht anders aus als das Original');
+ return PDFDocument.load(plain)}
+async function pdfSame(a,b){await needLib('pdf');const A=await pdfjsLib.getDocument({data:a.slice()}).promise,B=await pdfjsLib.getDocument({data:b.slice()}).promise;
+ try{if(A.numPages!==B.numPages)return false;
+  for(let i=1;i<=Math.min(3,A.numPages);i++){const[pa,pb]=await Promise.all([A.getPage(i),B.getPage(i)]);
+   const ca=await renderTo(pa,0,100/72),cb=await renderTo(pb,0,100/72);if(ca.width!==cb.width||ca.height!==cb.height)return false;
+   const x=ca.getContext('2d').getImageData(0,0,ca.width,ca.height).data,y=cb.getContext('2d').getImageData(0,0,cb.width,cb.height).data;
+   let n=0;for(let p=0;p<x.length;p+=4)if(Math.abs(x[p]-y[p])+Math.abs(x[p+1]-y[p+1])+Math.abs(x[p+2]-y[p+2])>96)n++;
+   if(n>x.length/4*.002)return false}
+  return true}finally{A.destroy();B.destroy()}}
 async function ntVector(a,src,cache){const{PDFDocument,degrees}=PDFLib;if(!cache[a.f])cache[a.f]=(async()=>pdfLoad(await src(a.f)))();
  const sd=await cache[a.f],sp=sd.getPages()[a.i-1],r=a.r||0;if(!sp)throw new Error('Seite fehlt in pdf-lib');
  if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}
