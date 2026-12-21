@@ -1,8 +1,8 @@
 // Modul Hilfe: ?-Zeichen bei Überschriften (antippen = kurze Erklärung), Maus-Hinweise an Knöpfen und der
 // Hilfe-Assistent (runder Knopf unten rechts). Texte in hilfe-texte.js (HELP). Läuft ganz im Browser, ohne Server und ohne KI:
-// Der Assistent sucht in den Hilfetexten nach Stichwörtern, tolerant gegenüber Tippfehlern und Wortendungen.
+// Der Assistent sucht in den Hilfetexten mit hFind (core/hilfe-suche.js), tolerant gegenüber Tippfehlern und Wortendungen.
 // Browser-Einstellung na_hilfe: '0' = ?-Zeichen ausblenden (der Assistent bleibt).
-const HL={open:false,msgs:[],key:null,ix:null,pop:null,popA:null,raf:0};
+const HL={open:false,msgs:[],key:null,pop:null,popA:null,raf:0};
 const hOn=()=>localStorage.getItem('na_hilfe')!=='0';
 const hById=id=>HELP.find(e=>e.id===id);
 // Ansicht aus Sicht der Hilfe: Stückseite und Stimmen-Zuteilung sind eigene Ansichten
@@ -11,26 +11,8 @@ const hIn=(e,v)=>e.v==='*'||(e.v||[]).includes(v);
 const hNarrow=()=>matchMedia('(max-width:600px)').matches;
 const hKey=()=>[hView(),S.sel||'',S.cid||''].join('|');
 
-/* ---------- Suche in den Hilfetexten ---------- */
-const HSTOP=new Set('wie was wo wer wann warum wieso weshalb welche welcher welches ich du er sie es wir ihr man mein meine meinen meinem mir mich dir dich kann kannst konnen muss musst mussen soll sollte will mochte mache machen macht mach tun tue geht gehen gibt hat habe haben bin ist sind war wird werden wurde der die das den dem des ein eine einen einem einer und oder aber im in ins an am auf aus fur zu zum zur bei von vom nach uber unter vor hier da dann denn noch schon auch nur so mal bitte eigentlich genau ja nein hallo nicht kein keinen dass wenn ob'.split(' '));
-const hNorm=s=>String(s||'').toLowerCase().replace(/<[^>]+>/g,' ').replace(/&[a-z]+;/g,' ').replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ');
-// einfache Stammform: «Stimmen», «Stimme» → «stimm»
-const hStem=w=>{for(const s of['ungen','ung','en','er','es','e','n','s'])if(w.length-s.length>=4&&w.endsWith(s))return w.slice(0,-s.length);return w};
-const hTok=s=>hNorm(s).split(' ').filter(w=>w.length>1&&!HSTOP.has(w)).map(hStem);
-// Index: pro Eintrag Wort → Gewicht (Stichwörter zählen am meisten), die Häufigkeit jedes Worts über alle Einträge
-// und ph (Titel und Stichwörter als Wortfolge): steht die ganze Frage so darin, zählt der Eintrag mehr
-function hIndex(){if(HL.ix&&HL.ix.n===HELP.length)return HL.ix;
- const docs=HELP.map(e=>{const w=new Map(),add=(s,g)=>{for(const t of hTok(s))w.set(t,Math.max(w.get(t)||0,g))};add(e.txt,1);add(e.tip,1.5);add(e.t,3.5);add(e.k,3);return{e,w,ph:` ${hTok(e.t).join(' ')} | ${hTok(e.k).join(' ')} `}}),df=new Map();
- for(const d of docs)for(const t of d.w.keys())df.set(t,(df.get(t)||0)+1);return HL.ix={n:HELP.length,docs,df}}
-// Tippfehler: Abstand höchstens 1 (ab 5 Buchstaben) bzw. 2 (ab 8 Buchstaben)
-function hLev(a,b,mx){if(Math.abs(a.length-b.length)>mx)return mx+1;let p=[...Array(b.length+1).keys()];
- for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));lo=Math.min(lo,c[j])}if(lo>mx)return mx+1;p=c}return p[b.length]}
-// Ähnlichkeit zweier Wörter: gleich, Anfang, Teil eines zusammengesetzten Worts, Tippfehler
-function hSim(q,t){if(q===t)return 1;const[s,l]=q.length<t.length?[q,t]:[t,q];if(s.length>=3&&l.startsWith(s))return .8;if(s.length>=5&&l.includes(s))return .6;
- const mx=q.length>=8?2:q.length>=5?1:0;return mx&&hLev(q,t,mx)<=mx?.7:0}
-function hSearch(q){const ix=hIndex(),qs=[...new Set(hTok(q))],N=ix.docs.length,v=hView();if(!qs.length)return[];
- return ix.docs.map(d=>{let s=0,hit=0;for(const w of qs){let b=0;for(const[t,g]of d.w){const k=hSim(w,t);if(k)b=Math.max(b,k*g*Math.log(1+N/ix.df.get(t)))}if(b)hit++;s+=b}
-  if(hit)s*=.5+.5*hit/qs.length;if(qs.length>1&&d.ph.includes(` ${qs.join(' ')} `))s*=1.6;if(hIn(d.e,v))s*=1.1;return{e:d.e,s}}).filter(r=>r.s>=2).sort((a,b)=>b.s-a.s)}
+/* ---------- Suche (hFind aus core/hilfe-suche.js) ---------- */
+const hSearch=q=>{const v=hView();return hFind(HELP,q,e=>hIn(e,v)?1.1:1)};
 
 /* ---------- Bausteine ---------- */
 // sichtbares Bedienelement auf der aktuellen Seite (nicht in der Hilfe selbst)
@@ -41,16 +23,22 @@ const hChip=e=>e?`<button class="chip" data-a="hAsk" data-v="${esc(e.id)}">${esc
 function hAnswer(e,also){const go=(e.go||[]).filter(([,a,v])=>hCan(a,v)),sh=e.sel&&hEl(e.sel);
  return`<b class="ht">${esc(e.t)}</b>${e.txt}${go.length||sh?`<div class="row hact">${go.map(([l,a,v],i)=>`<button class="b sm${i?'':' p'}" data-a="hGo" data-v="${esc(a+'|'+(v||''))}">${esc(l)}</button>`).join('')}${sh?`<button class="b sm" data-a="hShow" data-v="${esc(e.id)}">Zeig es mir</button>`:''}</div>`:''}${also&&also.length?`<div class="hmore"><small class="mu">Oder meintest du:</small><div class="hchips">${also.map(hChip).join('')}</div></div>`:''}`}
 // Was auf der aktuellen Seite naheliegt: Hinweise aus dem Zustand des Archivs und häufige Fragen
-const HCTX={home:['home','home.pflegen','stueck.neu','app.suche','app.aufbau'],pieces:['stueck.liste','stueck.filter','app.suche','stueck.neu'],stueck:['stueck.seite','stimmen.was','stueck.angaben','stueck.pdfs','stueck.konzert','druck','stueck.loeschen'],stimmen:['stimmen.zuteilen','stimmen.ohne','stimmen.fortsetzung','stimmen.drehen','stimmen.vorlage'],orph:['orph','orph.stimmen'],concerts:['konzert.neu','konzert.stueck','konzert.reihenfolge','konzert.mitglieder','konzert.audio','druck'],druck:['druck','druck.stimmen','druck.darstellung'],statistik:['statistik','statistik.nachtragen'],settings:['set.besetzung','set.vorlagen','stimmen.lernen','set.darstellung','set.ordner','app.hilfe']};
+const HCTX={home:['home','home.pflegen','app.erste-schritte','stueck.neu','app.suche'],pieces:['stueck.liste','stueck.filter','app.suche','stueck.neu'],stueck:['stueck.seite','stimmen.was','stueck.angaben','stueck.pdfs','stueck.konzert','druck','stueck.loeschen'],stimmen:['stimmen.zuteilen','stimmen.ohne','stimmen.fortsetzung','stimmen.drehen','stimmen.vorlage'],orph:['orph','orph.stimmen'],concerts:['konzert.stueck','konzert.reihenfolge','konzert.mappen','konzert.mitglieder','konzert.audio','konzert.audio-zuordnen','konzert.neu'],druck:['druck','druck.stimmen','druck.darstellung','druck.ohne-stimmen'],statistik:['statistik','statistik.nachtragen','statistik.wiederentdecken'],settings:['set.mitglieder','set.github','set.besetzung','set.vorlagen','stimmen.lernen','set.darstellung','set.ordner','app.hilfe']};
 const HVL={home:'Übersicht',pieces:'Stückliste',stueck:'Stückseite',stimmen:'Stimmen zuteilen',orph:'Einsortieren',concerts:'Konzerte',druck:'Druck',statistik:'Statistik',settings:'Einstellungen'};
 function hCtx(){const v=hView(),hints=[],add=(t,id)=>hints.push([t,id]),seiten=n=>n===1?'1 Seite hat':n+' Seiten haben';
  try{if((v==='home'||v==='pieces')&&S.orph.length)add(`${pl(S.orph.length,'PDF wartet','PDFs warten')} aufs Einsortieren. Wie geht das?`,'orph');
   if(v==='stueck'){const x=byId(S.sel),st=x&&typeof stOf==='function'?stOf(x):null;
    if(st&&st.x)add(`${seiten(st.x)} keine Stimme. Wie ordne ich sie zu?`,'stimmen.ohne');else if(x&&!st&&x.pdfs.length&&typeof stOf==='function')add('Die Stimmen sind noch nicht erkannt. Was bringt das?','stimmen.was');
+   if(st&&typeof stChanged==='function'&&stChanged(x))add('Die PDFs wurden seit der Erkennung geändert. Was nun?','stimmen.geaendert');
    if(x&&typeof miss==='function'&&miss(m(x)))add('Es fehlen noch Angaben. Wie ergänze ich sie?','stueck.angaben')}
   if(v==='stimmen'&&NT&&typeof pNone==='function'){const n=NT.pages.filter(pNone).length;if(n)add(`${seiten(n)} keine Stimme. Was tun?`,'stimmen.ohne')}
-  if(v==='concerts'){const c=cur();if(c&&c.diff&&Object.keys(c.diff).length)add('Stücke wurden im Archiv geändert. Was heisst das?','konzert.aktualisieren')}}catch{}
- return{l:HVL[v]||'dieser Seite',hints,ids:(HCTX[v]||['app.aufbau','app.suche']).filter(id=>hById(id)&&!hints.some(h=>h[1]===id))}}
+  if(v==='concerts'){const c=cur();if(c&&c.diff&&Object.keys(c.diff).length)add('Stücke wurden im Archiv geändert. Was heisst das?','konzert.aktualisieren');
+   if(c&&c.items.length&&typeof mpState==='function'){const st=mpState(c),mp=mpOf(c),pub=mgCfg().t;
+    if(st==='none')add('Die Mitglieder sehen dieses Konzert noch nicht. Wie ändere ich das?','konzert.mitglieder');
+    else if(st==='old')add('Die Mappen sind veraltet. Was nun?','konzert.mappen-veraltet');
+    else if(mp&&(!mp.l||mgShown(c)&&!(pub&&pub>=mp.d)))add('Noch nicht auf der Mitgliederseite. Warum?','konzert.mitgliederseite-status')}}
+  if(v==='settings'&&typeof ghTok==='function'&&!ghTok())add('Der GitHub-Zugang für die Mitgliederseite fehlt noch. Wie richte ich ihn ein?','set.github')}catch{}
+ return{l:HVL[v]||'dieser Seite',hints,ids:(HCTX[v]||['app.aufbau','app.erste-schritte','app.suche']).filter(id=>hById(id)&&!hints.some(h=>h[1]===id))}}
 const hCtxMsg=()=>{const c=hCtx();return`<p class="mu">Du bist bei <b>${esc(c.l)}</b>.${c.hints.length?'':' Häufige Fragen hier:'}</p>${c.hints.map(([t,id])=>`<button class="hhint" data-a="hAsk" data-v="${esc(id)}">${esc(t)}</button>`).join('')}<div class="hchips">${c.ids.map(id=>hChip(hById(id))).join('')}</div>`};
 
 /* ---------- Assistent ---------- */
@@ -105,8 +93,8 @@ function hDeco(){HL.raf=0;const app=!!$('#nav'),f=hFab();f.hidden=!app||HL.open;
  if(HL.open){const k=hKey();if(k!==HL.key){HL.key=k;hBot(hCtxMsg());hRender()}}}
 new MutationObserver(ms=>{if(HL.raf||ms.every(x=>x.target.closest&&x.target.closest('#hlp,#hpop')))return;HL.raf=requestAnimationFrame(hDeco)}).observe(document.body,{childList:true,subtree:true});
 
-/* ---------- Einstellungen (Abschnitt «Dieser Browser») ---------- */
-const hSetPan=()=>`<div class="pan"><h3>Hilfe</h3><p class="mu mb10">Kleine ?-Zeichen bei Überschriften erklären, was ein Bereich kann. Der Hilfe-Assistent unten rechts ist immer da.</p><label class="ck"><input type="checkbox" id="set_hilfe"${hOn()?' checked':''}> ?-Zeichen anzeigen</label></div>`;
+/* ---------- Einstellungen (Reiter «Allgemein») ---------- */
+const hSetPan=()=>`<div class="pan"><h3>Hilfe ${typeof scope==='function'?scope():''}</h3><p class="mu mb10">Kleine ?-Zeichen bei Überschriften erklären, was ein Bereich kann. Der Hilfe-Assistent unten rechts ist immer da.</p><label class="ck"><input type="checkbox" id="set_hilfe"${hOn()?' checked':''}> ?-Zeichen anzeigen</label></div>`;
 document.addEventListener('change',e=>{if(e.target.id==='set_hilfe'){localStorage.setItem('na_hilfe',e.target.checked?'1':'0');hDeco()}});
 
 Object.assign(A,{

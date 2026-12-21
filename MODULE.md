@@ -21,6 +21,7 @@ js/core/                    Kern, wird von allen Modulen gebraucht
                             auf dem Server), Archiv verbinden, lesbarer Ort (rootPath)
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),
                             Hintergrund-Warteschlange (enq), Schnellstart-Index, moveDir, copyDir, folderFor
+  hilfe-suche.js            Suche in Hilfetexten (hFind), auch von der Mitgliederseite gebraucht
   ui.js                     Anmeldeseite (gate), Grundgerüst (shell), render(), Kern-Aktionen A, Ereignisse
 js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   uebersicht.js             Startseite
@@ -28,6 +29,11 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   einsortieren.js           lose PDFs zu Stücken machen
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
+  mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
+                            Freigabelinks pro PDF, Linkliste mitglieder.json auf GitHub (mgPublish, Token im Archiv cfg.mg.tk),
+                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Einstellungen (mlPan, ghPan)
+mitglieder.html             Mitgliederseite ohne Anmeldung; lädt nur css/app.css, js/core/config.js und js/mitglieder.js
+js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Repository MG_REPO oder ?r=) und zeigt Konzert › Stimme › PDFs
   vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
@@ -38,6 +44,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
 lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html
+js/mitglieder-hilfe.js      Hilfe der Mitgliederseite (MHELP, ?-Knopf), nur Mitglieder-Funktionen; braucht core/hilfe-suche.js
 js/main.js                  Start der App, muss immer als letzte Datei geladen werden
 ```
 
@@ -95,9 +102,9 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
-- **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen.
+- **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen. Änderungen an der Mitgliederseite in `js/mitglieder-hilfe.js` nachführen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
-- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. Wer ein Modul entfernt, muss diese Stellen prüfen.
+- **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. `data.js` überspringt den Ordner `Mappen` im Konzertordner (kein Stück); die Konzertansicht zeigt `mapPan()` (mappen.js), und `cmeta()` behält `concerts[name].mp`. Wer ein Modul entfernt, muss diese Stellen prüfen.
 
 ## Testen
 

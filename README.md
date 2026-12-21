@@ -7,13 +7,15 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 ## Funktionen
 
 - **Archiv:** Genre-Ordner → Stückordner → PDFs, optional `cover.jpg`
-- **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
+- **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen, auch bei noch nicht einsortierten Stücken; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
 - **Stückdaten:** Titel, Komponist, Arrangeur, Besetzung, Schwierigkeit, Bemerkungen
 - **Vorschläge:** Komponist und Arrangeur aus dem Ordnernamen oder aus der ersten PDF-Seite
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
+- **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
+- **Mappen für Mitglieder:** pro Konzert auf Knopfdruck der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Ändern sich Programm, Stimmen oder Besetzung, zeigt das Konzert «Die Mappen sind veraltet» mit «Mappen aktualisieren». Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
 - **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
@@ -38,6 +40,7 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 ├── Aktuelle Literatur/         ← Konzerte, hier haben die Mitglieder Lesezugriff
 │   └── Frühjahrskonzert 2027/
 │       ├── 01 - Radetzky/
+│       ├── Mappen/             ← für Mitglieder: «Cornet 1 – Frühjahrskonzert 2027.pdf», «Cornet 1/01 - Radetzky.pdf» …
 │       └── Audio/              ← Demoaufnahmen, nicht nummeriert
 ├── _notenarchiv.json           ← Metadaten und Konzertreihenfolge
 └── _index.json                 ← Zwischenspeicher für den schnellen Start
@@ -72,7 +75,16 @@ Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder de
 
 ### 4. Mitglieder
 
-Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weitergeben. Die Mitglieder brauchen die App nicht.
+Die Mitglieder öffnen die **Mitgliederseite** `…/mitglieder.html` (neben der App, Link unter Einstellungen › Mitglieder). Ohne Konto und ohne Anmeldung wählen sie Konzert und Stimme und öffnen die PDF in OneDrive, wo sie drucken oder herunterladen.
+
+Einmal einrichten:
+
+1. Auf GitHub ein **öffentliches** Repository `Notenarchiv-mitglieder` anlegen (mit README, damit es einen Branch hat). Es enthält nur die Linkliste `mitglieder.json`. Ein anderer Name lässt sich unter Einstellungen › Mitglieder › Linkliste ändern; die Mitgliederseite bekommt ihn dann mit `?r=besitzer/name`.
+2. GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token: *Repository access* «Only select repositories» → `Notenarchiv-mitglieder`; *Permissions* → Repository permissions → **Contents: Read and write**. Ablaufdatum nach Wunsch (danach neu erstellen).
+3. In der App unter Einstellungen › Für das ganze Archiv › **GitHub-Zugang** den Token einfügen. Er wird in `_notenarchiv.json` gespeichert und gilt für alle Verwalter und Browser (die Mitglieder haben keinen Zugriff auf diese Datei).
+4. In einem Konzert **Mappen erstellen**. Die App erstellt pro PDF einen Nur-Lesen-Link und veröffentlicht die Linkliste.
+
+Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der freigegebenen Konzerte. Vergangene Konzerte bleiben auf der Seite, getrennt unter «Vergangen»; gelöschte Konzerte verschwinden.
 
 ## Technik
 
@@ -95,8 +107,34 @@ Auf `Aktuelle Literatur` einen Freigabelink mit *Nur Ansicht* erstellen und weit
 
 ## Version
 
-Aktuell: **2.9.0** (20.12.2026)
+Aktuell: **2.19.2** (21.12.2026)
 
+- 2.19.2: Die Suche findet auch Stücke, die noch nicht einsortiert sind (PDFs ohne Stückordner). Sie erscheinen über der Stückliste unter «Noch nicht einsortiert», mit PDF-Ansicht und Einsortieren direkt aus der Suche.
+- 2.19.1: Mitgliederseite: Farbwahl als dezente Auswahlliste («Vereinsfarbe» oder eigene Farbe) statt Farbpunkten.
+- 2.19.0: Einstellungen neu aufgebaut in Reitern (Allgemein, Besetzung, Mitglieder, Archiv und Konto); jeder Bereich zeigt, ob er nur für diesen Browser oder für alle gilt. Farbe: «Standard» als erste Wahl, die Standardfarbe des Archivs als Auswahlliste darunter.
+- 2.18.3: Standardfarbe für das ganze Archiv (Einstellungen › Für das ganze Archiv, cfg.acc): gilt für alle Verwalter ohne eigene Farbe, für Logo und Mitgliederseite. Eigene Farbe pro Browser bleibt möglich und lässt sich zurücksetzen.
+- 2.18.2: Schlichteres Logo («N» auf einer Fläche) in der gewählten Akzentfarbe (auch Favicon und Home-Bildschirm). Die Mitgliederseite übernimmt die Farbe des Verwalters (Feld `ac` in mitglieder.json, wird beim Farbwechsel neu veröffentlicht); Mitglieder können dezent unten links eine eigene Farbe für ihr Gerät wählen.
+- 2.18.1: Mitgliederseite: Programm und Demoaufnahmen in einer Liste, die Aufnahme steht als Abspielknopf in der Zeile ihres Stücks (Zuordnung aus der App, sonst über den Namen); nicht zugeordnete unter «Weitere Aufnahmen».
+- 2.18.0: Hilfe überarbeitet und ergänzt (69 Themen, neu u. a. erste Schritte, Ordneraufbau, Fehlermeldungen, Mappen und «veraltet», Mitgliederseite und ihr Link, GitHub-Zugang Schritt für Schritt, Aufnahmen zuordnen, Programmdauer, Qualität der Einzel-PDFs); der Assistent erkennt neu u. a. fehlende Mappen, veraltete Mappen, nicht veröffentlichte Konzerte und einen fehlenden GitHub-Zugang. Neu eine eigene Hilfe auf der Mitgliederseite (`js/mitglieder-hilfe.js`, ?-Knopf unten rechts): nur was Mitglieder tun können (Noten finden, drucken, auf Tablet speichern, A5, ganze PDFs, Aufnahmen, Lesezeichen, Probleme melden), mit passenden Fragen zur gewählten Ansicht. Die Suche liegt gemeinsam in `js/core/hilfe-suche.js`.
+- 2.17.4: Mitgliederseite: Programm und Demoaufnahmen zuerst, Stimmenwahl kompakter (Register nebeneinander, kleinere Knöpfe).
+- 2.17.3: Mitgliederseite neu gestaltet: Konzertkarten mit Datum, farbiger Kopf mit Countdown, Stückzahl, Dauer und Aufnahmen; Noten in zwei Schritten (Stimme wählen, öffnen und drucken); Programm und Demoaufnahmen nebeneinander. Die gewählte Stimme wird auf dem Gerät gemerkt.
+- 2.17.2: Demoaufnahmen von Hand einem Stück zuordnen (Auswahl neben der Aufnahme, gespeichert pro Konzert als `am`); die Länge wird dann als Dauer übernommen.
+- 2.17.1: Demoaufnahmen zeigen ihre Länge, im Konzert und auf der Mitgliederseite.
+- 2.17.0: Im Konzertprogramm öffnet ein Tipp auf den Titel das Stück im Archiv (Zurück führt ins Konzert). Stücke ohne Dauer erhalten sie automatisch aus der passenden Demoaufnahme des Konzerts (Dateiname enthält den Titel), beim Öffnen des Konzerts und nach dem Hochladen.
+- 2.16.3: Entschlüsseln repariert (z. B. Verlags-PDFs aus Adobe Acrobat mit AES-256): die alten Querverweise der Originaldatei werden entfernt, sonst blieb die Datei für pdf-lib verschlüsselt. Einzel-PDFs sind jetzt wieder so scharf wie das Original (Notenschrift als Vektor). Betroffene Einzel-PDFs neu erstellen.
+- 2.16.2: Korrektur zu 2.16.1: Bei manchen Notensatz-PDFs ging beim Entschlüsseln die Notenschrift kaputt. Die App vergleicht jetzt die entschlüsselte Datei mit dem Original (erste Seiten mit pdf.js gezeichnet); weicht sie ab, wird die Seite als Bild mit 300 dpi übernommen. Betroffene Einzel-PDFs neu erstellen.
+- 2.16.1: Einzel-PDFs und Druck in voller Qualität auch bei verschlüsselten Verlags-PDFs (Bearbeiten gesperrt, Öffnen ohne Passwort): sie werden vorher entschlüsselt, statt als unschärferes Bild (200 dpi) übernommen zu werden. Bilder als Notlösung neu mit 300 dpi. Betroffene Einzel-PDFs neu erstellen.
+- 2.16.0: Mitglieder werden nie ins Archiv verlinkt: Mappen und Links entstehen nur aus der Kopie im Konzertordner (`_stimmen.json`, Einzel-PDFs im Ordner `Stimmen`, Original-PDFs). Nach «Aktualisieren» eines Stücks im Konzert werden Mappen, Links und Mitgliederseite automatisch erneuert. Links auf nicht mehr verwendete Dateien (auch Archiv-Links aus 2.15.0) werden aufgehoben. «Veraltet» nur noch bei Änderungen an Programm, Besetzung oder Konzertname.
+- 2.15.0: Mappen verwenden die Einzel-PDFs der Stimmen-Erkennung (Ordner `Stimmen` im Stückordner, schon druckfertig) direkt: Links auf diese Dateien, die ganze Mappe pro Stimme wird nur noch aus ihnen zusammengesetzt. Gezeichnet wird nur noch für Stücke ohne Einzel-PDFs. Stücke ohne Erkennung: Links auf die Original-PDFs im Archiv (bleiben auch nach «Aktualisieren» im Konzert gültig). Kein Dialog mehr (Darstellung wie die Einzel-PDFs: A4, Karten A5).
+- 2.14.0: Mitgliederseite neu aufgeteilt: links die Konzerte (anstehend, vergangen), rechts das gewählte Konzert mit Programm (Komponist, Arrangeur, Dauer, Gesamtdauer), Demoaufnahmen (Freigabelinks, spielen in OneDrive) und Noten (Stimme wählen, Mappe und Stücke). Auf dem Handy zuerst die Liste, dann das Konzert. Nach dem Hochladen oder Löschen einer Aufnahme wird die Mitgliederseite aktualisiert. Linkliste Version 2 (`p`, `au`).
+- 2.13.0: Mappen aktualisieren viel schneller: nur Stücke mit geänderter Erkennung oder Darstellung werden neu gezeichnet, unveränderte PDFs bleiben und werden bei neuer Nummer nur umbenannt; die ganze Mappe einer Stimme entsteht nur neu, wenn sich ihre Stücke geändert haben; Freigabelinks nur für neue Dateien (`mp.pc`, `mp.vh`, `mp.lk`). Stücke ohne Erkennung: Links direkt auf die PDFs im Konzertordner statt Kopie nach `Mappen/Originale` (nach «Aktualisieren» eines solchen Stücks gelten die Mappen als veraltet). Der Nur-Lesen-Link auf «Aktuelle Literatur» wird beim Veröffentlichen automatisch erstellt; der Eintrag in den Einstellungen entfällt.
+- 2.12.0: Stücke ohne Stimmen-Erkennung kommen mit ihren ganzen Original-PDFs in die Mappen (`Mappen/Originale/NN - Titel/`, `concerts[name].mp.og`) und auf die Mitgliederseite (in der Stückliste jeder Stimme; ein Konzert ganz ohne Erkennung zeigt direkt die PDFs). Knopf «Öffnen ↗» neben «Link kopieren» für die Mitgliederseite.
+- 2.11.3: Mitgliederseite zeigt auch vergangene Konzerte, getrennt in «Anstehend» und «Vergangen» (vorbei markiert).
+- 2.11.2: Mappen schneller (bis zu 4 Dateien gleichzeitig hochladen, während die nächsten PDFs entstehen); Hinweis, wenn Mappen aus 2.10 noch keine Links für die Mitgliederseite haben.
+- 2.11.1: GitHub-Zugang für die Mitgliederseite im Archiv gespeichert (`cfg.mg.tk`, Einstellungen › Für das ganze Archiv) statt pro Browser; ein in 2.11.0 im Browser gespeicherter Token wird weiter verwendet, bis er neu hinterlegt wird.
+- 2.11.0: Mitgliederseite `mitglieder.html` (ohne Anmeldung): Konzert und Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und drucken; Auswahl in der Adresse (Lesezeichen). Beim Erstellen der Mappen entsteht pro PDF ein Freigabelink (Nur ansehen, jeder mit dem Link); die Dateien werden überschrieben statt neu angelegt, die Links bleiben gleich. Die App schreibt die Linkliste `mitglieder.json` mit einem Fine-grained Token (nur im Browser, Einstellungen › Dieser Browser) ins Repository `grobma/Notenarchiv-mitglieder` (änderbar). Vergangene und gelöschte Konzerte verschwinden von der Mitgliederseite.
+- 2.10.1: Link für Mitglieder in den Einstellungen unter «Für das ganze Archiv» (einmal hinterlegen, gilt für alle Konzerte); im Konzert nur noch «Link kopieren».
+- 2.10.0: Mappen für Mitglieder (Modul `mappen.js`): im Konzert «Für Mitglieder» → «Mappen erstellen» legt im Konzertordner `Mappen` an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, druckfertig (A4, A5 oder automatisch). Hinweis «veraltet» bei Änderungen an Programm, Stimmen oder Besetzung (`concerts[name].mp` in `_notenarchiv.json`). Link für Mitglieder (`cfg.ml`) hinterlegen, von OneDrive erstellen lassen, kopieren. Der Ordner `Mappen` zählt nicht als Stück im Konzert.
 - 2.9.0: Hilfe: kleine ?-Zeichen bei Überschriften (antippen zeigt eine kurze Erklärung, «Mehr dazu» die ganze), Maus-Hinweise an wichtigen Knöpfen und ein Hilfe-Assistent (runder ?-Knopf unten rechts). Der Assistent kennt die aktuelle Seite, schlägt passende Fragen vor (z. B. bei Seiten ohne Stimme), beantwortet freie Fragen aus den Hilfetexten (tolerant gegenüber Tippfehlern, ohne Server und ohne KI) und bietet Knöpfe wie «Zuteilung prüfen» oder «Zeig es mir». Alle Texte in `js/modules/hilfe-texte.js`. Auf Handy und Tablet bedienbar (Assistent im Vollbild, Hinweise von unten). ?-Zeichen ausschaltbar in den Einstellungen unter «Dieser Browser».
 - 2.8.0: Stimmen druckfertig: Einzel-PDFs und Druck schneiden weisse Ränder weg, stellen schiefe Scans anhand der Notenlinien gerade (bis ±3°) und passen jede Seite auf A4 oder A5 ein (halbe Seiten und A5-Seiten auf A5, sonst A4; hoch oder quer wie der Inhalt, z. B. Partitur quer), oben bündig mit 5 mm Rand. Druck: Papier «Automatisch» (neu Standard) und «2 A5-Seiten auf ein A4-Blatt» mit Schnittlinie
 

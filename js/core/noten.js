@@ -311,12 +311,38 @@ const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))
 // src(f) liefert die Bytes einer Original-Datei. Ein Teil ist eine (gedrehte) Seite; eingepasst wird er mit ntPlace.
 // eine Seite gedreht als eigene Seite (für Ausschnitte); leere Seiten ohne Inhalt: {blank, W, H}.
 // Zuerst als Vektorgrafik mit pdf-lib (scharf, klein). Manche PDFs (z. B. aus Scannern oder Notensatzprogrammen) kann
-// pdf-lib nicht übernehmen; dann wird die Seite mit pdf.js als Bild mit 200 dpi gezeichnet und eingesetzt.
+// pdf-lib nicht übernehmen; dann wird die Seite mit pdf.js als Bild mit 300 dpi gezeichnet und eingesetzt.
 function ntPart(a,src,cache){const key=a.f+'|'+a.i+'|'+(a.r||0);
  return cache[key]||(cache[key]=(async()=>{
   try{return await ntVector(a,src,cache)}catch(e){console.warn('Seite als Bild übernommen:',a.f,a.i,e)}
   try{return await ntRaster(a,src,cache)}catch(e){throw new Error(`«${a.f}», Seite ${a.i} kann nicht verarbeitet werden (${e&&e.message||e}).`)}})())}
-async function ntVector(a,src,cache){const{PDFDocument,degrees}=PDFLib;if(!cache[a.f])cache[a.f]=(async()=>PDFDocument.load(await src(a.f),{ignoreEncryption:true}))();
+// Verschlüsselte PDFs (Verlage sperren oft das Bearbeiten mit einem Besitzer-Passwort; Öffnen geht ohne Passwort) kann
+// pdf-lib nicht lesen: ihre Inhalte kämen verschlüsselt (leer) oder nur als Bild mit weniger Schärfe ins Stimmen-PDF.
+// Deshalb werden sie zuerst mit der pdf-lib-Ausgabe von Cantoo (kann entschlüsseln) ohne Passwort entschlüsselt.
+let PDFDEC=null;
+const pdfDec=()=>PDFDEC||(PDFDEC=(async()=>{const cur=window.PDFLib;
+ try{await loadJs(libUrl('lib/pdf-lib-entschluesseln.min.js'));return window.PDFLib}catch(e){PDFDEC=null;throw e}finally{window.PDFLib=cur}})());
+// Danach wird geprüft, ob die entschlüsselte Datei gleich aussieht wie das Original (bei manchen Notensatz-PDFs gehen
+// sonst eingebettete Notenschriften kaputt). Weicht sie ab, wird die Datei als Bild mit 300 dpi übernommen (ntRaster).
+async function pdfLoad(u){const{PDFDocument}=PDFLib,d=await PDFDocument.load(u,{ignoreEncryption:true});if(!d.isEncrypted)return d;
+ const D=await pdfDec(),dd=await D.PDFDocument.load(u.slice(),{password:''}),cx=dd.context,X=D.PDFName.of('XRef'),T=D.PDFName.of('Type');
+ // Verschlüsselungs-Einträge entfernen: die Inhalte sind jetzt entschlüsselt und dürfen nicht nochmals entschlüsselt werden.
+ // Auch die alten Querverweis-Objekte (XRef) der Originaldatei fallen weg, sonst hält pdf-lib die Datei weiter für verschlüsselt.
+ const er=cx.trailerInfo.Encrypt;if(er){cx.trailerInfo.Encrypt=undefined;if(er instanceof D.PDFRef)cx.delete(er)}
+ for(const[r,o]of cx.enumerateIndirectObjects()){const dct=o&&o.dict;
+  if(dct&&dct.get(T)===X||o instanceof D.PDFInvalidObject&&/\/Type\s*\/XRef/.test(new TextDecoder('latin1').decode(o.data.subarray(0,4000))))cx.delete(r)}
+ const plain=await dd.save({useObjectStreams:false});
+ if(!await pdfSame(u,plain))throw new Error('Entschlüsselte Datei sieht anders aus als das Original');
+ return PDFDocument.load(plain)}
+async function pdfSame(a,b){await needLib('pdf');const A=await pdfjsLib.getDocument({data:a.slice()}).promise,B=await pdfjsLib.getDocument({data:b.slice()}).promise;
+ try{if(A.numPages!==B.numPages)return false;
+  for(let i=1;i<=Math.min(3,A.numPages);i++){const[pa,pb]=await Promise.all([A.getPage(i),B.getPage(i)]);
+   const ca=await renderTo(pa,0,100/72),cb=await renderTo(pb,0,100/72);if(ca.width!==cb.width||ca.height!==cb.height)return false;
+   const x=ca.getContext('2d').getImageData(0,0,ca.width,ca.height).data,y=cb.getContext('2d').getImageData(0,0,cb.width,cb.height).data;
+   let n=0;for(let p=0;p<x.length;p+=4)if(Math.abs(x[p]-y[p])+Math.abs(x[p+1]-y[p+1])+Math.abs(x[p+2]-y[p+2])>96)n++;
+   if(n>x.length/4*.002)return false}
+  return true}finally{A.destroy();B.destroy()}}
+async function ntVector(a,src,cache){const{PDFDocument,degrees}=PDFLib;if(!cache[a.f])cache[a.f]=(async()=>pdfLoad(await src(a.f)))();
  const sd=await cache[a.f],sp=sd.getPages()[a.i-1],r=a.r||0;if(!sp)throw new Error('Seite fehlt in pdf-lib');
  if(!sp.node.Contents()){const{width:w,height:h}=sp.getSize();return{blank:true,W:r%180?h:w,H:r%180?w:h}}
  const nd=await PDFDocument.create(),[e]=await nd.embedPages([sp]),w=e.width,h=e.height;
@@ -327,8 +353,8 @@ async function ntVector(a,src,cache){const{PDFDocument,degrees}=PDFLib;if(!cache
  const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}}
 async function ntRaster(a,src,cache){await needLib('pdf');const k='pdfjs|'+a.f;
  if(!cache[k])cache[k]=(async()=>pdfjsLib.getDocument({data:(await src(a.f)).slice()}).promise)();
- const page=await(await cache[k]).getPage(a.i),v1=page.getViewport({scale:1,rotation:a.r||0}),sc=Math.min(200/72,3500/Math.max(v1.width,v1.height));
- const c=await renderTo(page,a.r||0,sc),jpg=await new Promise((o,e)=>c.toBlob(b=>b?o(b):e(new Error('Bild konnte nicht erstellt werden')),'image/jpeg',.88));
+ const page=await(await cache[k]).getPage(a.i),v1=page.getViewport({scale:1,rotation:a.r||0}),sc=Math.min(300/72,5000/Math.max(v1.width,v1.height));
+ const c=await renderTo(page,a.r||0,sc),jpg=await new Promise((o,e)=>c.toBlob(b=>b?o(b):e(new Error('Bild konnte nicht erstellt werden')),'image/jpeg',.94));
  const{PDFDocument}=PDFLib,nd=await PDFDocument.create(),im=await nd.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
  nd.addPage([v1.width,v1.height]).drawImage(im,{x:0,y:0,width:v1.width,height:v1.height});
  const np=(await PDFDocument.load(await nd.save())).getPage(0),{width:W,height:H}=np.getSize();return{np,W,H}}
@@ -405,10 +431,11 @@ async function ntPdf(parts,src,cache={}){
 /* ---------- Druck: viele Stimmen auf ein Papierformat ---------- */
 // jobs: [{parts:[{f,i,r,y0,y1}], src: f => Bytes, key: Zwischenspeicher-Name, label}] in Druckreihenfolge.
 // opt: {paper:'auto'|'A4'|'A5'|'A3', two: 2 A5 auf ein A4-Blatt (mit Schnittlinie), duplex: jede Stimme beginnt auf
-// einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern}
+// einer Vorderseite, grow: kleine Stimmen bis √2 vergrössern, caches: Zwischenspeicher pro key, um ihn über mehrere
+// Aufrufe weiterzuverwenden (z. B. Mappen)}
 // Liefert {bytes, pages, small:[Bezeichnungen stark verkleinerter Stimmen]}
 async function ntPrint(jobs,opt,P){
- const out=await PDFLib.PDFDocument.create(),caches={},small=new Set(),mx=opt.grow?Math.SQRT2:MXS,[aw,ah]=PAPER.A4;
+ const out=await PDFLib.PDFDocument.create(),caches=opt.caches||{},small=new Set(),mx=opt.grow?Math.SQRT2:MXS,[aw,ah]=PAPER.A4;
  let half=null;   // A4-Blatt mit erst einer A5-Hälfte: {pg, q}
  const cutLine=(pg,q)=>{const o={thickness:.5,color:PDFLib.rgb(.65,.65,.65),dashArray:[5,4]};
   if(q)pg.drawLine({start:{x:0,y:ah/2},end:{x:aw,y:ah/2},...o});else pg.drawLine({start:{x:ah/2,y:0},end:{x:ah/2,y:aw},...o})};
