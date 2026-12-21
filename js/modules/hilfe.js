@@ -93,8 +93,8 @@ function hDeco(){HL.raf=0;const app=!!$('#nav'),f=hFab();f.hidden=!app||HL.open;
  if(HL.open){const k=hKey();if(k!==HL.key){HL.key=k;hBot(hCtxMsg());hRender()}}}
 new MutationObserver(ms=>{if(HL.raf||ms.every(x=>x.target.closest&&x.target.closest('#hlp,#hpop')))return;HL.raf=requestAnimationFrame(hDeco)}).observe(document.body,{childList:true,subtree:true});
 
-/* ---------- Einstellungen (Abschnitt «Dieser Browser») ---------- */
-const hSetPan=()=>`<div class="pan"><h3>Hilfe</h3><p class="mu mb10">Kleine ?-Zeichen bei Überschriften erklären, was ein Bereich kann. Der Hilfe-Assistent unten rechts ist immer da.</p><label class="ck"><input type="checkbox" id="set_hilfe"${hOn()?' checked':''}> ?-Zeichen anzeigen</label></div>`;
+/* ---------- Einstellungen (Reiter «Allgemein») ---------- */
+const hSetPan=()=>`<div class="pan"><h3>Hilfe ${typeof scope==='function'?scope():''}</h3><p class="mu mb10">Kleine ?-Zeichen bei Überschriften erklären, was ein Bereich kann. Der Hilfe-Assistent unten rechts ist immer da.</p><label class="ck"><input type="checkbox" id="set_hilfe"${hOn()?' checked':''}> ?-Zeichen anzeigen</label></div>`;
 document.addEventListener('change',e=>{if(e.target.id==='set_hilfe'){localStorage.setItem('na_hilfe',e.target.checked?'1':'0');hDeco()}});
 
 Object.assign(A,{

@@ -1,18 +1,22 @@
-// Modul Einstellungen: Darstellung (automatisch, hell, dunkel) und Akzentfarbe (nur dieser Browser),
+// Modul Einstellungen: Darstellung (automatisch, hell, dunkel), Akzentfarbe (Browser) und Standardfarbe (Archiv, cfg.acc),
 // Besetzung (für das ganze Archiv in _notenarchiv.json unter cfg.bes, siehe bes() in noten.js)
-VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'',da=(S.M.cfg&&S.M.cfg.acc)||'indigo';
- return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg">
- <h2 class="setsec">Für das ganze Archiv<small>gilt für alle, die das Archiv verwalten</small></h2>
- <div class="pan"><h3>Standardfarbe</h3><p class="mu mb10">Gilt für alle Verwalter, die keine eigene Farbe gewählt haben, für das Logo und als Farbe der Mitgliederseite.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${da===k?'on':''}" data-a="setDAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${da===k}" aria-label="${n}"><i>${da===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div></div>
- ${besPan()}
- ${typeof mlPan==='function'?mlPan():''}
- ${typeof ghPan==='function'?ghPan():''}
- <h2 class="setsec">Dieser Browser<small>nur auf diesem Gerät</small></h2>
- <div class="pan"><h3>Darstellung</h3><p class="mu mb10">«Automatisch» folgt der Einstellung des Geräts.</p><div class="thm">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>`<button class="thc ${t===v?'on':''}" data-a="setTheme" data-v="${v}" aria-pressed="${t===v}"><span class="tpv ${v}"><i></i><i></i></span>${l}</button>`).join('')}</div></div>
- <div class="pan"><h3>Farbe</h3><p class="mu mb10">Eigene Farbe nur für diesen Browser. Ohne eigene Wahl gilt die Standardfarbe des Archivs.</p><div class="sws">${ACC.map(([k,n,L,D])=>`<button class="sw ${(a||da)===k?'on':''}" data-a="setAcc" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${(a||da)===k}" aria-label="${n}"><i>${(a||da)===k?'✓':''}</i><span>${n}</span></button>`).join('')}</div>${a?'<div class="mt"><button class="b sm" data-a="setAcc" data-v="">Standardfarbe des Archivs verwenden</button></div>':''}</div>
- ${typeof hSetPan==='function'?hSetPan():''}
- <h2 class="setsec">Archiv und Konto</h2>
- <div class="pan"><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div></div>`};
+// Aufbau in Reitern: Allgemein (Aussehen, Hilfe), Besetzung, Mitglieder, Archiv und Konto. Bei jedem Bereich steht, für wen er gilt.
+const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder'],['konto','Archiv und Konto']];
+const scope=all=>`<span class="scope ${all?'all':''}">${all?'gilt für alle':'nur dieser Browser'}</span>`;
+VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'',da=(S.M.cfg&&S.M.cfg.acc)||'indigo',dn=(ACC.find(x=>x[0]===da)||ACC[0]),tab=STABS.find(x=>x[0]===S.stab)?S.stab:'allg';
+ const sw=(k,n,L,D,on,act,lab)=>`<button class="sw ${on?'on':''}" data-a="${act}" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${on}" aria-label="${lab||n}"><i>${on?'✓':''}</i><span>${n}</span></button>`;
+ let body='';
+ if(tab==='allg')body=`<div class="pan"><h3>Aussehen</h3>
+  <div class="setrow"><div><b>Darstellung</b>${scope()}<small class="mu">«Automatisch» folgt der Einstellung des Geräts.</small></div><div class="thm">${[['auto','Automatisch'],['light','Hell'],['dark','Dunkel']].map(([v,l])=>`<button class="thc ${t===v?'on':''}" data-a="setTheme" data-v="${v}" aria-pressed="${t===v}"><span class="tpv ${v}"><i></i><i></i></span>${l}</button>`).join('')}</div></div>
+  <div class="setrow"><div><b>Farbe</b>${scope()}<small class="mu">Für Knöpfe, Auswahl, Hervorhebungen und Logo. «Standard» übernimmt die Standardfarbe des Archivs.</small></div>
+   <div class="sws">${sw('','Standard',dn[2],dn[3],!a,'setAcc','Standardfarbe des Archivs ('+dn[1]+')')}${ACC.map(([k,n,L,D])=>sw(k,n,L,D,a===k,'setAcc')).join('')}</div>
+   <label class="setsel">Standardfarbe des Archivs ${scope(1)}<select id="set_dacc" class="wa">${ACC.map(([k,n])=>`<option value="${k}" ${da===k?'selected':''}>${n}</option>`).join('')}</select><small class="mu">Gilt für alle ohne eigene Farbe und für die Mitgliederseite.</small></label></div></div>
+  ${typeof hSetPan==='function'?hSetPan():''}`;
+ else if(tab==='bes')body=besPan();
+ else if(tab==='mg')body=(typeof mlPan==='function'?mlPan():'')+(typeof ghPan==='function'?ghPan():'')||'<p class="mu">Nicht verfügbar.</p>';
+ else body=`<div class="pan"><h3>Archiv und Konto</h3><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div>`;
+ return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg"><div class="ptabs" role="tablist">${STABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-a="stab" data-v="${k}">${l}</button>`).join('')}</div>${body}</div>`};
+document.addEventListener('change',e=>{if(e.target.id==='set_dacc')A.setDAcc(e.target.value)});
 // Ort des Archivs im Klartext (rootPath aus onedrive.js), wird einmal pro Verbindung abgefragt
 function folderInfo(){const r=S.root;if(!r)return'<small>–</small>';const i=S.rootInfo&&S.rootInfo.r===r?S.rootInfo:null;
  if(!i&&!folderInfo.busy&&r.drive){folderInfo.busy=1;rootPath(r).then(v=>{S.rootInfo={...v,r}}).catch(()=>{S.rootInfo={path:r.name,where:'Ort konnte nicht ermittelt werden',r}}).finally(()=>{folderInfo.busy=0;if(S.view==='settings')render()})}
@@ -20,9 +24,10 @@ function folderInfo(){const r=S.root;if(!r)return'<small>–</small>';const i=S.
 Object.assign(A,{
  setTheme(v){localStorage.setItem('na_theme',v);applyTheme();render()},
  setAcc(v){v?localStorage.setItem('na_acc',v):localStorage.removeItem('na_acc');applyTheme();render()},
- setDAcc(v){setCfg({acc:v});applyTheme();render();toast('Standardfarbe für alle gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
+ stab(v){S.stab=v;S.be=S.beT=null;render()},
+ setDAcc(v){setCfg({acc:v});applyTheme();render();toast('Standardfarbe des Archivs gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
 });
-SAFE.add('setTheme');SAFE.add('setAcc');
+SAFE.add('setTheme');SAFE.add('setAcc');SAFE.add('stab');
 
 // Besetzung und Vorlagen: Register mit Stimmen. S.be ist die Kopie, die gerade bearbeitet wird,
 // S.beT das Ziel: {t:'bes'} = Besetzung, {t:'tpl', i: Index oder -1 für neu, n: Name}. Alles in cfg, gilt für alle.
@@ -32,11 +37,11 @@ const nV=b=>b.reduce((a,g)=>a+g.v.length,0);
 const setCfg=o=>{S.M.cfg={...(S.M.cfg||{}),...o};saveM()};
 function besPan(){const e=S.be;
  if(!e){const L=learned(),lk=Object.keys(L);
-  return`<div class="pan"><h3>Besetzung</h3><p class="mu mb10">Stimmen für die Stimmen-Erkennung, den Druck und die Anzeige fehlender Stimmen.</p>${bes().map(g=>`<div class="it"><span><b>${esc(g.g)}</b><small>${esc(g.v.map(v=>v.n).join(', ')||'Keine Stimmen')}</small></span></div>`).join('')||'<p class="mu">Keine Stimmen festgelegt.</p>'}
+  return`<div class="pan"><h3>Besetzung ${scope(1)}</h3><p class="mu mb10">Stimmen für die Stimmen-Erkennung, den Druck und die Anzeige fehlender Stimmen.</p>${bes().map(g=>`<div class="it"><span><b>${esc(g.g)}</b><small>${esc(g.v.map(v=>v.n).join(', ')||'Keine Stimmen')}</small></span></div>`).join('')||'<p class="mu">Keine Stimmen festgelegt.</p>'}
   <div class="row mt"><button class="b" data-a="beEdit">Besetzung bearbeiten</button><button class="b" data-a="tplFromBes">Als Vorlage speichern</button></div></div>
-  <div class="pan"><h3>Vorlagen</h3><p class="mu mb10">Vorlagen für die Besetzung, z. B. Brass Band oder Harmonie.</p>${tpls().map((t,i)=>`<div class="it"><span><b>${esc(t.n)}</b><small>${pl(nV(t.bes),'Stimme','Stimmen')} in ${pl(t.bes.length,'Register','Registern')}</small></span><button class="b sm" data-a="tplUse" data-v="${i}">Übernehmen</button><button class="b sm" data-a="tplEdit" data-v="${i}">Bearbeiten</button><button class="mini del" data-a="tplDel" data-v="${i}" title="Vorlage löschen" aria-label="Vorlage ${esc(t.n)} löschen">${IC.del}</button></div>`).join('')||'<p class="mu">Keine Vorlagen.</p>'}
+  <div class="pan"><h3>Vorlagen ${scope(1)}</h3><p class="mu mb10">Vorlagen für die Besetzung, z. B. Brass Band oder Harmonie.</p>${tpls().map((t,i)=>`<div class="it"><span><b>${esc(t.n)}</b><small>${pl(nV(t.bes),'Stimme','Stimmen')} in ${pl(t.bes.length,'Register','Registern')}</small></span><button class="b sm" data-a="tplUse" data-v="${i}">Übernehmen</button><button class="b sm" data-a="tplEdit" data-v="${i}">Bearbeiten</button><button class="mini del" data-a="tplDel" data-v="${i}" title="Vorlage löschen" aria-label="Vorlage ${esc(t.n)} löschen">${IC.del}</button></div>`).join('')||'<p class="mu">Keine Vorlagen.</p>'}
   <div class="mt"><button class="b" data-a="tplNew">Neue Vorlage</button></div></div>
-  <div class="pan"><h3>Aus Korrekturen gelernt</h3><p class="mu mb10">Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung und erkennt sie beim nächsten Mal richtig.</p>${lk.length?`<details><summary class="mu">${pl(lk.length,'Beschriftung','Beschriftungen')} anzeigen</summary>${lk.map(k=>`<div class="it"><span>«${esc(k)}»<small>→ ${L[k]?esc(vName(L[k])):'keine Stimme'}</small></span><button class="mini" data-a="lrnDel" data-v="${esc(k)}" title="Vergessen" aria-label="Vergessen">${IC.rm}</button></div>`).join('')}<div class="mt"><button class="b" data-a="lrnClr">Alle vergessen</button></div></details>`:'<p class="mu">Noch nichts gelernt.</p>'}</div>`}
+  <div class="pan"><h3>Aus Korrekturen gelernt ${scope(1)}</h3><p class="mu mb10">Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung und erkennt sie beim nächsten Mal richtig.</p>${lk.length?`<details><summary class="mu">${pl(lk.length,'Beschriftung','Beschriftungen')} anzeigen</summary>${lk.map(k=>`<div class="it"><span>«${esc(k)}»<small>→ ${L[k]?esc(vName(L[k])):'keine Stimme'}</small></span><button class="mini" data-a="lrnDel" data-v="${esc(k)}" title="Vergessen" aria-label="Vergessen">${IC.rm}</button></div>`).join('')}<div class="mt"><button class="b" data-a="lrnClr">Alle vergessen</button></div></details>`:'<p class="mu">Noch nichts gelernt.</p>'}</div>`}
  const T=S.beT||{t:'bes'},mv=(t,v)=>`<button class="mini" data-a="beMove" data-v="${t},${v},-1" title="Nach oben" aria-label="Nach oben">↑</button><button class="mini" data-a="beMove" data-v="${t},${v},1" title="Nach unten" aria-label="Nach unten">↓</button>`;
  return`<div class="pan"><div class="row sp mb10"><h3>${T.t==='tpl'?(T.i<0?'Neue Vorlage':'Vorlage bearbeiten'):'Besetzung bearbeiten'}</h3><select id="beTpl" class="wa" aria-label="Vorlage laden"><option value="">Vorlage laden …</option>${tpls().map((t,i)=>`<option value="${i}">${esc(t.n)}</option>`).join('')}<option value="empty">Leer</option></select></div>
  ${T.t==='tpl'?`<label class="mb10">Name der Vorlage<input id="beTn" value="${esc(T.n||'')}" placeholder="z. B. Harmonie"></label>`:''}

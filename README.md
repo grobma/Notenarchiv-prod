@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.18.3** (21.12.2026)
+Aktuell: **2.19.0** (21.12.2026)
 
+- 2.19.0: Einstellungen neu aufgebaut in Reitern (Allgemein, Besetzung, Mitglieder, Archiv und Konto); jeder Bereich zeigt, ob er nur für diesen Browser oder für alle gilt. Farbe: «Standard» als erste Wahl, die Standardfarbe des Archivs als Auswahlliste darunter.
 - 2.18.3: Standardfarbe für das ganze Archiv (Einstellungen › Für das ganze Archiv, cfg.acc): gilt für alle Verwalter ohne eigene Farbe, für Logo und Mitgliederseite. Eigene Farbe pro Browser bleibt möglich und lässt sich zurücksetzen.
 - 2.18.2: Schlichteres Logo («N» auf einer Fläche) in der gewählten Akzentfarbe (auch Favicon und Home-Bildschirm). Die Mitgliederseite übernimmt die Farbe des Verwalters (Feld `ac` in mitglieder.json, wird beim Farbwechsel neu veröffentlicht); Mitglieder können dezent unten links eine eigene Farbe für ihr Gerät wählen.
 - 2.18.1: Mitgliederseite: Programm und Demoaufnahmen in einer Liste, die Aufnahme steht als Abspielknopf in der Zeile ihres Stücks (Zuordnung aus der App, sonst über den Namen); nicht zugeordnete unter «Weitere Aufnahmen».
