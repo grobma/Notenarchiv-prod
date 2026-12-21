@@ -107,8 +107,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.17.3** (21.12.2026)
+Aktuell: **2.17.4** (21.12.2026)
 
+- 2.17.4: Mitgliederseite: Programm und Demoaufnahmen zuerst, Stimmenwahl kompakter (Register nebeneinander, kleinere Knöpfe).
 - 2.17.3: Mitgliederseite neu gestaltet: Konzertkarten mit Datum, farbiger Kopf mit Countdown, Stückzahl, Dauer und Aufnahmen; Noten in zwei Schritten (Stimme wählen, öffnen und drucken); Programm und Demoaufnahmen nebeneinander. Die gewählte Stimme wird auf dem Gerät gemerkt.
 - 2.17.2: Demoaufnahmen von Hand einem Stück zuordnen (Auswahl neben der Aufnahme, gespeichert pro Konzert als `am`); die Länge wird dann als Dauer übernommen.
 - 2.17.1: Demoaufnahmen zeigen ihre Länge, im Konzert und auf der Mitgliederseite.

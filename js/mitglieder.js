@@ -41,11 +41,11 @@
   let notes;
   if(!(c.st||[]).length)notes=`<p class="mu">Für dieses Konzert gibt es noch keine Einzelstimmen. Hier sind die ganzen PDFs mit allen Stimmen.</p>${og.map(ogl).join('')}${tip}`;
   else{const gs=[];for(const x of c.st){let g=gs.find(q=>q.g===x.g);if(!g)gs.push(g={g:x.g,v:[]});g.v.push(x)}
-   notes=`<p class="mgstep"><i>1</i>Deine Stimme wählen</p>${gs.map(g=>`<div class="mgreg">${g.g?`<h4>${E(g.g)}</h4>`:''}<div class="mgv">${g.v.map(x=>`<a class="mgch${x===v?' on':''}" href="${x===v?hr(c.n,'-'):hr(c.n,x.k)}">${E(x.n)}</a>`).join('')}</div></div>`).join('')}
+   notes=`<p class="mgstep"><i>1</i>Deine Stimme wählen</p><div class="mgregs">${gs.map(g=>`<div class="mgreg">${g.g?`<h4>${E(g.g)}</h4>`:''}<div class="mgv">${g.v.map(x=>`<a class="mgch${x===v?' on':''}" href="${x===v?hr(c.n,'-'):hr(c.n,x.k)}">${E(x.n)}</a>`).join('')}</div></div>`).join('')}</div>
    ${v?`<div id="mgsel" class="mgselv"><p class="mgstep"><i>2</i>Noten für ${E(v.n)} öffnen und drucken</p>${pdf(v.u,'Ganzes Konzert',`Alle ${v.s.length} ${v.s.length===1?'Stück':'Stücke'} in Programmreihenfolge, eine PDF`,'mgp')}
     <h4 class="mgsub">Einzelne Stücke</h4>${[...v.s.map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}
     ${og.length?`<p class="mu mgsm">${og.length===1?'Ein Stück hat':og.length+' Stücke haben'} noch keine Einzelstimmen und ${og.length===1?'ist':'sind'} nicht in der Mappe «Ganzes Konzert». Dafür gibt es die ganze PDF mit allen Stimmen.</p>`:''}${tip}</div>`:'<p class="mu mgsm">Tippe auf deine Stimme. Die App merkt sich deine Wahl auf diesem Gerät.</p>'}`}
-  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section><div class="mgcols">${prog}${aud}</div></section>`}
+  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}${prog||aud?`<div class="mgcols">${prog}${aud}</div>`:''}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section></section>`}
  function view(){if(err)return`<div class="mgone"><header class="mgh"><img src="${E(ICON)}" width="36" height="36" alt=""><h1>Noten</h1></header><div class="pan"><p>${E(err)}</p><button class="b" onclick="location.reload()">Nochmals versuchen</button></div></div>`;
   if(!D)return'<p class="mu mgone">Wird geladen …</p>';
   const ks=D.k,s=st();let c=ks.find(x=>x.n===s.k)||null;
