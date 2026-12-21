@@ -31,7 +31,7 @@
   return`<aside class="mgside"><header class="mgh"><img src="${E(ICON)}" width="40" height="40" alt=""><div><h1>Noten</h1><small>für Mitglieder</small></div></header>
   ${up.length?`<h2>Anstehend</h2><div class="mgg">${up.map(li).join('')}</div>`:''}${pa.length?`<h2>Vergangen</h2><div class="mgg">${pa.map(li).join('')}</div>`:''}
   ${ks.length?'':'<p class="mu">Zurzeit sind keine Noten freigegeben.</p>'}
-  <footer class="mgf mu"><div class="mgacc" role="group" aria-label="Farbe"><span>Farbe</span>${ACC.map(([k,n,L])=>`<button data-acc="${k}" class="${(ls(MA)||D.ac||ACC[0][0])===k?'on':''}" style="--sw:${L}" title="${n}" aria-label="Farbe ${n}"></button>`).join('')}${ls(MA)?'<button data-acc="" class="mgaccr" title="Farbe des Vereins">zurücksetzen</button>':''}</div>${D.ml?`<a href="${E(D.ml)}" target="_blank" rel="noopener">Alle Ordner in OneDrive ↗</a><br>`:''}Stand ${E(new Date(D.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}))}</footer></aside>`}
+  <footer class="mgf mu"><label class="mgacc">${SV('<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H16a6 6 0 0 0 6-6c0-4.4-4.5-8.4-10-8.4z"/>',14)}<select id="mgaccsel" aria-label="Farbe der Seite auf diesem Gerät"><option value="">Vereinsfarbe${D.ac?' ('+E((ACC.find(x=>x[0]===D.ac)||ACC[0])[1])+')':''}</option>${ACC.map(([k,n])=>`<option value="${k}" ${ls(MA)===k?'selected':''}>${n}</option>`).join('')}</select></label>${D.ml?`<a href="${E(D.ml)}" target="_blank" rel="noopener">Alle Ordner in OneDrive ↗</a><br>`:''}Stand ${E(new Date(D.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}))}</footer></aside>`}
  // rechte Spalte: ein Konzert
  function main(c,s){const p=c.p||[],au=c.au||[],og=c.og||[],v=(c.st||[]).find(x=>x.k===s),tot=p.reduce((a,x)=>a+(x.du||0),0),n=days(c.d);
   const hero=`<header class="mghero${past(c)?' mgpast':''}"><small>${past(c)?'Vergangenes Konzert':n!=null&&n>=0?'Anstehendes Konzert':'Konzert'}</small><h1>${E(c.n)}</h1>
@@ -64,7 +64,7 @@
  const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');if(el&&s.k===lastK)el.scrollIntoView({block:'start',behavior:'smooth'});else if(s.k!==lastK)window.scrollTo(0,0);lastK=s.k};
  addEventListener('hashchange',draw);
  // Farbe nur für dieses Gerät wählen (leer = Farbe des Vereins aus der Verwalter-App)
- root.addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const k=b.dataset.acc;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});addEventListener('resize',()=>{if(!st().k)draw()});
+ root.addEventListener('change',e=>{if(e.target.id!=='mgaccsel')return;const k=e.target.value;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});
  fetch(`https://raw.githubusercontent.com/${repo}/HEAD/mitglieder.json?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
   .then(j=>{D=j;applyTheme(ls(MA)||D.ac||ACC[0][0]);draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
  draw()})();
