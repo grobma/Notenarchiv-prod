@@ -427,3 +427,10 @@ dialog.awd p.mt{margin:14px 0 0;font-size:13px}
 .b:disabled{opacity:.5;cursor:default}.b:disabled:hover{border-color:var(--bd)}
 /* Gleichzeitig bearbeiten: Hinweis oben und Gegenüberstellung in der Rückfrage */
 #lvw{border-left:4px solid var(--br)}.lvc{display:grid;gap:10px;margin:12px 0}.lvc>div{display:grid;gap:2px;overflow-wrap:anywhere;white-space:pre-line}
+
+/* Mitgliederseite eingebettet (iframe auf der Vereins-Homepage) */
+.mgemb{min-height:0;background:transparent}.mgemb .mg{padding:8px 4px 16px}.mgemb .mgside{top:8px}
+/* eingebettet: das iframe ist so hoch wie der Inhalt, darum Hilfe oben statt am unteren Bildschirmrand */
+.mgemb #hfab{position:absolute;top:10px;bottom:auto;right:10px;width:40px;height:40px;font-size:18px}
+.mgemb #hlp{position:absolute;top:58px;bottom:auto;right:10px;height:min(640px,80vh)}
+@media(max-width:600px){.mgemb #hlp{inset:auto;top:58px;left:6px;right:6px;width:auto;height:600px;border-radius:14px;border:1px solid var(--bd)}}
