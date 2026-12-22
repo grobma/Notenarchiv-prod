@@ -35,7 +35,8 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
                             Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Einstellungen (mlPan, ghPan)
 mitglieder.html             Mitgliederseite ohne Anmeldung; lädt nur css/app.css, js/core/config.js und js/mitglieder.js
 js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Repository MG_REPO oder ?r=) und zeigt Konzert › Stimme › PDFs
-  vorschlaege.js            Komponist/Arrangeur aus Ordnername oder PDF
+  vorschlaege.js            «Angaben suchen» im Stück-Formular: Funde aller Quellen sammeln (SG), gewichten (sgGroups), übernehmen
+  online.js                 Online-Quellen dafür (ONLINE): MusicBrainz, Apple Music, Wikipedia, Wind Repertory Project
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),

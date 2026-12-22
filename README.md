@@ -9,7 +9,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Archiv:** Genre-Ordner → Stückordner → PDFs, optional `cover.jpg`
 - **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen, auch bei noch nicht einsortierten Stücken; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
 - **Stückdaten:** Titel, Komponist, Arrangeur, Besetzung, Schwierigkeit, Bemerkungen
-- **Vorschläge:** Komponist und Arrangeur aus dem Ordnernamen oder aus der ersten PDF-Seite
+- **Angaben suchen:** ein Knopf sucht Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer in Ordner- und Dateinamen, Noten, Archiv, Demoaufnahmen und im Internet (MusicBrainz, Apple Music, Wikipedia, Wind Repertory Project) und schlägt pro Feld das Beste mit Quelle vor. An die Dienste gehen nur Titel und Komponist.
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
@@ -94,13 +94,13 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 - Anmeldung mit [MSAL Browser](https://github.com/AzureAD/microsoft-authentication-library-for-js), Dateizugriff über die Microsoft Graph API (v1.0)
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
 - Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
-- Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Aus PDF lesen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
+- Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Angaben suchen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
 - Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
 - Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
 
 ## Bekannte Grenzen
 
-- Gescannte PDFs ohne Text liefern bei «Aus PDF lesen» keinen Vorschlag.
+- «Angaben suchen»: Schwierigkeit und Dauer findet die Online-Suche vor allem bei bekannten Blasorchester-Werken, bei Brass-Band-Arrangements oft nicht. Die Dauer aus einer Aufnahme kann vom eigenen Arrangement abweichen.
 - Die Vorschläge aus Datei- und Ordnernamen erwarten ein Muster wie `Titel_Komponist arr. Arrangeur_Stimme.pdf` (Erkennung in `parseName`, `js/core/util.js`).
 - Auf dem iPhone verhindern manchmal Cookie-Einstellungen oder In-App-Browser die Anmeldung. Dann den Link direkt in Safari öffnen.
 - Die lokale Variante `Notenarchiv.html` (Ordner auf dem Computer) ist nicht auf dem Stand dieser Version.
@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.20.0** (22.12.2026)
+Aktuell: **2.21.0** (22.12.2026)
 
+- 2.21.0: Ein Knopf «Angaben suchen» ersetzt «Vorschlag aus Ordnername» und «Aus PDF lesen». Er durchsucht Namen, Noten, Archiv, Demoaufnahmen und das Internet und schlägt Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer vor, mit Quelle und Sicherheit. Ausgefüllte Felder bleiben, bis man etwas anderes wählt. Online-Quellen im neuen Modul `online.js`.
 - 2.20.0: Testumgebung klar von der Produktion getrennt. Die Testversion (`…/Notenarchiv-dev/`) merkt sich einen eigenen Ordner (`na_dev_loc`) und Zwischenspeicher und fragt beim ersten Start danach; die Produktion behält ihren. Oranger Balken «Testumgebung» mit Ordnername, «TEST» in Symbol und Tab-Titel. Rückfrage und roter Balken, wenn trotzdem der Produktions-Ordner verbunden wird. Eigene Linkliste `mitglieder-dev.json`, damit Tests die echte Mitgliederseite nicht überschreiben; Freigabelinks der Produktion werden aus einem kopierten Testarchiv nicht aufgehoben.
 - 2.19.4: Die Stücksuche im Konzert findet auch noch nicht einsortierte Stücke. «Einsortieren …» öffnet das Formular, «Einsortieren und hinzufügen» legt den Stückordner an und kopiert das Stück gleich ins Konzert.
 - 2.19.3: Mitgliederseite lädt ihre Dateien immer frisch (Zusatz ?v=, wechselt alle 5 Minuten), damit Mitglieder nach einem Update keine alte Version aus dem Browser-Speicher sehen.
