@@ -51,8 +51,8 @@
   if(!(c.st||[]).length)notes=`<p class="mu">Für dieses Konzert gibt es noch keine Einzelstimmen. Hier sind die ganzen PDFs mit allen Stimmen.</p>${og.map(ogl).join('')}${tip}`;
   else{const gs=[];for(const x of c.st){let g=gs.find(q=>q.g===x.g);if(!g)gs.push(g={g:x.g,v:[]});g.v.push(x)}
    notes=`<p class="mgstep"><i>1</i>Deine Stimme wählen</p><div class="mgregs">${gs.map(g=>`<div class="mgreg">${g.g?`<h4>${E(g.g)}</h4>`:''}<div class="mgv">${g.v.map(x=>`<a class="mgch${x===v?' on':''}" href="${x===v?hr(c.n,'-'):hr(c.n,x.k)}">${E(x.n)}</a>`).join('')}</div></div>`).join('')}</div>
-   ${v?`<div id="mgsel" class="mgselv"><p class="mgstep"><i>2</i>Noten für ${E(v.n)} öffnen und drucken</p>${pdf(v.u,'Ganzes Konzert',`Alle ${v.s.length} ${v.s.length===1?'Stück':'Stücke'} in Programmreihenfolge, eine PDF`,'mgp')}
-    <h4 class="mgsub">Einzelne Stücke</h4>${[...v.s.map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}
+   ${v?`<div id="mgsel" class="mgselv"><p class="mgstep"><i>2</i>Noten für ${E(v.n)} öffnen und drucken</p>${v.s.length===1&&!og.length?pdf(v.s[0].u,E(v.s[0].t),'Deine Stimme als PDF','mgp'):pdf(v.u,'Ganzes Konzert',`Alle ${v.s.length} ${v.s.length===1?'Stück':'Stücke'} in Programmreihenfolge, eine PDF`,'mgp')}
+    ${v.s.length===1&&!og.length?'':`<h4 class="mgsub">Einzelne Stücke</h4>${[...v.s.map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}`}
     ${og.length?`<p class="mu mgsm">${og.length===1?'Ein Stück hat':og.length+' Stücke haben'} noch keine Einzelstimmen und ${og.length===1?'ist':'sind'} nicht in der Mappe «Ganzes Konzert». Dafür gibt es die ganze PDF mit allen Stimmen.</p>`:''}${tip}</div>`:'<p class="mu mgsm">Tippe auf deine Stimme. Die App merkt sich deine Wahl auf diesem Gerät.</p>'}`}
   return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}${prog}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section></section>`}
  function view(){if(err)return`<div class="mgone"><header class="mgh"><img src="${E(ICON)}" width="36" height="36" alt=""><h1>Noten</h1></header><div class="pan"><p>${E(err)}</p><button class="b" onclick="location.reload()">Nochmals versuchen</button></div></div>`;
@@ -66,6 +66,9 @@
  addEventListener('hashchange',draw);
  // Farbe nur für dieses Gerät wählen (leer = Farbe des Vereins aus der Verwalter-App)
  root.addEventListener('change',e=>{if(e.target.id!=='mgaccsel')return;const k=e.target.value;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});
- fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${DEV?MGFD:MGFP}?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
+ // zuerst über die GitHub-Schnittstelle (sofort aktuell nach dem Veröffentlichen), sonst über raw.githubusercontent.com (bis 5 Minuten verzögert)
+ const mf=DEV?MGFD:MGFP;
+ fetch(`https://api.github.com/repos/${repo}/contents/${mf}?t=${Date.now()}`,{cache:'no-store',headers:{Accept:'application/vnd.github.raw'}}).then(r=>r.ok?r:Promise.reject(r))
+  .catch(()=>fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${mf}?t=${Date.now()}`,{cache:'no-store'})).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
   .then(j=>{D=j;applyTheme(ls(MA)||D.ac||ACC[0][0]);draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
  draw()})();
