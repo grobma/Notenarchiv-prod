@@ -40,6 +40,7 @@ js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Re
                             dazu «Verlage» über GitHub (startet werkzeug/verlage.mjs im Repository der Linkliste, Vorlage des Workflows: VLY)
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   einladung.js              Einladungslink für Verwalter (#archiv=…, cfg.inv): beim Start annehmen (invStart), Bereich in den Einstellungen (invPan)
+  protokoll.js              Protokoll: wer hat wann was geändert (_protokoll/JJJJ-MM.json), Ansicht und Verlauf pro Stück/Konzert
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
@@ -90,6 +91,7 @@ Dann in `index.html` vor `main.js` eintragen:
 ## Regeln für Änderungen
 
 - **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, gemeinsame Einstellungen in `S.M.cfg`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
+- **Protokoll:** jede Änderung am Archiv mit `lgS(saveM(), x, 'Text')` (Stück), `lgK(…, c, 'Text')` (Konzert) oder `lgE(…, 'Bereich', 'Text')` (Einstellungen) festhalten. Der erste Wert ist das Versprechen von `saveM()`/`enq()`, das bei Erfolg 1 liefert.
 - **Dateien und Ordner:** über die Methoden von `GD`/`GF` (`getDirectoryHandle`, `getFileHandle`, `move`, `rename`, `del`) bzw. `put()`; längere Vorgänge mit `work('Text …', async()=>{…})` für den Fortschrittsbalken, Hintergrundarbeit mit `enq('Text', async()=>{…})`.
 - **Anzeigen:** Ansichten liefern HTML-Text; Werte aus dem Archiv immer mit `esc()` einsetzen. Nach einer Änderung `render()` aufrufen.
 - **Einheitliche Bedienung:**

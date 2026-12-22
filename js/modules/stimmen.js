@@ -158,11 +158,11 @@ Object.assign(A,{
   if(nx.length&&!await ask('Nicht alle Seiten zugeordnet',`${nx.length===1?'Diese Seite gehört':'Diese Seiten gehören'} zu keiner Stimme und ${nx.length===1?'kommt':'kommen'} in kein Stimmen-PDF:<br>${nx.slice(0,12).map(P=>'· '+esc(docShort(P))+', S. '+P.i).join('<br>')}${nx.length>12?'<br>…':''}`,[[false,'Zurück zur Zuteilung'],[true,'Trotzdem speichern','p']])){ED.filt='none';return render()}
   let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
-  S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();saveM();
+  S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();lgS(saveM(),x,`Stimmen gespeichert: ${pl(vs.length,'Stimme','Stimmen')}`+(mk?' mit Einzel-PDFs':''));
   ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${pl(vs.length,'Stimme','Stimmen')} gespeichert`);await dropOld(old)},
  async stMk(){const x=byId(S.sel),st=stOf(x);if(!SJ||!SJ.j)return;let old=[];
   await work('Einzel-PDFs werden erstellt …',async()=>{old=await writeVoices(x,SJ.j.voices,srcOfX(x),(t,f)=>prog(t,f))});
-  S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};saveM();SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},
+  S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};lgS(saveM(),x,'Einzel-PDFs erstellt');SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},
  async stView(i){const x=byId(S.sel),f=await work('Stimme wird vorbereitet …',()=>voiceFile(x,i));return A.showPdf(f.name,{getFile:async()=>f})},
  async stDl(i){const x=byId(S.sel),f=await work('Stimme wird vorbereitet …',()=>voiceFile(x,i)),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},30000)},
  nstf(v){S.nst=S.nst===v?'':v;render()},

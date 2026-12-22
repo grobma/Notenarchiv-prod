@@ -402,3 +402,6 @@ a.lkt:hover{text-decoration:underline}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .isok,:root:not([data-theme=light]) .it small.isok{color:#4ade80}}:root[data-theme=dark] .isok,:root[data-theme=dark] .it small.isok{color:#4ade80}
 .mgmy{margin-bottom:18px}.mgmis b{color:inherit}
 .inl{margin:0 0 14px;padding-left:20px}.inl li{margin-bottom:4px}.inl b{color:var(--tx)}
+/* Protokoll */
+.prr{align-items:flex-start}.prr time{flex:none;width:44px;color:var(--mu);font-variant-numeric:tabular-nums}.prt{display:block;overflow-wrap:anywhere}.prf{align-items:center}.prf input{min-width:180px}
+.prr small b{color:var(--tx)}

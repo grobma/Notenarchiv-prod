@@ -176,37 +176,38 @@ async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Eins
 const mgPubBg=()=>{if(ghTok())enq('Mitgliederseite',async()=>{try{await mgPublish(1);if(S.view==='concerts'||S.view==='settings')render()}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}})};
 
 // Mappen erstellen und Mitgliederseite aktualisieren
-async function mpRun(c){if(!c)return;const o=MPOPT;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
+async function mpRun(c,was){if(!c)return;const o=MPOPT;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
  const r=await work('Noten werden für die Mitglieder bereitgestellt …',()=>mpMake(c,o));
  S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk,pr:c.items.map(base)}};saveM();
  let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message}}
+ lgK(1,c,(pub?'Für die Mitglieder freigegeben':'Noten für die Mitglieder erstellt, Mitgliederseite nicht aktualisiert')+(was&&was.length?' ('+was.join('; ')+')':''));
  render();toast((pub?'Für die Mitglieder freigegeben: ':'Noten bereit: ')+pl(r.n,'Stimme','Stimmen')+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.made?`, ${pl(r.made,'Stück','Stücke')} ohne Einzel-PDFs neu gezeichnet`:'')+(r.skip.length?`, nicht dabei: ${r.skip.join(', ')}`:'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)}
 // «Für Mitglieder freigeben»: geänderte Stücke aus dem Archiv neu ins Konzert kopieren, Mappen und Links erneuern, veröffentlichen.
 // force (Menü «Nochmals freigeben»): auch wenn nichts geändert ist
 async function mgRelease(force){const nm=S.cid;let c=cur();if(!c)return;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
  // zuerst laufende Arbeiten (z. B. Nummerierung) abwarten und den Vergleich mit dem Archiv frisch machen
  await work('Änderungen werden gesucht …',async()=>{await Q.p;c=S.C.find(k=>k.name===nm);while(c&&c.chkRun)await new Promise(o=>setTimeout(o,100));await checkC(c)});
- if(!c)return;const its=c.items.filter(i=>c.diff&&c.diff[base(i)]);
+ if(!c)return;const was=relInfo(c).ch,its=c.items.filter(i=>c.diff&&c.diff[base(i)]);
  if(its.length)try{await work('Geänderte Stücke werden kopiert …',async()=>{for(let k=0;k<its.length;k++)await updItem(c,its[k],(t,f)=>prog(t+` (Stück ${k+1} von ${its.length})`,(k+f)/its.length))})}finally{render()}
  const r=relInfo(c);if(!force&&!its.length&&r.mp&&!r.ch.length)return A.mgPub();
- return mpRun(c)}
+ return mpRun(c,was)}
 Object.assign(A,{
  mgRel(v){return mgRelease(v==='1')},
  mgSetup(){S.stab='mg';A.nav('settings')},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte das Konzert im Menü ⋯ nochmals freigeben.',1)}},
- async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish()))toast('Mitgliederseite aktualisiert')}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
+ async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish())){lgE(1,'Mitgliederseite','Neu veröffentlicht');toast('Mitgliederseite aktualisiert')}}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
  mgOpen(){window.open(mgUrl(),'_blank','noopener')},
  async mgCopy(){try{await navigator.clipboard.writeText(mgUrl());toast('Link zur Mitgliederseite kopiert')}catch{toast('Kopieren nicht möglich. Link: '+mgUrl(),1)}},
  mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${mgFile()}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
   <label>Repository (besitzer/name)<input id="mg_r" value="${esc(mgRepo())}" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mgRepoSave">Speichern</button></div>`;d.showModal();$('#mg_r').focus()},
  mgRepoSave(){const v=$('#mg_r').value.trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/$/,'');if(!/^[\w.-]+\/[\w.-]+$/.test(v))return toast('Bitte in der Form «besitzer/name» eingeben',1);
-  mgSet({repo:v===MG_REPO?null:v,t:null});saveM();$('#dlg').close();render();toast('Gespeichert')},
+  mgSet({repo:v===MG_REPO?null:v,t:null});lgE(saveM(),'Mitgliederseite','Linkliste auf GitHub geändert: '+v);$('#dlg').close();render();toast('Gespeichert')},
  ghDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>GitHub-Zugang</h2><p class="mu mb10">Fine-grained Token mit Zugriff nur auf «${esc(mgRepo())}» und der Berechtigung «Contents: Read and write». Er wird im Archiv gespeichert und gilt für alle Browser.</p>
   <label>Token<input id="gh_t" type="password" placeholder="github_pat_…" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="ghSave">Speichern</button></div>`;d.showModal();$('#gh_t').focus()},
  async ghSave(){const v=$('#gh_t').value.trim();if(!v)return toast('Bitte den Token einfügen',1);
   try{const r=await work('Zugang wird geprüft …',()=>ghReq(`/repos/${mgRepo()}`,{tok:v}));if(!r)throw new Error(`Das Repository «${mgRepo()}» wurde nicht gefunden oder der Token hat keinen Zugriff darauf`);if(r.permissions&&!r.permissions.push)throw new Error('Der Token darf nicht schreiben («Contents: Read and write» wählen)')}
   catch(e){return toast(e.message,1)}
-  mgSet({tk:v});saveM();try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
- async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});saveM();try{localStorage.removeItem(GHK)}catch{}render()},
+  mgSet({tk:v});lgE(saveM(),'GitHub-Zugang','Hinterlegt');try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
+ async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});lgE(saveM(),'GitHub-Zugang','Entfernt');try{localStorage.removeItem(GHK)}catch{}render()},
 });
 SAFE.add('mgSetup');SAFE.add('mpOpen');SAFE.add('mgCopy');SAFE.add('mgOpen');

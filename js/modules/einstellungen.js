@@ -25,7 +25,7 @@ Object.assign(A,{
  setTheme(v){localStorage.setItem('na_theme',v);applyTheme();render()},
  setAcc(v){v?localStorage.setItem('na_acc',v):localStorage.removeItem('na_acc');applyTheme();render()},
  stab(v){S.stab=v;S.be=S.beT=null;render()},
- setDAcc(v){setCfg({acc:v});applyTheme();render();toast('Standardfarbe des Archivs gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
+ setDAcc(v){lgE(setCfg({acc:v}),'Standardfarbe','Geändert auf '+(ACC.find(x=>x[0]===v)||['',v])[1]);applyTheme();render();toast('Standardfarbe des Archivs gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
 });
 SAFE.add('setTheme');SAFE.add('setAcc');SAFE.add('stab');
 
@@ -34,7 +34,7 @@ SAFE.add('setTheme');SAFE.add('setAcc');SAFE.add('stab');
 const beUse=k=>S.data.filter(x=>{const st=m(x).st;return st&&st.v.some(v=>vBase(v)===k)}).length;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const nV=b=>b.reduce((a,g)=>a+g.v.length,0);
-const setCfg=o=>{S.M.cfg={...(S.M.cfg||{}),...o};saveM()};
+const setCfg=o=>{S.M.cfg={...(S.M.cfg||{}),...o};return saveM()};
 function besPan(){const e=S.be;
  if(!e){const L=learned(),lk=Object.keys(L);
   return`<div class="pan"><h3>Besetzung ${scope(1)}</h3><p class="mu mb10">Stimmen für die Stimmen-Erkennung, den Druck und die Anzeige fehlender Stimmen.</p>${bes().map(g=>`<div class="it"><span><b>${esc(g.g)}</b><small>${esc(g.v.map(v=>v.n).join(', ')||'Keine Stimmen')}</small></span></div>`).join('')||'<p class="mu">Keine Stimmen festgelegt.</p>'}
@@ -72,13 +72,13 @@ Object.assign(A,{
  beSave(){const b=S.be,T=S.beT||{t:'bes'};if(b.some(g=>!g.g.trim()))return toast('Bitte jedem Register einen Namen geben',1);if(b.some(g=>g.v.some(v=>!v.n.trim())))return toast('Bitte jeder Stimme einen Namen geben',1);
   b.forEach(g=>{g.g=g.g.trim();g.v.forEach(v=>{v.n=v.n.trim();if(!v.w||!v.w.length)delete v.w})});
   if(T.t==='tpl'){const n=(T.n||'').trim();if(!n)return toast('Bitte der Vorlage einen Namen geben',1);const l=clone(tpls());if(l.some((t,i)=>i!==T.i&&t.n.toLowerCase()===n.toLowerCase()))return toast('Eine Vorlage mit diesem Namen gibt es schon',1);
-   if(T.i<0)l.push({n,bes:b});else l[T.i]={n,bes:b};setCfg({tpl:l});S.be=S.beT=null;render();return toast('Vorlage gespeichert')}
-  setCfg({bes:b});S.be=S.beT=null;render();toast('Besetzung gespeichert')},
+   if(T.i<0)l.push({n,bes:b});else l[T.i]={n,bes:b};lgE(setCfg({tpl:l}),'Vorlagen für die Besetzung',`«${n}» `+(T.i<0?'angelegt':'geändert'));S.be=S.beT=null;render();return toast('Vorlage gespeichert')}
+  lgE(setCfg({bes:b}),'Besetzung','Geändert');S.be=S.beT=null;render();toast('Besetzung gespeichert')},
  tplNew(){S.be=[];S.beT={t:'tpl',i:-1,n:''};render();const i=$('#beTn');if(i)i.focus()},
  tplFromBes(){S.be=clone(bes());S.beT={t:'tpl',i:-1,n:''};render();const i=$('#beTn');if(i)i.focus()},
  tplEdit(i){const t=tpls()[+i];S.be=clone(t.bes);S.beT={t:'tpl',i:+i,n:t.n};render()},
- async tplDel(i){const t=tpls()[+i];if(!await sure('Vorlage löschen?',`Die Vorlage «${esc(t.n)}» wird für alle gelöscht. Die aktuelle Besetzung bleibt unverändert.`,'Löschen'))return;const l=clone(tpls());l.splice(+i,1);setCfg({tpl:l});render();toast('Vorlage gelöscht')},
- async tplUse(i){const t=tpls()[+i];if(!await sure('Vorlage übernehmen?',`Die Besetzung wird durch die Vorlage «${esc(t.n)}» ersetzt (${pl(nV(t.bes),'Stimme','Stimmen')}). Bereits erkannte Stimmen bei den Stücken bleiben erhalten.`,'Übernehmen'))return;setCfg({bes:clone(t.bes)});render();toast('Besetzung übernommen')},
- lrnDel(k){const L={...learned()};delete L[k];setCfg({learn:L});render()},
- async lrnClr(){if(!await sure('Alles Gelernte vergessen?','Die Stimmen-Erkennung arbeitet danach wieder nur mit der eingebauten Erkennung und den Suchwörtern.','Vergessen'))return;setCfg({learn:{}});render()},
+ async tplDel(i){const t=tpls()[+i];if(!await sure('Vorlage löschen?',`Die Vorlage «${esc(t.n)}» wird für alle gelöscht. Die aktuelle Besetzung bleibt unverändert.`,'Löschen'))return;const l=clone(tpls());l.splice(+i,1);lgE(setCfg({tpl:l}),'Vorlagen für die Besetzung',`«${t.n}» gelöscht`);render();toast('Vorlage gelöscht')},
+ async tplUse(i){const t=tpls()[+i];if(!await sure('Vorlage übernehmen?',`Die Besetzung wird durch die Vorlage «${esc(t.n)}» ersetzt (${pl(nV(t.bes),'Stimme','Stimmen')}). Bereits erkannte Stimmen bei den Stücken bleiben erhalten.`,'Übernehmen'))return;lgE(setCfg({bes:clone(t.bes)}),'Besetzung',`Vorlage «${t.n}» übernommen`);render();toast('Besetzung übernommen')},
+ lrnDel(k){const L={...learned()};delete L[k];lgE(setCfg({learn:L}),'Stimmen-Erkennung',`Gelernte Beschriftung «${k}» vergessen`);render()},
+ async lrnClr(){if(!await sure('Alles Gelernte vergessen?','Die Stimmen-Erkennung arbeitet danach wieder nur mit der eingebauten Erkennung und den Suchwörtern.','Vergessen'))return;lgE(setCfg({learn:{}}),'Stimmen-Erkennung','Alles Gelernte vergessen');render()},
 });

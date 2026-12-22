@@ -42,6 +42,7 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │       ├── 01 - Radetzky/
 │       ├── Mappen/             ← für Mitglieder: «Cornet 1 – Frühjahrskonzert 2027.pdf», «Cornet 1/01 - Radetzky.pdf» …
 │       └── Audio/              ← Demoaufnahmen, nicht nummeriert
+├── _protokoll/                 ← wer hat was geändert, eine Datei pro Monat
 ├── _notenarchiv.json           ← Metadaten und Konzertreihenfolge
 └── _index.json                 ← Zwischenspeicher für den schnellen Start
 ```
@@ -109,8 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.27.0** (22.12.2026)
+Aktuell: **2.28.0** (22.12.2026)
 
+- 2.28.0: Protokoll (Modul `protokoll.js`): wer hat wann was geändert, bei Stücken, Konzerten und Einstellungen, mit Suche und Filter; «Verlauf anzeigen» im Menü ⋯ von Stück und Konzert. Gespeichert pro Monat in `_protokoll/` im Archiv. Änderungen direkt in OneDrive oder mit älteren Versionen erscheinen nicht.
 - 2.27.0: Einladungslink für Verwalter (Einstellungen › Archiv und Konto › «Verwalter einladen», Modul `einladung.js`): öffnet die App und verbindet nach der Anmeldung gleich das Archiv. Die App prüft den Freigabelink und warnt, wenn er für alle offen ist.
 - 2.26.0: Einfachere Bedienung. Konzert: ein Knopf «Für Mitglieder freigeben» statt «Aktualisieren», «Mappen aktualisieren» und «Mitgliederseite aktualisieren»; darüber steht, welchen Stand die Mitglieder sehen und was noch nicht freigegeben ist (`mp.pr`, `relInfo`). Unter jedem Stück im Programm steht, ob die Stimmen bereit sind, mit Link zum Erkennen oder Prüfen. Suche immer im ganzen Archiv, unabhängig von Wortreihenfolge und Akzenten. «Angaben fehlen» zählt den Arrangeur nicht mehr. Übersicht: Kennzahlen anklickbar, «Neues Konzert» direkt dort. Mitgliederseite: «Meine Noten» für die gemerkte Stimme ganz oben, bei «Ganzes Konzert» steht «2 von 3 Stücken» und was nicht dabei ist.
 - 2.25.1: Mitgliederseite sofort aktuell: liest die Linkliste über die GitHub-Schnittstelle (raw.githubusercontent.com hielt bis 5 Minuten eine alte Fassung, bleibt als Ersatz). Stimmen mit nur einem Stück: keine Mappe, die Stimme selbst wird verlinkt; die Mitgliederseite zeigt dann nur dieses Stück. Nach dem Bearbeiten eines Stücks in einem veröffentlichten Konzert (z. B. Dauer) wird die Mitgliederseite automatisch neu veröffentlicht.

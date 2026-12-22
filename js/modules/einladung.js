@@ -43,6 +43,6 @@ Object.assign(A,{
   <label>Freigabelink<input id="inv_v" value="${esc(invSrc())}" placeholder="https://1drv.ms/…" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="invSave">Speichern</button></div>`;d.showModal();$('#inv_v').focus()},
  async invSave(){const v=$('#inv_v').value.trim();if(!invOk(v))return toast('Bitte einen Freigabelink von OneDrive oder SharePoint einfügen',1);
   const r=await work('Link wird geprüft …',()=>rootFrom(v));if(!sameDir(r,S.root))return toast(`Der Link führt zu «${r.name}», nicht zu diesem Archiv`,1);
-  S.invI=null;setCfg({inv:v});$('#dlg').close();render();toast('Freigabelink gespeichert')},
+  S.invI=null;lgE(setCfg({inv:v}),'Verwalter einladen','Freigabelink des Archivordners geändert');$('#dlg').close();render();toast('Freigabelink gespeichert')},
 });
 SAFE.add('invCopy');
