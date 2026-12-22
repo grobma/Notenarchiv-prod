@@ -381,8 +381,10 @@ select.wa{width:auto}
 .setrow{padding:14px 0;border-top:1px solid var(--bd)}.setrow:first-of-type{border-top:0;padding-top:4px}.setrow>div:first-child{margin-bottom:10px}.setrow>div:first-child small{display:block;margin-top:2px}
 .setsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;font-weight:600}.setsel select{font-weight:400}.setsel small{flex-basis:100%;font-weight:400}
 /* Testumgebung: Balken oben (devBar in config.js), rot bei verbundenem Produktions-Ordner */
-#devbar{position:sticky;top:0;z-index:12;flex:none;display:flex;justify-content:center;gap:10px;padding:5px 14px;background:#f59e0b;color:#1a1530;font-size:13px;line-height:1.5}
+#devbar{position:sticky;top:0;z-index:12;flex:none;display:flex;justify-content:center;align-items:center;gap:10px;padding:5px 14px;background:#f59e0b;color:#1a1530;font-size:13px;line-height:1.5}
 #devbar b{text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}#devbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#devbar span:empty{display:none}
+#devbar em{font-style:normal;white-space:nowrap}#devbar button{border:1px solid currentColor;border-radius:7px;background:none;padding:0 9px;cursor:pointer;white-space:nowrap}#devbar button:hover{background:#0002}#devbar button:disabled{opacity:.7;cursor:default}#devbar button i{font-style:normal}
+@media(max-width:600px){#devbar{gap:8px;font-size:12px}#devbar button:not(:disabled) i{display:none}}
 #devbar.echt{background:#b91c1c;color:#fff}
 .dev body:not(.mgb){display:flex;flex-direction:column}.dev #app{flex:1;height:auto;min-height:0}.dev .mgside{top:50px}
 @media print{#devbar{display:none}}

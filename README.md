@@ -115,8 +115,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.37.0** (22.12.2026)
+Aktuell: **2.38.0** (22.12.2026)
 
+- 2.38.0: Der Balken der Testumgebung zeigt die Version und hat den Knopf «↻ Neuste Version laden»: holt alle Dateien der App am Browser-Speicher vorbei neu und lädt die Seite neu (fragt bei ungespeicherten Änderungen nach, wartet auf laufendes Speichern).
 - 2.37.0: Mitgliederseite auf der Vereins-Homepage einbetten: Einstellungen › Mitglieder › «Code kopieren» liefert einen iframe mit kleinem Skript (?embed=1). Eingebettet meldet die Seite ihre Höhe (kein zweiter Scrollbalken) und Sprungziele an die Homepage; die Hilfe steht oben rechts.
 - 2.36.1: Solange noch jemand im Archiv ist, fragt die App alle 10 statt 30 Sekunden nach Änderungen. Allein oder mit verstecktem Tab bleibt es bei 30 Sekunden.
 
