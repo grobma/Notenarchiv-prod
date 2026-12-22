@@ -1,7 +1,7 @@
 // Modul Einstellungen: Darstellung (automatisch, hell, dunkel), Akzentfarbe (Browser) und Standardfarbe (Archiv, cfg.acc),
 // Besetzung (für das ganze Archiv in _notenarchiv.json unter cfg.bes, siehe bes() in noten.js)
 // Aufbau in Reitern: Allgemein (Aussehen, Hilfe), Besetzung, Mitglieder, Archiv und Konto. Bei jedem Bereich steht, für wen er gilt.
-const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder'],['konto','Archiv und Konto']];
+const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder und Suche'],['konto','Archiv und Konto']];
 const scope=all=>`<span class="scope ${all?'all':''}">${all?'gilt für alle':'nur dieser Browser'}</span>`;
 VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'',da=(S.M.cfg&&S.M.cfg.acc)||'indigo',dn=(ACC.find(x=>x[0]===da)||ACC[0]),tab=STABS.find(x=>x[0]===S.stab)?S.stab:'allg';
  const sw=(k,n,L,D,on,act,lab)=>`<button class="sw ${on?'on':''}" data-a="${act}" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${on}" aria-label="${lab||n}"><i>${on?'✓':''}</i><span>${n}</span></button>`;
@@ -13,7 +13,7 @@ VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStor
    <label class="setsel">Standardfarbe des Archivs ${scope(1)}<select id="set_dacc" class="wa">${ACC.map(([k,n])=>`<option value="${k}" ${da===k?'selected':''}>${n}</option>`).join('')}</select><small class="mu">Gilt für alle ohne eigene Farbe und für die Mitgliederseite.</small></label></div></div>
   ${typeof hSetPan==='function'?hSetPan():''}`;
  else if(tab==='bes')body=besPan();
- else if(tab==='mg')body=(typeof mlPan==='function'?mlPan():'')+(typeof ghPan==='function'?ghPan():'')||'<p class="mu">Nicht verfügbar.</p>';
+ else if(tab==='mg')body=(typeof mlPan==='function'?mlPan():'')+(typeof ghPan==='function'?ghPan():'')+(typeof vlPan==='function'?vlPan()+ytPan():'')||'<p class="mu">Nicht verfügbar.</p>';
  else body=`<div class="pan"><h3>Archiv und Konto</h3><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div>`;
  return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg"><div class="ptabs" role="tablist">${STABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-a="stab" data-v="${k}">${l}</button>`).join('')}</div>${body}</div>`};
 document.addEventListener('change',e=>{if(e.target.id==='set_dacc')A.setDAcc(e.target.value)});
