@@ -110,7 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.31.1** (22.12.2026)
+Aktuell: **2.32.0** (22.12.2026)
+
+- 2.32.0: Stimmen-Editor zum Durchgehen: «Alle Seiten durchgehen» öffnet Seite für Seite die Grossansicht (Fortschritt, «Weiter» mit Enter oder →, ← zurück, «angesehen» pro Seite); Werkzeuge dort mit Text (Drehen, In Hälften teilen, Quer teilen, Gerade stellen, Ränder weg); Übersicht rechts nach Besetzung mit gefunden ✓ / unsicher ⚠ / fehlt, Klick öffnet die Seite; «+» statt «Weitere Stimme auf diesem Blatt»; Filter ohne leere Knöpfe; feste Leiste unten mit Stand und «Speichern»; «Aufbau» statt «Vorlage»
 
 - 2.31.1: Editor: Knöpfe ∠ und ⬚ zeigen in der Grossansicht, ob sie eingeschaltet sind (vorher dort ohne Markierung); unter der Seite steht «wird gerade gestellt» bzw. «Ränder werden weggeschnitten»
 

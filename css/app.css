@@ -216,7 +216,12 @@ label.ck input{width:auto}
 .cutl::after{content:"✂";position:absolute;left:-2px;top:-13px;color:var(--dg);font-size:14px}
 .pgh{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .pgh .mini,.stbig .mini{font-size:16px;border:1px solid var(--bd);width:34px;height:34px}
-.pgh .mini.on,.stbig .mini.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.pgh .mini.on,.stbig .mini.on,.stbig .b.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.stbar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:10px 14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 -6px 18px rgb(0 0 0 / .06)}
+.stov{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);cursor:pointer;color:inherit;font:inherit}
+.stov:hover{background:var(--soft)}.stov.uns span{color:var(--br)}.stov.miss{cursor:default;color:var(--mu)}.stov.miss:hover{background:none}
+.stprog{height:4px;border-radius:2px;background:var(--soft);margin-bottom:12px;overflow:hidden}.stprog i{display:block;height:100%;background:var(--ac)}
+.stdlg .row.wrap{flex-wrap:wrap}
 .meta{font-size:13px;color:var(--mu);margin:2px 0 8px}
 .rl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rl li{border-left:3px solid var(--ac);padding:2px 0 2px 10px}
@@ -227,7 +232,7 @@ label.ck input{width:auto}
 .tg{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;line-height:1.6;background:var(--br);color:#000;font-weight:600}
 .tg.ok{background:var(--ac);color:var(--onac)}
 .wl{font-size:13px;color:var(--dg);margin-top:8px}
-.stbig{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:20px;align-items:start;height:calc(100% - 50px);overflow:auto}
+.stbig{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:20px;align-items:start;height:calc(100% - 130px);overflow:auto}
 .stbig .sheet{cursor:default;max-height:100%}
 @media(max-width:1100px){.edg{grid-template-columns:1fr}.edside{position:static;max-height:none}}
 @media(max-width:900px){.edg .it{flex-wrap:wrap}.edg .it select{min-width:0;width:100%}.stpg{grid-template-columns:100px minmax(0,1fr)}.stbig{grid-template-columns:1fr}.stgrid{grid-template-columns:1fr}.stcta{flex-direction:column;align-items:stretch}}
