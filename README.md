@@ -13,9 +13,9 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
-- **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Wurden PDFs im Archiv geändert, zeigt das Konzert einen Hinweis mit «Aktualisieren».
+- **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Unter jedem Stück steht, ob die Stimmen bereit sind.
 - **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
-- **Mappen für Mitglieder:** pro Konzert auf Knopfdruck der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Ändern sich Programm, Stimmen oder Besetzung, zeigt das Konzert «Die Mappen sind veraltet» mit «Mappen aktualisieren». Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
+- **Für Mitglieder freigeben:** ein Knopf pro Konzert kopiert geänderte Noten, erstellt die Mappen und aktualisiert die Mitgliederseite. Dabei entsteht der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Das Konzert zeigt, welchen Stand die Mitglieder sehen und welche Änderungen noch nicht freigegeben sind. Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
 - **Stimmen erkennen:** Die PDFs eines Stücks werden mit Texterkennung gelesen und in einzelne Stimmen aufgeteilt (Drehung, zwei Stimmen auf einer Seite, Fortsetzungsseiten, Partitur). Die Zuteilung lässt sich prüfen und korrigieren und wird in `_stimmen.json` im Stückordner gespeichert. Auf Wunsch entstehen Einzel-PDFs pro Stimme im Unterordner `Stimmen` (Format wie im Original, A5 bleibt A5). Sie werden beim Kopieren ins Konzert mitkopiert. Filter «Stimmen nicht erkannt» und «Stimmen unvollständig».
@@ -42,6 +42,7 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │       ├── 01 - Radetzky/
 │       ├── Mappen/             ← für Mitglieder: «Cornet 1 – Frühjahrskonzert 2027.pdf», «Cornet 1/01 - Radetzky.pdf» …
 │       └── Audio/              ← Demoaufnahmen, nicht nummeriert
+├── _protokoll/                 ← wer hat was geändert, eine Datei pro Monat
 ├── _notenarchiv.json           ← Metadaten und Konzertreihenfolge
 └── _index.json                 ← Zwischenspeicher für den schnellen Start
 ```
@@ -71,7 +72,7 @@ Die App muss über **https** ausgeliefert werden, zum Beispiel mit GitHub Pages:
 
 ### 3. Archiv verbinden
 
-Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder den Pfad im eigenen OneDrive eingeben (z. B. `Noten/Archiv`). Wer den Link verwendet, braucht Schreibrechte auf den Ordner.
+Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder den Pfad im eigenen OneDrive eingeben (z. B. `Noten/Archiv`). Wer den Link verwendet, braucht Schreibrechte auf den Ordner. Weitere Verwalter lädt man mit dem Einladungslink ein (Einstellungen › Archiv und Konto); den Ordner dafür in OneDrive nur für hinzugefügte Personen freigeben.
 
 **Testversion:** `…/Notenarchiv-dev/` und die Produktion liegen auf derselben Webadresse, merken sich ihren Ordner aber getrennt. Für die Testversion in OneDrive einen eigenen Testordner anlegen (z. B. einige Genres kopieren) und dort verbinden. Der Balken oben zeigt die Testumgebung und den verbundenen Ordner. Die Anmeldung bei Microsoft gilt für beide.
 
@@ -84,7 +85,7 @@ Einmal einrichten:
 1. Auf GitHub ein **öffentliches** Repository `Notenarchiv-mitglieder` anlegen (mit README, damit es einen Branch hat). Es enthält nur die Linkliste `mitglieder.json`. Ein anderer Name lässt sich unter Einstellungen › Mitglieder und Suche › Linkliste ändern; die Mitgliederseite bekommt ihn dann mit `?r=besitzer/name`.
 2. GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token: *Repository access* «Only select repositories» → `Notenarchiv-mitglieder`; *Permissions* → Repository permissions → **Contents: Read and write**. Ablaufdatum nach Wunsch (danach neu erstellen).
 3. In der App unter Einstellungen › Für das ganze Archiv › **GitHub-Zugang** den Token einfügen. Er wird in `_notenarchiv.json` gespeichert und gilt für alle Verwalter und Browser (die Mitglieder haben keinen Zugriff auf diese Datei).
-4. In einem Konzert **Mappen erstellen**. Die App erstellt pro PDF einen Nur-Lesen-Link und veröffentlicht die Linkliste.
+4. In einem Konzert **Für Mitglieder freigeben**. Die App erstellt pro PDF einen Nur-Lesen-Link und veröffentlicht die Linkliste.
 
 Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der freigegebenen Konzerte. Vergangene Konzerte bleiben auf der Seite, getrennt unter «Vergangen»; gelöschte Konzerte verschwinden.
 
@@ -109,8 +110,15 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.25.1** (22.12.2026)
+Aktuell: **2.30.0** (22.12.2026)
 
+- 2.30.0: Stimmen im Hintergrund vorbereiten: Für neu angelegte, einsortierte und ins Konzert gelegte Stücke (beim Start auch für Stücke in kommenden Konzerten) läuft die Texterkennung still im Hintergrund und legt eine Vorauswahl `_stimmen_entwurf.json` in den Stückordner. «Stimmen erkennen» zeigt sie sofort; erst «Speichern» erstellt `_stimmen.json` und die Einzel-PDFs. Nicht auf dem Handy. A3-Blätter mit zwei A4-Stimmen nebeneinander werden automatisch in linke und rechte Hälfte geteilt (im Editor mit ⇤⇥ / ⇥⇤ teilen oder als ganze Seite behalten); A3-Seiten bleiben beim Druck «Automatisch» A3
+
+- 2.29.0: Einheitliche Bedienung: was etwas auslöst, ist überall ein Knopf (z. B. «Stimmen erkennen» im Konzert und im Druck, «Zu pflegen» auf der Übersicht), Links öffnen nur noch Stücke, Konzerte und PDFs. Link zur Mitgliederseite hervorgehoben, daneben «Link kopieren». Konzertseite am Handy nicht mehr seitlich verschoben.
+- 2.28.1: Protokoll als Reiter in den Einstellungen. Mitgliederseite: Noten wieder nur unter dem Programm (kein «Meine Noten» oben). «Verwalter einladen» erkennt, wenn der hinterlegte Freigabelink zu einem anderen Ordner führt (kopiertes Archiv).
+- 2.28.0: Protokoll (Modul `protokoll.js`): wer hat wann was geändert, bei Stücken, Konzerten und Einstellungen, mit Suche und Filter; «Verlauf anzeigen» im Menü ⋯ von Stück und Konzert. Gespeichert pro Monat in `_protokoll/` im Archiv. Änderungen direkt in OneDrive oder mit älteren Versionen erscheinen nicht.
+- 2.27.0: Einladungslink für Verwalter (Einstellungen › Archiv und Konto › «Verwalter einladen», Modul `einladung.js`): öffnet die App und verbindet nach der Anmeldung gleich das Archiv. Die App prüft den Freigabelink und warnt, wenn er für alle offen ist.
+- 2.26.0: Einfachere Bedienung. Konzert: ein Knopf «Für Mitglieder freigeben» statt «Aktualisieren», «Mappen aktualisieren» und «Mitgliederseite aktualisieren»; darüber steht, welchen Stand die Mitglieder sehen und was noch nicht freigegeben ist (`mp.pr`, `relInfo`). Unter jedem Stück im Programm steht, ob die Stimmen bereit sind, mit Link zum Erkennen oder Prüfen. Suche immer im ganzen Archiv, unabhängig von Wortreihenfolge und Akzenten. «Angaben fehlen» zählt den Arrangeur nicht mehr. Übersicht: Kennzahlen anklickbar, «Neues Konzert» direkt dort. Mitgliederseite: «Meine Noten» für die gemerkte Stimme ganz oben, bei «Ganzes Konzert» steht «2 von 3 Stücken» und was nicht dabei ist.
 - 2.25.1: Mitgliederseite sofort aktuell: liest die Linkliste über die GitHub-Schnittstelle (raw.githubusercontent.com hielt bis 5 Minuten eine alte Fassung, bleibt als Ersatz). Stimmen mit nur einem Stück: keine Mappe, die Stimme selbst wird verlinkt; die Mitgliederseite zeigt dann nur dieses Stück. Nach dem Bearbeiten eines Stücks in einem veröffentlichten Konzert (z. B. Dauer) wird die Mitgliederseite automatisch neu veröffentlicht.
 - 2.25.0: PDFs hineinziehen geht auch beim Bearbeiten eines Stücks (Hochladen beim Speichern) und im Reiter «Noten» (sofort).
 - 2.24.0: Bei «Neues Stück» lassen sich PDFs auch ins Fenster ziehen. Gewählte Dateien stehen als Liste und lassen sich einzeln entfernen.

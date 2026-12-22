@@ -1,7 +1,7 @@
 // Modul Einstellungen: Darstellung (automatisch, hell, dunkel), Akzentfarbe (Browser) und Standardfarbe (Archiv, cfg.acc),
 // Besetzung (für das ganze Archiv in _notenarchiv.json unter cfg.bes, siehe bes() in noten.js)
-// Aufbau in Reitern: Allgemein (Aussehen, Hilfe), Besetzung, Mitglieder, Archiv und Konto. Bei jedem Bereich steht, für wen er gilt.
-const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder und Suche'],['konto','Archiv und Konto']];
+// Aufbau in Reitern: Allgemein (Aussehen, Hilfe), Besetzung, Mitglieder, Archiv und Konto, Protokoll. Bei jedem Bereich steht, für wen er gilt.
+const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder und Suche'],['konto','Archiv und Konto'],['prot','Protokoll']];
 const scope=all=>`<span class="scope ${all?'all':''}">${all?'gilt für alle':'nur dieser Browser'}</span>`;
 VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'',da=(S.M.cfg&&S.M.cfg.acc)||'indigo',dn=(ACC.find(x=>x[0]===da)||ACC[0]),tab=STABS.find(x=>x[0]===S.stab)?S.stab:'allg';
  const sw=(k,n,L,D,on,act,lab)=>`<button class="sw ${on?'on':''}" data-a="${act}" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${on}" aria-label="${lab||n}"><i>${on?'✓':''}</i><span>${n}</span></button>`;
@@ -13,8 +13,9 @@ VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStor
    <label class="setsel">Standardfarbe des Archivs ${scope(1)}<select id="set_dacc" class="wa">${ACC.map(([k,n])=>`<option value="${k}" ${da===k?'selected':''}>${n}</option>`).join('')}</select><small class="mu">Gilt für alle ohne eigene Farbe und für die Mitgliederseite.</small></label></div></div>
   ${typeof hSetPan==='function'?hSetPan():''}`;
  else if(tab==='bes')body=besPan();
+ else if(tab==='prot')body=typeof prPan==='function'?prPan():'';
  else if(tab==='mg')body=(typeof mlPan==='function'?mlPan():'')+(typeof ghPan==='function'?ghPan():'')+(typeof vlPan==='function'?vlPan()+ytPan():'')||'<p class="mu">Nicht verfügbar.</p>';
- else body=`<div class="pan"><h3>Archiv und Konto</h3><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div>`;
+ else body=`<div class="pan"><h3>Archiv und Konto</h3><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div>${typeof invPan==='function'?invPan():''}`;
  return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg"><div class="ptabs" role="tablist">${STABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-a="stab" data-v="${k}">${l}</button>`).join('')}</div>${body}</div>`};
 document.addEventListener('change',e=>{if(e.target.id==='set_dacc')A.setDAcc(e.target.value)});
 // Ort des Archivs im Klartext (rootPath aus onedrive.js), wird einmal pro Verbindung abgefragt
@@ -24,8 +25,8 @@ function folderInfo(){const r=S.root;if(!r)return'<small>–</small>';const i=S.
 Object.assign(A,{
  setTheme(v){localStorage.setItem('na_theme',v);applyTheme();render()},
  setAcc(v){v?localStorage.setItem('na_acc',v):localStorage.removeItem('na_acc');applyTheme();render()},
- stab(v){S.stab=v;S.be=S.beT=null;render()},
- setDAcc(v){setCfg({acc:v});applyTheme();render();toast('Standardfarbe des Archivs gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
+ stab(v){if(typeof prNew==='function')prNew();S.stab=v;S.be=S.beT=null;render()},
+ setDAcc(v){lgE(setCfg({acc:v}),'Standardfarbe','Geändert auf '+(ACC.find(x=>x[0]===v)||['',v])[1]);applyTheme();render();toast('Standardfarbe des Archivs gespeichert');if(typeof mgPubBg==='function'&&S.C.some(c=>c.mp||(S.M.concerts[c.name]||{}).mp))mgPubBg()},
 });
 SAFE.add('setTheme');SAFE.add('setAcc');SAFE.add('stab');
 
@@ -34,7 +35,7 @@ SAFE.add('setTheme');SAFE.add('setAcc');SAFE.add('stab');
 const beUse=k=>S.data.filter(x=>{const st=m(x).st;return st&&st.v.some(v=>vBase(v)===k)}).length;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const nV=b=>b.reduce((a,g)=>a+g.v.length,0);
-const setCfg=o=>{S.M.cfg={...(S.M.cfg||{}),...o};saveM()};
+const setCfg=o=>{S.M.cfg={...(S.M.cfg||{}),...o};return saveM()};
 function besPan(){const e=S.be;
  if(!e){const L=learned(),lk=Object.keys(L);
   return`<div class="pan"><h3>Besetzung ${scope(1)}</h3><p class="mu mb10">Stimmen für die Stimmen-Erkennung, den Druck und die Anzeige fehlender Stimmen.</p>${bes().map(g=>`<div class="it"><span><b>${esc(g.g)}</b><small>${esc(g.v.map(v=>v.n).join(', ')||'Keine Stimmen')}</small></span></div>`).join('')||'<p class="mu">Keine Stimmen festgelegt.</p>'}
@@ -48,8 +49,8 @@ function besPan(){const e=S.be;
  <p class="mu mb10">Für die Brass-Band-Stimmen gibt es eine eingebaute Erkennung (deutsch und englisch). Für eigene Stimmen Suchwörter angeben, wie sie auf den Noten stehen, durch Komma getrennt. Die Zahl ist die Standardanzahl beim Drucken.</p>
  ${e.map((g,gi)=>`<div class="beg"><div class="row nw"><input data-bg="${gi}" value="${esc(g.g)}" class="f2" aria-label="Name des Registers" placeholder="Name des Registers">${mv('g',gi)}<button class="mini del" data-a="beDel" data-v="g,${gi}" title="Register löschen" aria-label="Register löschen">${IC.del}</button></div>
   ${g.v.map((v,vi)=>`<div class="bev"><input data-bn="${gi},${vi}" value="${esc(v.n)}" aria-label="Name der Stimme" placeholder="Name der Stimme"><input data-bw="${gi},${vi}" value="${esc((v.w||[]).join(', '))}" placeholder="${BN[v.k]?'Weitere Suchwörter (optional)':'Suchwörter, z. B. ALPHORN'}" aria-label="Suchwörter für ${esc(v.n)}"><input type="number" min="0" max="30" data-bc="${gi},${vi}" value="${v.c!=null?v.c:1}" title="Standardanzahl beim Drucken" aria-label="Standardanzahl beim Drucken für ${esc(v.n)}"><span class="row nw">${mv('v',gi+','+vi)}<button class="mini del" data-a="beDel" data-v="v,${gi},${vi}" title="Stimme entfernen" aria-label="Stimme entfernen">${IC.rm}</button></span></div>`).join('')}
-  <button class="lk mini mt8" data-a="beAddV" data-v="${gi}">+ Stimme hinzufügen</button></div>`).join('')}
- <div class="row sp mt"><button class="b" data-a="beAddG">+ Register hinzufügen</button><div class="row"><button class="b" data-a="beCancel">Abbrechen</button><button class="b p" data-a="beSave">Speichern</button></div></div></div>`}
+  <button class="b sm mt8" data-a="beAddV" data-v="${gi}">Stimme hinzufügen</button></div>`).join('')}
+ <div class="row sp mt"><button class="b" data-a="beAddG">Register hinzufügen</button><div class="row"><button class="b" data-a="beCancel">Abbrechen</button><button class="b p" data-a="beSave">Speichern</button></div></div></div>`}
 document.addEventListener('input',e=>{const t=e.target,b=S.be;if(!b)return;
  if(t.id==='beTn'&&S.beT)S.beT.n=t.value;
  else if(t.dataset.bg!=null)b[+t.dataset.bg].g=t.value;
@@ -72,13 +73,13 @@ Object.assign(A,{
  beSave(){const b=S.be,T=S.beT||{t:'bes'};if(b.some(g=>!g.g.trim()))return toast('Bitte jedem Register einen Namen geben',1);if(b.some(g=>g.v.some(v=>!v.n.trim())))return toast('Bitte jeder Stimme einen Namen geben',1);
   b.forEach(g=>{g.g=g.g.trim();g.v.forEach(v=>{v.n=v.n.trim();if(!v.w||!v.w.length)delete v.w})});
   if(T.t==='tpl'){const n=(T.n||'').trim();if(!n)return toast('Bitte der Vorlage einen Namen geben',1);const l=clone(tpls());if(l.some((t,i)=>i!==T.i&&t.n.toLowerCase()===n.toLowerCase()))return toast('Eine Vorlage mit diesem Namen gibt es schon',1);
-   if(T.i<0)l.push({n,bes:b});else l[T.i]={n,bes:b};setCfg({tpl:l});S.be=S.beT=null;render();return toast('Vorlage gespeichert')}
-  setCfg({bes:b});S.be=S.beT=null;render();toast('Besetzung gespeichert')},
+   if(T.i<0)l.push({n,bes:b});else l[T.i]={n,bes:b};lgE(setCfg({tpl:l}),'Vorlagen für die Besetzung',`«${n}» `+(T.i<0?'angelegt':'geändert'));S.be=S.beT=null;render();return toast('Vorlage gespeichert')}
+  lgE(setCfg({bes:b}),'Besetzung','Geändert');S.be=S.beT=null;render();toast('Besetzung gespeichert')},
  tplNew(){S.be=[];S.beT={t:'tpl',i:-1,n:''};render();const i=$('#beTn');if(i)i.focus()},
  tplFromBes(){S.be=clone(bes());S.beT={t:'tpl',i:-1,n:''};render();const i=$('#beTn');if(i)i.focus()},
  tplEdit(i){const t=tpls()[+i];S.be=clone(t.bes);S.beT={t:'tpl',i:+i,n:t.n};render()},
- async tplDel(i){const t=tpls()[+i];if(!await sure('Vorlage löschen?',`Die Vorlage «${esc(t.n)}» wird für alle gelöscht. Die aktuelle Besetzung bleibt unverändert.`,'Löschen'))return;const l=clone(tpls());l.splice(+i,1);setCfg({tpl:l});render();toast('Vorlage gelöscht')},
- async tplUse(i){const t=tpls()[+i];if(!await sure('Vorlage übernehmen?',`Die Besetzung wird durch die Vorlage «${esc(t.n)}» ersetzt (${pl(nV(t.bes),'Stimme','Stimmen')}). Bereits erkannte Stimmen bei den Stücken bleiben erhalten.`,'Übernehmen'))return;setCfg({bes:clone(t.bes)});render();toast('Besetzung übernommen')},
- lrnDel(k){const L={...learned()};delete L[k];setCfg({learn:L});render()},
- async lrnClr(){if(!await sure('Alles Gelernte vergessen?','Die Stimmen-Erkennung arbeitet danach wieder nur mit der eingebauten Erkennung und den Suchwörtern.','Vergessen'))return;setCfg({learn:{}});render()},
+ async tplDel(i){const t=tpls()[+i];if(!await sure('Vorlage löschen?',`Die Vorlage «${esc(t.n)}» wird für alle gelöscht. Die aktuelle Besetzung bleibt unverändert.`,'Löschen'))return;const l=clone(tpls());l.splice(+i,1);lgE(setCfg({tpl:l}),'Vorlagen für die Besetzung',`«${t.n}» gelöscht`);render();toast('Vorlage gelöscht')},
+ async tplUse(i){const t=tpls()[+i];if(!await sure('Vorlage übernehmen?',`Die Besetzung wird durch die Vorlage «${esc(t.n)}» ersetzt (${pl(nV(t.bes),'Stimme','Stimmen')}). Bereits erkannte Stimmen bei den Stücken bleiben erhalten.`,'Übernehmen'))return;lgE(setCfg({bes:clone(t.bes)}),'Besetzung',`Vorlage «${t.n}» übernommen`);render();toast('Besetzung übernommen')},
+ lrnDel(k){const L={...learned()};delete L[k];lgE(setCfg({learn:L}),'Stimmen-Erkennung',`Gelernte Beschriftung «${k}» vergessen`);render()},
+ async lrnClr(){if(!await sure('Alles Gelernte vergessen?','Die Stimmen-Erkennung arbeitet danach wieder nur mit der eingebauten Erkennung und den Suchwörtern.','Vergessen'))return;lgE(setCfg({learn:{}}),'Stimmen-Erkennung','Alles Gelernte vergessen');render()},
 });

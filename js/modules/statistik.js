@@ -55,10 +55,10 @@ NAV.push({view:'statistik',label:'Statistik',count:()=>Object.keys(H()).length||
 
 // Dialog für eine Aufführung: anzeigen, nachtragen, bearbeiten
 let HE=null; // {k, name, date, items:[{id,t}]}
-function hDlg(){const d=$('#dlg'),q=(HE.q||'').toLowerCase().trim(),r=q?S.data.filter(x=>!HE.items.some(i=>i.id===x.id)&&`${m(x).title} ${m(x).composer} ${nice(x.g)}`.toLowerCase().includes(q)).slice(0,8):[];
+function hDlg(){const d=$('#dlg'),q=(HE.q||'').trim(),hit=hits(q),r=q?S.data.filter(x=>!HE.items.some(i=>i.id===x.id)&&hit(`${m(x).title} ${m(x).composer} ${nice(x.g)}`)).slice(0,8):[];
  d.className='';d.innerHTML=`<h2>${HE.k?'Aufführung bearbeiten':'Aufführung nachtragen'}</h2><label>Name<input id="h_n" value="${esc(HE.name)}" placeholder="z. B. Jahreskonzert 2019"></label><label>Datum<input id="h_d" type="date" value="${esc(HE.date)}"></label>
  <h3>Programm (${HE.items.length})</h3>${HE.items.map((i,k)=>`<div class="it"><b class="nr">${k+1}</b><span>${esc(hTitle(i))}</span><button class="mini del" data-a="hrm" data-v="${k}" title="Entfernen" aria-label="Entfernen">${IC.rm}</button></div>`).join('')}
- <input id="h_q" class="mt" placeholder="Stück suchen und hinzufügen …" value="${esc(HE.q||'')}" autocomplete="off"><div id="h_r">${r.map(x=>`<div class="it"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><button class="b sm" data-a="hadd" data-v="${esc(x.id)}">+ Hinzufügen</button></div>`).join('')}</div>
+ <input id="h_q" class="mt" placeholder="Stück suchen und hinzufügen …" value="${esc(HE.q||'')}" autocomplete="off"><div id="h_r">${r.map(x=>`<div class="it"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><button class="b sm" data-a="hadd" data-v="${esc(x.id)}">Hinzufügen</button></div>`).join('')}</div>
  <div class="row dlgb">${HE.k?'<button class="b dg" data-a="hdel">Löschen</button>':''}<button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="hsave">Speichern</button></div>`;
  if(!d.open)d.showModal()}
 const hKeep=()=>{if($('#h_n')){HE.name=$('#h_n').value;HE.date=$('#h_d').value}};
@@ -72,8 +72,8 @@ Object.assign(A,{
  hadd(id){hKeep();const x=byId(id);HE.items.push({id,t:m(x).title});HE.q='';hDlg();$('#h_q').focus()},
  hrm(k){hKeep();HE.items.splice(+k,1);hDlg()},
  hsave(){hKeep();const name=HE.name.trim();if(!name)return toast('Bitte einen Namen eingeben',1);if(!/^\d{4}-\d{2}-\d{2}$/.test(HE.date))return toast('Bitte ein Datum wählen',1);if(!HE.items.length)return toast('Bitte mindestens ein Stück hinzufügen',1);
-  const old=HE.k&&H()[HE.k];H()[HE.k||hid()]={name,date:HE.date,c:old?old.c:'',items:HE.items.map(i=>({id:i.id,t:hTitle(i)}))};saveM();$('#dlg').close();HE=null;S.view='statistik';render();toast('Aufführung gespeichert')},
- async hdel(){if(!await sure('Aufführung löschen?',`«${esc(HE.name)}» wird aus der Statistik entfernt.`))return;delete H()[HE.k];saveM();$('#dlg').close();HE=null;render();toast('Aufführung gelöscht')},
+  const old=HE.k&&H()[HE.k];H()[HE.k||hid()]={name,date:HE.date,c:old?old.c:'',items:HE.items.map(i=>({id:i.id,t:hTitle(i)}))};lg(saveM(),{k:'e',i:'',o:'Statistik',t:`Aufführung «${name}» (${fmt(HE.date)}) `+(old?'geändert':'nachgetragen'),x:HE.items.map(i=>i.id)});$('#dlg').close();HE=null;S.view='statistik';render();toast('Aufführung gespeichert')},
+ async hdel(){if(!await sure('Aufführung löschen?',`«${esc(HE.name)}» wird aus der Statistik entfernt.`))return;delete H()[HE.k];lgE(saveM(),'Statistik',`Aufführung «${HE.name}» gelöscht`);$('#dlg').close();HE=null;render();toast('Aufführung gelöscht')},
  // Dauer aus einer Demoaufnahme eines Konzerts übernehmen, in dem das Stück vorkommt
  async sugDur(){const x=byId(S.sel),t=norm(m(x).title),cs=S.C.filter(c=>inC(c,x)&&(c.audio||c.ha));if(!cs.length)return toast('Das Stück ist in keinem Konzert mit Demoaufnahmen',1);
   const found=await work('Demoaufnahmen werden gesucht …',async()=>{const o=[];for(const c of cs){if(typeof loadAudio==='function')await loadAudio(c);for(const a of c.au||[]){const n=norm(a.n.replace(/\.[a-z0-9]+$/i,'').replace(/^\d+\s*[-_.]?\s*/,''));if(n&&(n.includes(t)||t.includes(n)))o.push(a)}}return o});

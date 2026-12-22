@@ -3,10 +3,10 @@
 // («Cornet 1/01 - Titel.pdf»), druckfertig mit ntPrint (noten.js).
 // Für jede dieser PDFs erstellt die App einen Freigabelink «Nur ansehen, jeder mit dem Link» (Graph createLink). Die Dateien
 // werden beim Aktualisieren überschrieben statt neu angelegt, so bleiben die Links gleich. Alle Links der Konzerte kommen als
-// Linkliste mitglieder.json in ein GitHub-Repository (Token nur im Browser des Verwalters); die Mitgliederseite
+// Linkliste mitglieder.json in ein GitHub-Repository (Token im Archiv); die Mitgliederseite
 // (mitglieder.html, js/mitglieder.js) liest sie ohne Anmeldung.
 // Gespeichert in _notenarchiv.json: concerts[name].mp = {d: erstellt (ISO), sig: Prüfsumme, o: {paper, grow}, n: Stimmen,
-// skip: [Titel ohne PDFs], l: {Stimme: [Link ganze Mappe, [[Nr, Titel, Link], …]]}, og: [[Nr, Titel, [[Datei, Link], …]], …] =
+// skip: [Titel ohne PDFs], pr: [Programm bei der Freigabe, Ordnernamen ohne Nummer], l: {Stimme: [Link ganze Mappe, [[Nr, Titel, Link], …]]}, og: [[Nr, Titel, [[Datei, Link], …]], …] =
 // Stücke ohne Stimmen-Erkennung mit ihren ganzen Original-PDFs (Kopie in «Mappen/Originale/NN - Titel/»)}; cfg.ml = Ordnerlink auf
 // «Aktuelle Literatur» (automatisch beim Veröffentlichen); cfg.mg = {repo, t: zuletzt veröffentlicht (ISO), tk: GitHub-Token}. Der Token liegt im Archiv,
 // damit jeder Verwalter-Browser veröffentlichen kann (Mitglieder sehen _notenarchiv.json nicht; Token nur für dieses Repository).
@@ -23,8 +23,7 @@ const ghTok=()=>{if(mgCfg().tk)return mgCfg().tk;try{return localStorage.getItem
 const mgSet=o=>{const g={...mgCfg(),...o};for(const k in g)if(g[k]==null)delete g[k];S.M.cfg={...(S.M.cfg||{}),mg:g}};
 // Adresse der Mitgliederseite (liegt neben der App); bei einem anderen Repository als Standard mit ?r=
 const mgUrl=()=>location.origin+(DEV&&S.echt?location.pathname.replace(/\/notenarchiv-dev\//i,'/Notenarchiv-prod/'):location.pathname).replace(/[^/]*$/,'')+'mitglieder.html'+(mgCfg().repo?'?r='+encodeURIComponent(mgCfg().repo):'');
-// Prüfsumme über alles, was die Mappen bestimmt: Name, Programm, Besetzung, Darstellung. Neue Kopien eines Stücks im Konzert
-// («Aktualisieren») erneuern die Mappen gleich selbst (mpAuto).
+// Prüfsumme über alles, was die Mappen bestimmt: Name, Programm, Besetzung, Darstellung
 function mpSig(c,o){return mpH(JSON.stringify([c.name,c.items.map(base),besVoices().map(v=>v.k),o.paper,!!o.grow]))}
 // Zustand: 'none' | 'ok' | 'old'
 const mpState=c=>{const mp=mpOf(c);return!mp?'none':!mp.dirty&&mp.sig===mpSig(c,mp.o||{})?'ok':'old'};
@@ -36,20 +35,33 @@ function mpPieces(c){const xs=[],org=[],skip=[];c.items.forEach((i,n)=>{const x=
 const mgShown=c=>{const mp=mpOf(c);return!!(mp&&mp.l&&(Object.keys(mp.l).length||(mp.og&&mp.og.length)))};
 
 /* ---------- Bereich in der Konzertansicht ---------- */
-function mapPan(c){if(!c.items.length)return'';const st=mpState(c),mp=mpOf(c),{org,skip}=mpPieces(c),ln=mpLink(),pub=mgCfg().t;
- const stat=st==='none'?`<p class="mu mb10">Noch keine Mappen. Die App legt im Konzertordner den Ordner «${MPD}» an, pro Stimme eine PDF mit dem ganzen Programm und einen Ordner mit den Stücken einzeln, und stellt die Links auf die Mitgliederseite.</p>`
-  :st==='old'?`<div class="warn row sp"><span>Die Mappen sind veraltet: Programm, Stimmen oder Besetzung wurden geändert.</span></div>`
-  :`<p class="mu mb10">Mappen für ${pl(mp.n||0,'Stimme','Stimmen')}, erstellt am ${fmt(mp.d.slice(0,10))}${mp.o&&mp.o.paper?' · '+(mp.o.paper==='auto'?'A4/A5':mp.o.paper):''}.</p>`;
-const on=mp&&!mp.l?'Für die Mitgliederseite fehlen die Links (Mappen aus einer älteren Version). Bitte «Mappen neu erstellen».':mp&&mp.l?(mgShown(c)?(pub&&pub>=mp.d?'Auf der Mitgliederseite.':'Noch nicht auf der Mitgliederseite.'+(ghTok()?'':' Dafür fehlt der GitHub-Zugang (Einstellungen).')):''):'';
- return`<div class="pan"><h3>Für Mitglieder</h3>${stat}
- ${org.length?`<p class="mu mb10">Ohne erkannte Stimmen, die Mitglieder bekommen die ganzen Original-PDFs: ${esc(org.map(o=>m(o.x).title).join(', '))}</p>`:''}
- ${skip.length?`<p class="mu mb10">Nicht in den Mappen: ${esc(skip.join(', '))}</p>`:''}
- ${on?`<p class="mu mb10">${on}</p>`:''}
- <div class="row"><button class="b" data-a="mpDlg">${st==='none'?'Mappen erstellen':st==='old'?'Mappen aktualisieren':'Mappen neu erstellen'}</button>${mp&&c.dir?'<button class="b" data-a="mpOpen">Mappen in OneDrive öffnen ↗</button>':''}${mp&&mp.l&&mgShown(c)&&ghTok()&&!(pub&&pub>=mp.d)?'<button class="b" data-a="mgPub">Mitgliederseite aktualisieren</button>':''}</div>
- <div class="it mt"><span>Mitgliederseite<small>${esc(mgUrl())}</small></span><button class="b sm" data-a="mgCopy">Link kopieren</button><button class="b sm" data-a="mgOpen">Öffnen ↗</button></div></div>`}
+// Was sehen die Mitglieder, und was ist noch nicht freigegeben? ch: Änderungen seit der letzten Freigabe als Text;
+// pub: die Freigabe steht auf der Mitgliederseite. mp.pr = Programm (Ordnernamen ohne Nummer) bei der letzten Freigabe
+function relInfo(c){const mp=mpOf(c),pub=mgCfg().t,ch=[];if(!mp||!mp.l)return{mp:null,ch,pub:false};
+ const now=c.items.map(base),T=b=>{const i=c.items.find(k=>base(k)===b),x=byId(i?srcOf(c,i):(byP(b)||{}).id);return x?m(x).title:b},L=a=>a.map(T).join(', '),add=mp.pr?now.filter(b=>!mp.pr.includes(b)):[];
+ if(mp.pr){const rm=mp.pr.filter(b=>!now.includes(b));if(add.length)ch.push('Neu im Programm: '+L(add));if(rm.length)ch.push('Aus dem Programm entfernt: '+L(rm));
+  if(now.filter(b=>!add.includes(b)).join('/')!==mp.pr.filter(b=>!rm.includes(b)).join('/'))ch.push('Reihenfolge geändert')}
+ const df=Object.keys(c.diff||{}).filter(b=>now.includes(b)&&!add.includes(b));if(df.length)ch.push('Noten geändert: '+L(df));
+ if(!ch.length&&mpState(c)==='old')ch.push(mp.pr?'Titel, Konzertname oder Besetzung geändert':'Programm, Konzertname, Besetzung oder Noten geändert');
+ return{mp,ch,pub:!!(pub&&pub>=mp.d)}}
+const relDate=d=>new Date(d).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'});
+// Link zur Mitgliederseite, gleich im Konzert und in den Einstellungen: antippen öffnet sie, daneben «Link kopieren»
+const mgLink=()=>`<div class="mglk"><a href="${esc(mgUrl())}" target="_blank" rel="noopener"><b>Mitgliederseite öffnen ↗</b><small>${esc(mgUrl().replace(/^https?:\/\//,''))}</small></a><button class="b" data-a="mgCopy">Link kopieren</button></div>`;
+function mapPan(c){if(!c.items.length)return'';const r=relInfo(c),{org,skip}=mpPieces(c),tk=!!ghTok(),todo=!r.mp||r.ch.length||(tk&&!r.pub);
+ const stat=!r.mp?'<p class="mb10">Die Mitglieder sehen dieses Konzert noch nicht.</p>'
+  :r.ch.length?`<div class="warn"><b>${r.pub?`Die Mitglieder sehen den Stand vom ${relDate(r.mp.d)}.`:'Noch nicht auf der Mitgliederseite.'}</b><br>Noch nicht freigegeben:<ul class="rlc">${r.ch.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`
+  :r.pub?`<p class="mb10"><b class="isok">✓ Freigegeben.</b> Die Mitglieder sehen den aktuellen Stand vom ${relDate(r.mp.d)}.</p>`
+  :tk?'<div class="warn">Die Noten sind bereit, aber noch nicht auf der Mitgliederseite.</div>':'';
+ return`<div class="pan"><h3>Für Mitglieder</h3>${mgLink()}${stat}
+ ${tk?'':'<div class="warn row sp"><span>Für die Mitgliederseite fehlt noch der GitHub-Zugang.</span><button class="b sm" data-a="mgSetup">Einrichten</button></div>'}
+ ${org.length?`<p class="mu mb10">Ohne erkannte Stimmen, die Mitglieder bekommen die ganzen PDFs: ${esc(org.map(o=>m(o.x).title).join(', '))}</p>`:''}
+ ${skip.length?`<p class="mu mb10">Nicht dabei: ${esc(skip.join(', '))}</p>`:''}
+ ${todo?`<div class="row"><button class="b p" data-a="mgRel">${r.mp?'Änderungen freigeben':'Für Mitglieder freigeben'}</button></div>`:''}</div>`}
+// Einträge im Menü ⋯ des Konzerts
+const mapMenu=c=>mpOf(c)&&c.items.length?`<button role="menuitem" data-a="mgRel" data-v="1">Nochmals freigeben</button>${c.dir?'<button role="menuitem" data-a="mpOpen">Mappen in OneDrive öffnen ↗</button>':''}`:'';
 // Bereiche in den Einstellungen, Reiter «Mitglieder und Suche»: Mitglieder (mlPan) und GitHub-Zugang (ghPan)
-const mlPan=()=>{const ln=mpLink(),g=mgCfg();return`<div class="pan"><h3>Mitgliederseite ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Die Mitglieder öffnen die Mitgliederseite, wählen Konzert und Stimme und drucken ihre Noten, ohne Anmeldung. Die Links zu den PDFs entstehen beim Erstellen der Mappen eines Konzerts.</p>
- <div class="it"><span>Mitgliederseite<small><a href="${esc(mgUrl())}" target="_blank" rel="noopener">${esc(mgUrl())}</a></small></span><button class="b sm" data-a="mgCopy">Link kopieren</button><button class="b sm" data-a="mgOpen">Öffnen ↗</button></div>
+const mlPan=()=>{const ln=mpLink(),g=mgCfg();return`<div class="pan"><h3>Mitgliederseite ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Die Mitglieder öffnen die Mitgliederseite, wählen Konzert und Stimme und drucken ihre Noten, ohne Anmeldung. Die Links zu den PDFs entstehen, wenn du ein Konzert für die Mitglieder freigibst.</p>
+ ${mgLink()}
  <div class="it"><span>Linkliste auf GitHub<small>${esc(mgRepo())} · ${g.t?'zuletzt veröffentlicht am '+new Date(g.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}):'noch nie veröffentlicht'}</small></span><button class="b sm" data-a="mgRepoDlg">Ändern</button><button class="b sm" data-a="mgPub"${ghTok()?'':' disabled title="Zuerst den GitHub-Zugang hinterlegen"'}>Jetzt veröffentlichen</button></div>
 </div>`};
 const ghPan=()=>{const t=ghTok();return`<div class="pan"><h3>GitHub-Zugang ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Damit diese App die Linkliste für die Mitgliederseite ins Repository «${esc(mgRepo())}» schreiben kann. Der Schlüssel (Fine-grained Token) wird im Archiv gespeichert und gilt für alle Verwalter und Browser. Die Mitglieder sehen ihn nicht.</p>
@@ -140,9 +152,10 @@ async function mgAudio(cs){const hs=[];for(const c of cs){if(c.audio&&!c.au)awai
 // Dauer, Demoaufnahmen, Stimmen in Besetzungsreihenfolge, Stücke ohne Erkennung als ganze PDFs
 function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);return i<0?999:i};
  const k=S.C.filter(mgShown).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name,'de')).map(c=>{const mp=mpOf(c),lk=mp.lk||{};
-  return{n:c.name,d:c.date||'',
-   p:c.items.map((i,n)=>{const x=byId(srcOf(c,i)),md=x?m(x):{};return{nr:n+1,t:md.title||base(i),k:md.composer||'',a:md.arranger||'',du:md.dur||0}}),
-   au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>{const x=typeof pieceOfAudio==='function'?pieceOfAudio(c,a):null,i=x?c.items.findIndex(it=>srcOf(c,it)===x.id):-1;return{n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id],du:a.du||0,...(i>=0?{nr:i+1}:{})}}),
+  // Programm wie bei der letzten Freigabe, damit Nummern und Links zusammenpassen, auch wenn seither umgestellt wurde
+  const its=mp.pr||c.items;return{n:c.name,d:c.date||'',
+   p:its.map((i,n)=>{const x=byId(srcOf(c,i)),md=x?m(x):{};return{nr:n+1,t:md.title||base(i),k:md.composer||'',a:md.arranger||'',du:md.dur||0}}),
+   au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>{const x=typeof pieceOfAudio==='function'?pieceOfAudio(c,a):null,i=x?its.findIndex(it=>srcOf(c,it)===x.id):-1;return{n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id],du:a.du||0,...(i>=0?{nr:i+1}:{})}}),
    st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u])=>({n,u}))}))}});
  return{v:2,t:new Date().toISOString(),ml:mpLink(),ac:(S.M.cfg&&S.M.cfg.acc)||ACC[0][0],k}}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
@@ -163,31 +176,38 @@ async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Eins
 // im Hintergrund veröffentlichen (z. B. nach Löschen oder Umbenennen eines Konzerts), Fehler als Meldung
 const mgPubBg=()=>{if(ghTok())enq('Mitgliederseite',async()=>{try{await mgPublish(1);if(S.view==='concerts'||S.view==='settings')render()}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}})};
 
-// Mappen erstellen und Mitgliederseite aktualisieren; auto: nach «Aktualisieren» im Konzert
-async function mpRun(c,auto){if(!c)return;const o=MPOPT;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
- const r=await work(auto?'Mappen und Links werden aktualisiert …':'Mappen werden erstellt …',()=>mpMake(c,o));
- S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk}};saveM();
+// Mappen erstellen und Mitgliederseite aktualisieren
+async function mpRun(c,was){if(!c)return;const o=MPOPT;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
+ const r=await work('Noten werden für die Mitglieder bereitgestellt …',()=>mpMake(c,o));
+ S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk,pr:c.items.map(base)}};saveM();
  let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message}}
- render();toast((auto?'Mappen und Links aktualisiert':`Mappen für ${pl(r.n,'Stimme','Stimmen')} erstellt`)+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.made?`, ${pl(r.made,'Stück','Stücke')} ohne Einzel-PDFs neu gezeichnet`:'')+(r.skip.length?`, nicht dabei: ${r.skip.join(', ')}`:'')+(pub?', Mitgliederseite aktualisiert':'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)}
-// nach «Aktualisieren» im Konzert: bestehende Mappen und Links gleich erneuern
-const mpAuto=c=>mpOf(c)?mpRun(c,1):null;
+ lgK(1,c,(pub?'Für die Mitglieder freigegeben':'Noten für die Mitglieder erstellt, Mitgliederseite nicht aktualisiert')+(was&&was.length?' ('+was.join('; ')+')':''));
+ render();toast((pub?'Für die Mitglieder freigegeben: ':'Noten bereit: ')+pl(r.n,'Stimme','Stimmen')+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.made?`, ${pl(r.made,'Stück','Stücke')} ohne Einzel-PDFs neu gezeichnet`:'')+(r.skip.length?`, nicht dabei: ${r.skip.join(', ')}`:'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)}
+// «Für Mitglieder freigeben»: geänderte Stücke aus dem Archiv neu ins Konzert kopieren, Mappen und Links erneuern, veröffentlichen.
+// force (Menü «Nochmals freigeben»): auch wenn nichts geändert ist
+async function mgRelease(force){const nm=S.cid;let c=cur();if(!c)return;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
+ // zuerst laufende Arbeiten (z. B. Nummerierung) abwarten und den Vergleich mit dem Archiv frisch machen
+ await work('Änderungen werden gesucht …',async()=>{await Q.p;c=S.C.find(k=>k.name===nm);while(c&&c.chkRun)await new Promise(o=>setTimeout(o,100));await checkC(c)});
+ if(!c)return;const was=relInfo(c).ch,its=c.items.filter(i=>c.diff&&c.diff[base(i)]);
+ if(its.length)try{await work('Geänderte Stücke werden kopiert …',async()=>{for(let k=0;k<its.length;k++)await updItem(c,its[k],(t,f)=>prog(t+` (Stück ${k+1} von ${its.length})`,(k+f)/its.length))})}finally{render()}
+ const r=relInfo(c);if(!force&&!its.length&&r.mp&&!r.ch.length)return A.mgPub();
+ return mpRun(c,was)}
 Object.assign(A,{
- mpDlg(){return A.mpGo()},
- mpGo(){return mpRun(cur())},
- async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte die Mappen neu erstellen.',1)}},
- async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish()))toast('Mitgliederseite aktualisiert')}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
- mgOpen(){window.open(mgUrl(),'_blank','noopener')},
+ mgRel(v){return mgRelease(v==='1')},
+ mgSetup(){S.stab='mg';A.nav('settings')},
+ async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte das Konzert im Menü ⋯ nochmals freigeben.',1)}},
+ async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish())){lgE(1,'Mitgliederseite','Neu veröffentlicht');toast('Mitgliederseite aktualisiert')}}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
  async mgCopy(){try{await navigator.clipboard.writeText(mgUrl());toast('Link zur Mitgliederseite kopiert')}catch{toast('Kopieren nicht möglich. Link: '+mgUrl(),1)}},
  mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${mgFile()}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
   <label>Repository (besitzer/name)<input id="mg_r" value="${esc(mgRepo())}" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mgRepoSave">Speichern</button></div>`;d.showModal();$('#mg_r').focus()},
  mgRepoSave(){const v=$('#mg_r').value.trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/$/,'');if(!/^[\w.-]+\/[\w.-]+$/.test(v))return toast('Bitte in der Form «besitzer/name» eingeben',1);
-  mgSet({repo:v===MG_REPO?null:v,t:null});saveM();$('#dlg').close();render();toast('Gespeichert')},
+  mgSet({repo:v===MG_REPO?null:v,t:null});lgE(saveM(),'Mitgliederseite','Linkliste auf GitHub geändert: '+v);$('#dlg').close();render();toast('Gespeichert')},
  ghDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>GitHub-Zugang</h2><p class="mu mb10">Fine-grained Token mit Zugriff nur auf «${esc(mgRepo())}» und der Berechtigung «Contents: Read and write». Er wird im Archiv gespeichert und gilt für alle Browser.</p>
   <label>Token<input id="gh_t" type="password" placeholder="github_pat_…" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="ghSave">Speichern</button></div>`;d.showModal();$('#gh_t').focus()},
  async ghSave(){const v=$('#gh_t').value.trim();if(!v)return toast('Bitte den Token einfügen',1);
   try{const r=await work('Zugang wird geprüft …',()=>ghReq(`/repos/${mgRepo()}`,{tok:v}));if(!r)throw new Error(`Das Repository «${mgRepo()}» wurde nicht gefunden oder der Token hat keinen Zugriff darauf`);if(r.permissions&&!r.permissions.push)throw new Error('Der Token darf nicht schreiben («Contents: Read and write» wählen)')}
   catch(e){return toast(e.message,1)}
-  mgSet({tk:v});saveM();try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
- async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});saveM();try{localStorage.removeItem(GHK)}catch{}render()},
+  mgSet({tk:v});lgE(saveM(),'GitHub-Zugang','Hinterlegt');try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
+ async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});lgE(saveM(),'GitHub-Zugang','Entfernt');try{localStorage.removeItem(GHK)}catch{}render()},
 });
-SAFE.add('mpOpen');SAFE.add('mgCopy');SAFE.add('mgOpen');
+SAFE.add('mgSetup');SAFE.add('mpOpen');SAFE.add('mgCopy');

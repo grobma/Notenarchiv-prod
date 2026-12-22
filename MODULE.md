@@ -10,7 +10,7 @@ css/app.css                 gesamtes Aussehen, inkl. Handy-Ansicht und Dunkelmod
 js/core/                    Kern, wird von allen Modulen gebraucht
   config.js                 Version (VER, VERD), Client-ID (CFG), Icon, Design-Umschaltung
                             Testumgebung: DEV, eigener Ordner (LOCK) und Zwischenspeicher (IDBN), Balken (devBar)
-  util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work),
+  util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work), Suche (hits, fold),
                             IndexedDB (idb, idbClear), Dateiauswahl, Datum (fmt), Namenserkennung (parseName)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
@@ -32,13 +32,15 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   audio.js                  Demoaufnahmen pro Konzert
   mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
                             Freigabelinks pro PDF, Linkliste mitglieder.json auf GitHub (mgPublish, Token im Archiv cfg.mg.tk),
-                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Einstellungen (mlPan, ghPan)
+                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Stand und Freigabe (relInfo, mgRelease), Einstellungen (mlPan, ghPan)
 mitglieder.html             Mitgliederseite ohne Anmeldung; lädt nur css/app.css, js/core/config.js und js/mitglieder.js
 js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Repository MG_REPO oder ?r=) und zeigt Konzert › Stimme › PDFs
   vorschlaege.js            «Angaben suchen» im Stück-Formular: Funde aller Quellen sammeln (SG), gewichten (sgGroups), übernehmen
   online.js                 Online-Quellen dafür (ONLINE): Apple Music, YouTube, Wikipedia, Wind Repertory Project;
                             dazu «Verlage» über GitHub (startet werkzeug/verlage.mjs im Repository der Linkliste, Vorlage des Workflows: VLY)
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
+  einladung.js              Einladungslink für Verwalter (#archiv=…, cfg.inv): beim Start annehmen (invStart), Bereich in den Einstellungen (invPan)
+  protokoll.js              Protokoll: wer hat wann was geändert (_protokoll/JJJJ-MM.json), Ansicht und Verlauf pro Stück/Konzert
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
@@ -46,6 +48,8 @@ js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Re
   hilfe.js                  ?-Zeichen bei Überschriften, Maus-Hinweise, Hilfe-Assistent (Knopf unten rechts), Suche in HELP
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
+  stimmen-bg.js             Stimmen im Hintergrund vorbereiten (bgAdd, bgScan): Texterkennung vorab, Entwurf _stimmen_entwurf.json,
+                            den stStart sofort öffnet; stSave löscht ihn (bgDrop). Auslöser: neues Stück, Einsortieren, addToC
 lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html
 js/mitglieder-hilfe.js      Hilfe der Mitgliederseite (MHELP, ?-Knopf), nur Mitglieder-Funktionen; braucht core/hilfe-suche.js
 js/main.js                  Start der App, muss immer als letzte Datei geladen werden
@@ -89,6 +93,7 @@ Dann in `index.html` vor `main.js` eintragen:
 ## Regeln für Änderungen
 
 - **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, gemeinsame Einstellungen in `S.M.cfg`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
+- **Protokoll:** jede Änderung am Archiv mit `lgS(saveM(), x, 'Text')` (Stück), `lgK(…, c, 'Text')` (Konzert) oder `lgE(…, 'Bereich', 'Text')` (Einstellungen) festhalten. Der erste Wert ist das Versprechen von `saveM()`/`enq()`, das bei Erfolg 1 liefert.
 - **Dateien und Ordner:** über die Methoden von `GD`/`GF` (`getDirectoryHandle`, `getFileHandle`, `move`, `rename`, `del`) bzw. `put()`; längere Vorgänge mit `work('Text …', async()=>{…})` für den Fortschrittsbalken, Hintergrundarbeit mit `enq('Text', async()=>{…})`.
 - **Anzeigen:** Ansichten liefern HTML-Text; Werte aus dem Archiv immer mit `esc()` einsetzen. Nach einer Änderung `render()` aufrufen.
 - **Einheitliche Bedienung:**
@@ -99,11 +104,13 @@ Dann in `index.html` vor `main.js` eintragen:
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
   - **Ein Hauptknopf pro Ansicht** (`b p`): die wichtigste Aktion der Seite (z. B. «Neues Konzert», «PDF erstellen», «Stimmen erkennen»). Alles andere sind normale Knöpfe (`b`). «Neues Stück» oben ist ein normaler Knopf, damit der Hauptknopf der Seite hervorsticht.
+  - **Knopf oder Link:** Was etwas auslöst oder zu einer Liste führt, ist ein Knopf (`b`, in Zeilen `b sm`), auch neben Hinweisen. Links (`<a>`) sind nur Namen, die sich öffnen lassen (Stück, Konzert, PDF, Stimme, Webseite). Knopftexte ohne «+» davor.
   - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
   - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
   - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
+  - **Suchen** immer mit `hits(Suchtext)(Text)` (util.js), nie mit `includes()`: Akzente und Wortreihenfolge sind dann egal.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
 - **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen. Änderungen an der Mitgliederseite in `js/mitglieder-hilfe.js` nachführen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.

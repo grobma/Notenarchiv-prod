@@ -73,8 +73,8 @@ Object.assign(A,{
   <label>API-Schlüssel<input id="yt_k" type="password" placeholder="AIza…" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="ytSave">Speichern</button></div>`;d.showModal();$('#yt_k').focus()},
  async ytSave(){const v=$('#yt_k').value.trim();if(!v)return toast('Bitte den Schlüssel einfügen',1);
   try{await ytGet('videos',{part:'id',id:'dQw4w9WgXcQ'},v)}catch(e){return toast(e.status?'YouTube lehnt den Schlüssel ab. Ist die YouTube Data API aktiviert und die Website richtig eingetragen?':'YouTube ist gerade nicht erreichbar',1)}
-  S.M.cfg={...(S.M.cfg||{}),yt:v};saveM();$('#dlg').close();render();toast('YouTube-Suche ist eingerichtet')},
- async ytDel(){if(!await sure('YouTube-Schlüssel entfernen?','«Angaben suchen» fragt YouTube dann nicht mehr ab.','Entfernen'))return;const c={...S.M.cfg};delete c.yt;S.M.cfg=c;saveM();render()},
+  S.M.cfg={...(S.M.cfg||{}),yt:v};lgE(saveM(),'YouTube-Suche','Schlüssel hinterlegt');$('#dlg').close();render();toast('YouTube-Suche ist eingerichtet')},
+ async ytDel(){if(!await sure('YouTube-Schlüssel entfernen?','«Angaben suchen» fragt YouTube dann nicht mehr ab.','Entfernen'))return;const c={...S.M.cfg};delete c.yt;S.M.cfg=c;lgE(saveM(),'YouTube-Suche','Schlüssel entfernt');render()},
 });
 
 /* ---------- Selbst nachschauen ---------- */
