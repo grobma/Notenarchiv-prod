@@ -12,7 +12,9 @@
 // damit jeder Verwalter-Browser veröffentlichen kann (Mitglieder sehen _notenarchiv.json nicht; Token nur für dieses Repository).
 // Darstellung wie die Einzel-PDFs der Stimmen-Erkennung (ntPdf): A4, Karten A5, nicht vergrössert
 const MPOPT={paper:'auto',grow:false};
-const MPD='Mappen',MGF='mitglieder.json',GHK='na_gh';
+const MPD='Mappen',GHK='na_gh';
+// Testumgebung: eigene Linkliste, damit Tests die echte Mitgliederseite nicht überschreiben (ausser es ist der Produktions-Ordner verbunden)
+const mgTest=()=>DEV&&!S.echt,mgFile=()=>mgTest()?MGFD:MGFP;
 const mpOf=c=>(S.M.concerts[c.name]||{}).mp||null;
 const mpLink=()=>(S.M.cfg&&S.M.cfg.ml)||'';
 const mgCfg=()=>(S.M.cfg&&S.M.cfg.mg)||{};
@@ -20,7 +22,7 @@ const mgRepo=()=>mgCfg().repo||MG_REPO;
 const ghTok=()=>{if(mgCfg().tk)return mgCfg().tk;try{return localStorage.getItem(GHK)||''}catch{return''}};   // na_gh: Browser-Speicher aus 2.11.0
 const mgSet=o=>{const g={...mgCfg(),...o};for(const k in g)if(g[k]==null)delete g[k];S.M.cfg={...(S.M.cfg||{}),mg:g}};
 // Adresse der Mitgliederseite (liegt neben der App); bei einem anderen Repository als Standard mit ?r=
-const mgUrl=()=>location.origin+location.pathname.replace(/[^/]*$/,'')+'mitglieder.html'+(mgCfg().repo?'?r='+encodeURIComponent(mgCfg().repo):'');
+const mgUrl=()=>location.origin+(DEV&&S.echt?location.pathname.replace(/\/notenarchiv-dev\//i,'/Notenarchiv-prod/'):location.pathname).replace(/[^/]*$/,'')+'mitglieder.html'+(mgCfg().repo?'?r='+encodeURIComponent(mgCfg().repo):'');
 // Prüfsumme über alles, was die Mappen bestimmt: Name, Programm, Besetzung, Darstellung. Neue Kopien eines Stücks im Konzert
 // («Aktualisieren») erneuern die Mappen gleich selbst (mpAuto).
 function mpSig(c,o){return mpH(JSON.stringify([c.name,c.items.map(base),besVoices().map(v=>v.k),o.paper,!!o.grow]))}
@@ -121,7 +123,8 @@ async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{
  const L=need.length?await mpLinks(need,f=>prog('Freigabelinks werden erstellt …',(N-1+f)/N)):new Map();for(const h of all)lk[h.id]=plk[h.id]||L.get(h);
  const l={};for(const k of ks)l[k]=[lk[fs(k).all.id],fs(k).s.map(e=>[e.nr,e.t,lk[e.h.id]])];
  // Links auf Dateien, die nicht mehr verwendet werden (z. B. Archiv-Dateien aus 2.15.0, ersetzte Kopien), im Hintergrund aufheben
- const gone=Object.keys(plk).filter(id=>!lk[id]&&!(c.au||[]).some(a=>a.h&&a.h.id===id));if(gone.length)enq('Alte Freigabelinks entfernen',()=>mpRevoke(c.dir.drive,gone));
+ // (nicht in der Testumgebung: in einem kopierten Archiv gehören die gemerkten Links noch zu den Dateien der Produktion)
+ const gone=Object.keys(plk).filter(id=>!lk[id]&&!(c.au||[]).some(a=>a.h&&a.h.id===id));if(gone.length&&!mgTest())enq('Alte Freigabelinks entfernen',()=>mpRevoke(c.dir.drive,gone));
  return{n:ks.length,skip,l,og:og.map(([nr,t,fs])=>[nr,t,fs.map(([n,h])=>[n,lk[h.id]])]),pc,vh,lk,made,kept}}
 // «Jeder mit dem Link»-Freigaben einer Datei entfernen (nicht mehr vorhandene Dateien werden übersprungen)
 async function mpRevoke(drive,ids){for(const id of ids){try{const j=await gf(`/drives/${drive}/items/${id}/permissions`);for(const p of j.value||[])if(p.link&&p.link.scope==='anonymous')await gf(`/drives/${drive}/items/${id}/permissions/${p.id}`,{method:'DELETE'}).catch(()=>{})}catch{}}}
@@ -151,8 +154,8 @@ async function mlAuto(){if(mpLink()||!S.lit)return;try{const j=await gf(S.lit.ba
 async function mgPublish(quiet){if(!ghTok()){if(!quiet)toast('Zuerst in den Einstellungen den GitHub-Zugang hinterlegen',1);return false}
  await mlAuto();await mgAudio(S.C.filter(mgShown));
  const repo=mgRepo(),body=JSON.stringify(mgData(),null,1);
- for(let t=0;;t++){const cur=await ghReq(`/repos/${repo}/contents/${MGF}`);
-  try{await ghReq(`/repos/${repo}/contents/${MGF}`,{method:'PUT',body:JSON.stringify({message:'Mitgliederseite: Linkliste aktualisiert',content:b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});break}
+ for(let t=0;;t++){const cur=await ghReq(`/repos/${repo}/contents/${mgFile()}`);
+  try{await ghReq(`/repos/${repo}/contents/${mgFile()}`,{method:'PUT',body:JSON.stringify({message:'Mitgliederseite: Linkliste aktualisiert',content:b64(body),...(cur&&cur.sha?{sha:cur.sha}:{})})});break}
   catch(e){if((e.status===409||e.status===422)&&t<2)continue;throw e}}
  mgSet({t:new Date().toISOString()});saveM();return true}
 // im Hintergrund veröffentlichen (z. B. nach Löschen oder Umbenennen eines Konzerts), Fehler als Meldung
@@ -173,7 +176,7 @@ Object.assign(A,{
  async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish()))toast('Mitgliederseite aktualisiert')}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
  mgOpen(){window.open(mgUrl(),'_blank','noopener')},
  async mgCopy(){try{await navigator.clipboard.writeText(mgUrl());toast('Link zur Mitgliederseite kopiert')}catch{toast('Kopieren nicht möglich. Link: '+mgUrl(),1)}},
- mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${MGF}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
+ mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${mgFile()}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
   <label>Repository (besitzer/name)<input id="mg_r" value="${esc(mgRepo())}" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mgRepoSave">Speichern</button></div>`;d.showModal();$('#mg_r').focus()},
  mgRepoSave(){const v=$('#mg_r').value.trim().replace(/^https:\/\/github\.com\//i,'').replace(/\/$/,'');if(!/^[\w.-]+\/[\w.-]+$/.test(v))return toast('Bitte in der Form «besitzer/name» eingeben',1);
   mgSet({repo:v===MG_REPO?null:v,t:null});saveM();$('#dlg').close();render();toast('Gespeichert')},

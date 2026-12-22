@@ -73,6 +73,8 @@ Die App muss über **https** ausgeliefert werden, zum Beispiel mit GitHub Pages:
 
 Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder den Pfad im eigenen OneDrive eingeben (z. B. `Noten/Archiv`). Wer den Link verwendet, braucht Schreibrechte auf den Ordner.
 
+**Testversion:** `…/Notenarchiv-dev/` und die Produktion liegen auf derselben Webadresse, merken sich ihren Ordner aber getrennt. Für die Testversion in OneDrive einen eigenen Testordner anlegen (z. B. einige Genres kopieren) und dort verbinden. Der Balken oben zeigt die Testumgebung und den verbundenen Ordner. Die Anmeldung bei Microsoft gilt für beide.
+
 ### 4. Mitglieder
 
 Die Mitglieder öffnen die **Mitgliederseite** `…/mitglieder.html` (neben der App, Link unter Einstellungen › Mitglieder). Ohne Konto und ohne Anmeldung wählen sie Konzert und Stimme und öffnen die PDF in OneDrive, wo sie drucken oder herunterladen.
@@ -107,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.19.4** (21.12.2026)
+Aktuell: **2.20.0** (22.12.2026)
 
+- 2.20.0: Testumgebung klar von der Produktion getrennt. Die Testversion (`…/Notenarchiv-dev/`) merkt sich einen eigenen Ordner (`na_dev_loc`) und Zwischenspeicher und fragt beim ersten Start danach; die Produktion behält ihren. Oranger Balken «Testumgebung» mit Ordnername, «TEST» in Symbol und Tab-Titel. Rückfrage und roter Balken, wenn trotzdem der Produktions-Ordner verbunden wird. Eigene Linkliste `mitglieder-dev.json`, damit Tests die echte Mitgliederseite nicht überschreiben; Freigabelinks der Produktion werden aus einem kopierten Testarchiv nicht aufgehoben.
 - 2.19.4: Die Stücksuche im Konzert findet auch noch nicht einsortierte Stücke. «Einsortieren …» öffnet das Formular, «Einsortieren und hinzufügen» legt den Stückordner an und kopiert das Stück gleich ins Konzert.
 - 2.19.3: Mitgliederseite lädt ihre Dateien immer frisch (Zusatz ?v=, wechselt alle 5 Minuten), damit Mitglieder nach einem Update keine alte Version aus dem Browser-Speicher sehen.
 - 2.19.2: Die Suche findet auch Stücke, die noch nicht einsortiert sind (PDFs ohne Stückordner). Sie erscheinen über der Stückliste unter «Noch nicht einsortiert», mit PDF-Ansicht und Einsortieren direkt aus der Suche.

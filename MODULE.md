@@ -9,6 +9,7 @@ index.html                  Einstieg: lädt CSS und Skripte in fester Reihenfolg
 css/app.css                 gesamtes Aussehen, inkl. Handy-Ansicht und Dunkelmodus
 js/core/                    Kern, wird von allen Modulen gebraucht
   config.js                 Version (VER, VERD), Client-ID (CFG), Icon, Design-Umschaltung
+                            Testumgebung: DEV, eigener Ordner (LOCK) und Zwischenspeicher (IDBN), Balken (devBar)
   util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work),
                             IndexedDB (idb, idbClear), Dateiauswahl, Datum (fmt), Namenserkennung (parseName)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),

@@ -14,7 +14,7 @@ del:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d=
 // Einheitliche Rückfrage im Stil der App. ask(Titel, Text als HTML, [[Wert, Beschriftung, Klasse], …]) liefert den Wert oder null (Abbruch/Esc)
 function ask(title,text,btns){return new Promise(ok=>{let d=$('#ask');if(!d){d=document.createElement('dialog');d.id='ask';document.body.appendChild(d)}let val=null;d.innerHTML=`<h2>${esc(title)}</h2><p class="mu">${text}</p><div class="row dlgb">${btns.map(([,l,k],i)=>`<button class="b ${k||''}" data-ask="${i}">${esc(l)}</button>`).join('')}</div>`;d.onclick=e=>{const b=e.target.closest('[data-ask]');if(b){val=btns[+b.dataset.ask][0];d.close()}};d.onclose=()=>ok(val);d.showModal()})}
 const sure=(title,text,label)=>ask(title,text,[[false,'Abbrechen'],[true,label||'Löschen','dgf']]).then(v=>v===true);
-let DBP;const db=()=>DBP||(DBP=new Promise((o,e)=>{const r=indexedDB.open('notenarchiv',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>o(r.result);r.onerror=()=>{DBP=null;e(r.error)}}));
+let DBP;const db=()=>DBP||(DBP=new Promise((o,e)=>{const r=indexedDB.open(IDBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>o(r.result);r.onerror=()=>{DBP=null;e(r.error)}}));
 // Zwischenspeicher im Browser leeren (beim Abmelden)
 const idbClear=async()=>{try{const d=await db();await new Promise(o=>{const t=d.transaction('h','readwrite');t.objectStore('h').clear();t.oncomplete=t.onerror=o})}catch{}};
 const idb=async(k,v)=>{const d=await db();return new Promise(o=>{const s=d.transaction('h',v?'readwrite':'readonly').objectStore('h'),r=v?s.put(v,k):s.get(k);r.onsuccess=()=>o(r.result)})};
