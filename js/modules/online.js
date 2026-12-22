@@ -50,7 +50,7 @@ ONLINE.push({n:'Wind Repertory Project',async f({t,c}){const o=[],hs=((await onJ
 // Offizielle Schnittstelle mit eigenem API-Schlüssel (cfg.yt im Archiv, nie im Code). Gratis sind 100 Suchen pro Tag.
 const ytKey=()=>(S.M.cfg&&S.M.cfg.yt)||'',YT='https://www.googleapis.com/youtube/v3/';
 const ytGet=async(k,o,key=ytKey())=>{try{return await onJson(YT+k+'?'+qs({...o,key}),'origin')}catch(e){
- e.hint=/quota|rateLimit/i.test(e.why||'')||e.status===429?'YouTube: Die Suchen für heute sind aufgebraucht, morgen geht es wieder.':e.status===400||e.status===403?'YouTube lehnt den Schlüssel ab (Einstellungen › Mitglieder › YouTube-Suche).':'';throw e}};
+ e.hint=/quota|rateLimit/i.test(e.why||'')||e.status===429?'YouTube: Die Suchen für heute sind aufgebraucht, morgen geht es wieder.':e.status===400||e.status===403?'YouTube lehnt den Schlüssel ab (Einstellungen › Mitglieder und Suche › YouTube-Suche).':'';throw e}};
 const isoSec=d=>{const q=String(d||'').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return q?(+q[1]||0)*3600+(+q[2]||0)*60+(+q[3]||0):0};
 const htmlTxt=s=>new DOMParser().parseFromString(String(s||''),'text/html').body.textContent||'';
 // Kommt der ganze Stücktitel am Stück im Videotitel vor?
@@ -119,7 +119,7 @@ let vlBr='main',vlOk=null;   // Standardzweig des Repositorys; Workflow vorhande
 async function vlCheck(){const ok=!!await ghReq(`/repos/${mgRepo()}/contents/${VLF}`);if(!ok){const r=await ghReq(`/repos/${mgRepo()}`);if(r&&r.default_branch)vlBr=r.default_branch}return vlOk=ok}
 async function vlRead(id){const j=await ghReq(`/repos/${mgRepo()}/contents/verlage/${id}.json`);return j&&j.content?JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\s/g,''))))):null}
 async function vlGet(t,stop){const id=vlId(t),old=await vlRead(id);if(old&&Date.now()-Date.parse(old.at)<VLD*864e5&&(old.r.length||!old.err.length))return old;
- if(!vlOk&&!await vlCheck()){const e=new Error('Workflow fehlt');e.hint='Die Verlagssuche ist noch nicht eingerichtet (Einstellungen › Mitglieder › Verlagssuche).';throw e}
+ if(!vlOk&&!await vlCheck()){const e=new Error('Workflow fehlt');e.hint='Die Verlagssuche ist noch nicht eingerichtet (Einstellungen › Mitglieder und Suche › Verlagssuche).';throw e}
  await ghReq(`/repos/${mgRepo()}/dispatches`,{method:'POST',body:JSON.stringify({event_type:'verlage',client_payload:{id,t,test:String(DEV)}})});
  for(let k=0;k<30;k++){await new Promise(o=>setTimeout(o,k?4000:12000));if(stop&&stop())return null;const j=await vlRead(id);if(j&&(!old||j.at!==old.at))return j}
  const e=new Error('Zeit abgelaufen');e.hint='Die Verlage haben nicht rechtzeitig geantwortet. Bitte später nochmals suchen.';throw e}
@@ -138,7 +138,7 @@ function vlHints(r,{t,c,a,i}){const o=[],parts=s=>String(s).split(/,|&|\/| and |
  for(const x of r)if(x.g)add('e_g',genOf(x.g),.35,x);
  return o}
 ONLINE.push({n:'Verlage',on:vlOn,async f(q,stop){const j=await vlGet(q.t,stop);if(!j)return[];if(!j.r.length&&j.err.length>=3)throw new Error(j.err.join(', '));return vlHints(j.r,q)}});
-// Einstellungen › Mitglieder: Verlagssuche einrichten. GitHub öffnet die neue Datei fertig ausgefüllt, es braucht nur noch «Commit»
+// Einstellungen › Mitglieder und Suche: Verlagssuche einrichten. GitHub öffnet die neue Datei fertig ausgefüllt, es braucht nur noch «Commit»
 const vlPan=()=>{if(vlOn()&&vlOk===null&&!vlPan.busy){vlPan.busy=1;vlCheck().catch(()=>{vlOk=undefined}).finally(()=>{vlPan.busy=0;if(S.view==='settings')render()})}
  return`<div class="pan"><h3>Verlagssuche ${scope(1)}</h3><p class="mu mb10">«Angaben suchen» fragt damit auch Obrasso, brassband.co.uk, Lindner und Just Music ab. Die Suche läuft gratis bei GitHub im Repository «${esc(mgRepo())}» und braucht den GitHub-Zugang oben. Die gesuchten Titel sind dort öffentlich sichtbar.</p>
  <div class="it"><span>${!vlOn()?'<span class="mu">Zuerst den GitHub-Zugang hinterlegen</span>':vlOk?'✓ Eingerichtet':vlOk===null?'<span class="mu">Wird geprüft …</span>':vlOk===undefined?'Konnte nicht geprüft werden':'Noch nicht eingerichtet<small>GitHub öffnet eine fertige Datei. Dort nur «Commit changes» wählen und danach hier «Prüfen».</small>'}</span>${vlOn()&&!vlOk&&vlOk!==null?`<span class="row vlb"><a class="b sm" target="_blank" rel="noopener" href="https://github.com/${esc(mgRepo())}/new/${esc(vlBr)}?${esc(qs({filename:VLF,value:VLY}))}">Einrichten ↗</a><button class="b sm" data-a="vlTest">Prüfen</button></span>`:''}</div></div>`};

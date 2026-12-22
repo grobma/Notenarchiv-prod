@@ -77,11 +77,11 @@ Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder de
 
 ### 4. Mitglieder
 
-Die Mitglieder öffnen die **Mitgliederseite** `…/mitglieder.html` (neben der App, Link unter Einstellungen › Mitglieder). Ohne Konto und ohne Anmeldung wählen sie Konzert und Stimme und öffnen die PDF in OneDrive, wo sie drucken oder herunterladen.
+Die Mitglieder öffnen die **Mitgliederseite** `…/mitglieder.html` (neben der App, Link unter Einstellungen › Mitglieder und Suche). Ohne Konto und ohne Anmeldung wählen sie Konzert und Stimme und öffnen die PDF in OneDrive, wo sie drucken oder herunterladen.
 
 Einmal einrichten:
 
-1. Auf GitHub ein **öffentliches** Repository `Notenarchiv-mitglieder` anlegen (mit README, damit es einen Branch hat). Es enthält nur die Linkliste `mitglieder.json`. Ein anderer Name lässt sich unter Einstellungen › Mitglieder › Linkliste ändern; die Mitgliederseite bekommt ihn dann mit `?r=besitzer/name`.
+1. Auf GitHub ein **öffentliches** Repository `Notenarchiv-mitglieder` anlegen (mit README, damit es einen Branch hat). Es enthält nur die Linkliste `mitglieder.json`. Ein anderer Name lässt sich unter Einstellungen › Mitglieder und Suche › Linkliste ändern; die Mitgliederseite bekommt ihn dann mit `?r=besitzer/name`.
 2. GitHub › Settings › Developer settings › Personal access tokens › **Fine-grained tokens** › Generate new token: *Repository access* «Only select repositories» → `Notenarchiv-mitglieder`; *Permissions* → Repository permissions → **Contents: Read and write**. Ablaufdatum nach Wunsch (danach neu erstellen).
 3. In der App unter Einstellungen › Für das ganze Archiv › **GitHub-Zugang** den Token einfügen. Er wird in `_notenarchiv.json` gespeichert und gilt für alle Verwalter und Browser (die Mitglieder haben keinen Zugriff auf diese Datei).
 4. In einem Konzert **Mappen erstellen**. Die App erstellt pro PDF einen Nur-Lesen-Link und veröffentlicht die Linkliste.
@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.23.0** (22.12.2026)
+Aktuell: **2.23.1** (22.12.2026)
 
+- 2.23.1: Reiter «Mitglieder» in den Einstellungen heisst neu «Mitglieder und Suche».
 - 2.23.0: «Angaben suchen» ohne MusicBrainz (zu oft nicht erreichbar), dafür mit YouTube (Dauer, Arrangeur; kostenloser Schlüssel in den Einstellungen). Links «Selbst schauen» öffnen die Suche von YouTube, Spotify, SoundCloud, Ruh, HeBu, Frank und Lake Music mit dem Titel.
 - 2.22.0: «Angaben suchen» fragt auch Brass-Band-Verlage ab (Obrasso, brassband.co.uk, Lindner, Just Music). Weil deren Seiten im Browser gesperrt sind, läuft die Suche als GitHub-Workflow «Verlagssuche» im Repository der Mitglieder-Linkliste (`werkzeug/verlage.mjs`, Ergebnis unter `verlage/`). Einmalige Einrichtung unter Einstellungen › Mitglieder.
 - 2.21.0: Ein Knopf «Angaben suchen» ersetzt «Vorschlag aus Ordnername» und «Aus PDF lesen». Er durchsucht Namen, Noten, Archiv, Demoaufnahmen und das Internet und schlägt Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer vor, mit Quelle und Sicherheit. Ausgefüllte Felder bleiben, bis man etwas anderes wählt. Online-Quellen im neuen Modul `online.js`.

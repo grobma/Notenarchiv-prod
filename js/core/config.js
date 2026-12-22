@@ -24,7 +24,7 @@ const applyTheme=k=>{const t=localStorage.getItem('na_theme')||'auto',r=document
  // Symbol für den Home-Bildschirm (PNG)
  const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle=L;x.fillRect(0,0,180,180);x.drawImage(i,0,0,180,180);let l=document.querySelector('link[rel=apple-touch-icon]');if(!l){l=document.createElement('link');l.rel='apple-touch-icon';document.head.appendChild(l)}l.href=c.toDataURL('image/png')};i.src=ICON;
  return a[0]};applyTheme();
-const VER='2.23.0',VERD='22.12.2026';
+const VER='2.23.1',VERD='22.12.2026';
 // Repository mit der Linkliste für die Mitgliederseite (mitglieder.json); änderbar in den Einstellungen (cfg.mg.repo)
 const MG_REPO='grobma/Notenarchiv-mitglieder';
 const CFG={clientId:'6ea3f370-5ea4-400b-94ca-7a42aa3bcbbb',authority:'https://login.microsoftonline.com/common'};

@@ -1,7 +1,7 @@
 // Modul Einstellungen: Darstellung (automatisch, hell, dunkel), Akzentfarbe (Browser) und Standardfarbe (Archiv, cfg.acc),
 // Besetzung (für das ganze Archiv in _notenarchiv.json unter cfg.bes, siehe bes() in noten.js)
 // Aufbau in Reitern: Allgemein (Aussehen, Hilfe), Besetzung, Mitglieder, Archiv und Konto. Bei jedem Bereich steht, für wen er gilt.
-const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder'],['konto','Archiv und Konto']];
+const STABS=[['allg','Allgemein'],['bes','Besetzung'],['mg','Mitglieder und Suche'],['konto','Archiv und Konto']];
 const scope=all=>`<span class="scope ${all?'all':''}">${all?'gilt für alle':'nur dieser Browser'}</span>`;
 VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStorage.getItem('na_acc')||'',da=(S.M.cfg&&S.M.cfg.acc)||'indigo',dn=(ACC.find(x=>x[0]===da)||ACC[0]),tab=STABS.find(x=>x[0]===S.stab)?S.stab:'allg';
  const sw=(k,n,L,D,on,act,lab)=>`<button class="sw ${on?'on':''}" data-a="${act}" data-v="${k}" style="--sw:${L};--swd:${D}" aria-pressed="${on}" aria-label="${lab||n}"><i>${on?'✓':''}</i><span>${n}</span></button>`;
