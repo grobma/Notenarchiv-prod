@@ -4,7 +4,10 @@
 // Gesendet werden nur Titel und Namen, nie Dateien oder Angaben zum Verein.
 const ONLINE=[],ONC=new Map();
 async function onJson(u){if(ONC.has(u))return ONC.get(u);const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
- try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();ONC.set(u,j);return j}finally{clearTimeout(t)}}
+ try{const get=()=>fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});let r=await get();
+  // Dienst überlastet: einmal kurz warten und nochmals versuchen
+  if(r.status===503||r.status===429){await new Promise(o=>setTimeout(o,2000));r=await get()}
+  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();ONC.set(u,j);return j}finally{clearTimeout(t)}}
 const qs=o=>new URLSearchParams(o).toString();
 const surname=n=>{const w=String(n||'').trim().split(/\s+/);return w[w.length-1]||''};
 // Aufnahmen von Blasmusik: deren Länge passt zum Arrangement, die der Originalaufnahme nur ungefähr
@@ -35,20 +38,25 @@ ONLINE.push({n:'Apple Music',async f({t,c}){const get=async q=>((await onJson('h
 
 // Wikipedia (deutsch und englisch): Komponist und Art des Stücks aus der Einleitung
 const NAME="(\\p{Lu}[\\p{L}.'’-]+(?:\\s+(?:de|van|von|der|di|la))*(?:\\s+\\p{Lu}[\\p{L}.'’-]+){1,3})";
-const wikiBy={de:new RegExp('(?:komponiert\\p{L}*|Komponisten|Musik|Marsch|Lied|Stück|Werk|Walzer|Polka)\\s+(?:von|des)?\\s*(?:\\p{L}+(?:en|er)\\s+Komponisten\\s+)?'+NAME,'u'),en:new RegExp('(?:composed|written|music|march|song|piece|work|waltz)\\s+(?:in \\d{4}\\s+)?by\\s+(?:the\\s+)?(?:\\p{L}+\\s+)?(?:composer\\s+)?'+NAME,'u')};
-ONLINE.push({n:'Wikipedia',async f({t,c}){const o=[],r=await Promise.allSettled(['de','en'].map(async l=>({l,p:Object.values(((await onJson(`https://${l}.wikipedia.org/w/api.php?`+qs({action:'query',generator:'search',gsrsearch:t+(c?' '+surname(c):' Musik'),gsrlimit:5,prop:'extracts',exintro:1,explaintext:1,exlimit:5,format:'json',origin:'*'}))).query||{}).pages||{})})));
+// Reihenfolge zählt: «von X komponiert», «Komponisten X», «Marsch von X»; ohne Treffer bleibt das Feld leer
+const nx=(a,b='')=>new RegExp(a+NAME+b,'u'),wikiBy={
+ de:[nx('\\bvon\\s+(?:dem\\s+\\p{L}+\\s+Komponisten\\s+)?','(?:\\s*\\([^)]*\\))*\\s+(?:komponiert|geschrieben)'),nx('Komponist(?:en)?\\s+'),nx('(?:komponiert\\p{L}*|[Mm]arsch|Lied|Polka|Walzer|Stück|Werk|Komposition|Musik)\\s+von\\s+')],
+ en:[nx('(?:composed|written|music|march|song|piece|work|waltz|suite)\\s+(?:in\\s+\\d{4}\\s+)?by\\s+(?:the\\s+)?(?:\\p{L}+\\s+)?(?:composers?\\s+|musicians?\\s+|bandmaster\\s+)?')]},
+ wikiArr={de:[nx('\\bvon\\s+','(?:\\s*\\([^)]*\\))*\\s+arrangiert')],en:[nx('arranged\\s+(?:for\\s+[^.]{0,40})?by\\s+')]},
+ firstOf=(l,e)=>{for(const r of l){const q=e.match(r);if(q)return q[1]}return''};
+ONLINE.push({n:'Wikipedia',async f({t,c}){const o=[],r=await Promise.allSettled(['de','en'].map(async l=>({l,p:Object.values(((await onJson(`https://${l}.wikipedia.org/w/api.php?`+qs({action:'query',generator:'search',gsrsearch:t+(c?' '+surname(c):''),gsrlimit:5,prop:'extracts',exintro:1,explaintext:1,exlimit:5,format:'json',origin:'*'}))).query||{}).pages||{})})));
  if(r.every(q=>q.status==='rejected'))throw r[0].reason;
- for(const q of r){if(q.status!=='fulfilled')continue;const{l,p}=q.value,a=p.sort((x,y)=>x.index-y.index).find(a=>titleSim(a.title,t)>=.9&&/komponi|compos|musik|music|lied\b|song|marsch|march|walzer|polka/i.test(a.extract||''));if(!a)continue;
-  const e=a.extract.slice(0,900),n=(e.match(wikiBy[l])||[])[1];if(n&&(!c||samePerson(n,c)))o.push(['e_c',n,.45]);
+ for(const q of r){if(q.status!=='fulfilled')continue;const{l,p}=q.value,tw=words(t),same=n=>titleSim(n,t)>=.9||(tw.length>=3&&words(n).slice(0,tw.length).join(' ')===tw.join(' ')),a=p.sort((x,y)=>x.index-y.index).find(a=>same(a.title)&&/komponi|compos|musik|music|lied\b|song|marsch|march|walzer|polka/i.test(a.extract||''));if(!a)continue;
+  const e=a.extract.slice(0,900),n=firstOf(wikiBy[l],e),ar=firstOf(wikiArr[l],e);if(n&&(!c||samePerson(n,c))){o.push(['e_c',n,.45]);if(ar)o.push(['e_a',ar,.2])}
   // nur der Teil nach «ist ein …», damit z. B. «March 1968» nicht als Marsch gilt
-  const k=genOf((e.match(/\b(?:ist|war|is|was)\s+(?:ein\w*|der|die|das|an?|the)\s+([^.]{3,120})/)||[])[1]||'');if(k)o.push(['e_g',k,.4])}
+  const k=genOf((e.match(/\b(?:ist|war|is|was)\s+(?:ein\w*|der|die|das|an?|the)\s+([^.]{3,260})/)||[])[1]||'');if(k)o.push(['e_g',k,.4])}
  return o}});
 
 // Wind Repertory Project: Blasorchester-Literatur mit Dauer und Schwierigkeit (Stufen I bis VI)
 const wrUrl=o=>'https://www.windrep.org/api.php?'+qs({format:'json',origin:'*',...o});
-const wikiTxt=s=>String(s).replace(/<!--[\s\S]*?-->|<[^>]+>/g,' ').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/'{2,}/g,'').replace(/[ \t]+/g,' ');
+const wikiTxt=s=>String(s).replace(/\[\[(?:Image|File):(?:[^\[\]]|\[\[[^\]]*\]\])*\]\]/gi,'').replace(/<!--[\s\S]*?-->|<[^>]+>/g,' ').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/'{2,}/g,'').replace(/[ \t]+/g,' ');
 ONLINE.push({n:'Wind Repertory Project',async f({t,c}){const o=[],hs=((await onJson(wrUrl({action:'query',list:'search',srsearch:t,srlimit:10}))).query||{}).search||[];
  for(const h of hs.filter(h=>titleSim(h.title,t)>=.8).slice(0,3)){const p=(await onJson(wrUrl({action:'parse',page:h.title,prop:'wikitext'}))).parse,w=p&&p.wikitext?wikiTxt(p.wikitext['*']||p.wikitext):'';if(!w)continue;
   const head=w.split(/General Info/i)[0].split('\n').map(l=>l.replace(/^[=\s]+|[=\s]+$/g,'')).filter(Boolean),by=head.find(l=>l!==h.title&&new RegExp('^'+NAME,'u').test(l))||'',n=(by.match(new RegExp('^'+NAME,'u'))||[])[1]||'',ar=(by.match(/\b(?:arr\.|arranged by|trans\.|transcribed by)\s*([^);]+)/i)||[])[1]||'';
-  if(c&&n&&!samePerson(n,c))continue;if(n)o.push(['e_c',n,c?.5:.35]);if(ar)o.push(['e_a',ar,.2]);const d=durIn(w),g=difIn(w);if(d)o.push(['e_du',d,.45]);if(g)o.push(['e_d',g,.5]);break}
+  if(c&&n&&!samePerson(n,c))continue;if(n)o.push(['e_c',n,c?.5:.35]);if(ar)o.push(['e_a',ar,.2]);const d=durIn(w),g=difIn(w);if(d)o.push(['e_du',d,.6]);if(g)o.push(['e_d',g,.5]);break}
  return o}});

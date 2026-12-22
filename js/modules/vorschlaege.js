@@ -55,7 +55,7 @@ const genOf=t=>{const q=GEN.find(([,r])=>r.test(t));return q?genres().find(g=>q[
 const plain=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const words=s=>plain(s).replace(/ß/g,'ss').split(/[^a-z0-9]+/).filter(Boolean);
 // Name aufräumen: Jahreszahlen und Klammern weg, GROSSBUCHSTABEN zu normaler Schreibweise
-const person=s=>{let t=String(s||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b\d{4}\b.*$/,'').replace(/\s+/g,' ').replace(/^[\s,;:–-]+|[\s,;:–-]+$/g,'').replace(/(\p{L}{4})\.$/u,'$1');if(t&&t===t.toUpperCase()&&/\p{L}{3}/u.test(t))t=t.toLowerCase().replace(/(^|[\s.'’-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase());return t};
+const person=s=>{let t=String(s||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b\d{4}\b.*$/,'').replace(/^\s*(?:Sir|Dr\.|Prof\.)\s+/i,'').replace(/\s+/g,' ').replace(/^[\s,;:–-]+|[\s,;:–-]+$/g,'').replace(/(\p{L}{4})\.$/u,'$1');if(t&&t===t.toUpperCase()&&/\p{L}{3}/u.test(t))t=t.toLowerCase().replace(/(^|[\s.'’-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase());return t};
 // gleiche Person? «Morricone», «E. Morricone» und «Ennio Morricone» gehören zusammen
 function samePerson(a,b){const A=words(a),B=words(b);if(!A.length||!B.length||A[A.length-1]!==B[B.length-1])return false;const[k,l]=A.length<=B.length?[A,B]:[B,A];let i=0;return k.slice(0,-1).every(w=>{while(i<l.length-1){const o=l[i++];if(o===w||(w.length===1&&o[0]===w)||(o.length===1&&w[0]===o))return true}return false})}
 const bareTitle=t=>String(t||'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/_/g,' ').replace(/\s+/g,' ').trim();
