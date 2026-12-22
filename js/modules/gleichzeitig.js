@@ -1,5 +1,5 @@
 // Modul Gleichzeitig: Änderungen anderer Verwalter erscheinen von selbst, und die App warnt, wenn zwei dasselbe bearbeiten.
-// Kein eigener Speicher im Archiv. Alle 30 s (mit awTick, anwesend.js) fragt die App nur zwei Versionskennungen ab: von _notenarchiv.json
+// Kein eigener Speicher im Archiv. Alle 10 s, allein alle 30 s (mit awTick, anwesend.js), fragt die App nur zwei Versionskennungen ab: von _notenarchiv.json
 // (Angaben) und vom Protokoll dieses Monats. Im Protokoll steht, wer was geändert hat; nur diese Stücke werden neu eingelesen,
 // dazu die Ordnerlisten von Archiv, Genres und Konzerten.
 // Übernommen wird nur, wenn es nichts stört (lvFree): nicht während Formular, Dialog, Stimmen-Editor, laufender Arbeit oder Wiedergabe.
@@ -94,7 +94,7 @@ function lvWarn(){const b=$('#body');if(!b)return;const a=lvOf(),key=lvKey(),loo
  if(look){const w=lvAlso(look);if(w)t.push(`<b>${esc(key?w:w.replace(' gerade auch.',' gerade.'))}</b>`)}
  if(key[0]==='s'&&a.hit)t.push(`Inzwischen geändert von ${esc(lvWho(a.hit))}: ${esc(lvTxt(a.hit))}`);
  if(key[0]==='s'&&t.length)t.push('Beim Speichern führt die App beide Änderungen zusammen. Habt ihr dasselbe geändert, fragt sie nach.');
- if(key[0]==='k'&&t.length)t.push('Änderungen erscheinen bei euch beiden nach etwa 30 Sekunden.');
+ if(key[0]==='k'&&t.length)t.push('Änderungen erscheinen bei euch beiden nach etwa 10 Sekunden.');
  let e=$('#lvw');const h=t.join('<br>');if(!h){if(e)e.remove();return}
  if(!e){e=document.createElement('div');e.id='lvw';e.className='warn';e.setAttribute('role','status');b.prepend(e)}if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
 // nach jedem render(): beim Öffnen eines Formulars oder Konzerts gleich melden und nachschauen, nicht erst in der nächsten Runde

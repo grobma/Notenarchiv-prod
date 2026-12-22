@@ -3,7 +3,7 @@
 // Jeder Browser führt nur seinen eigenen Eintrag nach; Einträge, die älter als ein Tag sind, fallen beim Schreiben weg.
 // Als anwesend gilt, wer sich in den letzten AWX gemeldet hat. Alle Zeiten sind Zeiten von OneDrive (AW.skew), nicht der Uhr des Computers.
 // Läuft bewusst nicht über enq(): sonst stünde dauernd «Speichert im Hintergrund …» da.
-const AWF='anwesend.json',AWT=3e4,AWB=9e4,AWX=24e4,AWI=18e5; // Datei, Abfrage alle 30 s, eigene Meldung alle 90 s, gilt 4 Min., Pause nach 30 Min. ohne Eingabe
+const AWF='anwesend.json',AWT=3e4,AWTS=1e4,AWB=9e4,AWX=24e4,AWI=18e5; // Datei, Abfrage alle 30 s, alle 10 s, solange noch jemand da ist, eigene Meldung alle 90 s, gilt 4 Min., Pause nach 30 Min. ohne Eingabe
 const AWK=DEV?'na_dev_geraet':'na_geraet';
 // Kennung dieses Browsers (mehrere Tabs teilen sich eine)
 let awId='';try{awId=localStorage.getItem(AWK)||''}catch{}
@@ -30,7 +30,7 @@ async function awRead(a){const it=await jTag(appPath(a.r,AWF));
   l.push({id,n:e.n||e.u||'Unbekannt',u:e.u||id,w:e.w||'',b:e.b||'',i:(+e.i||0)+Math.max(0,Math.floor(age/6e4))})}
  return l.sort((x,y)=>x.i-y.i)}
 // Eine Runde: selbst melden, andere lesen, Anzeige nachführen
-async function awTick(){const r=S.root;if(!r||!acct||!$('#aw'))return;if(AW.r!==r){awBye();AW=awNeu(r)}const a=AW;if(a.on)return;
+async function awTick(){awAt=Date.now();const r=S.root;if(!r||!acct||!$('#aw'))return;if(AW.r!==r){awBye();AW=awNeu(r)}const a=AW;if(a.on)return;
  if(Date.now()-awLast>AWI){if(a.wt){awBye();a.wt=0}a.st='';a.known=null;return awPaint()}
  a.on=true;
  try{// Token nur still holen: tok() würde bei abgelaufener Anmeldung die Seite wechseln, mitten in der Arbeit
@@ -64,7 +64,9 @@ window.addEventListener('pagehide',awBye);
 window.addEventListener('pageshow',e=>{if(e.persisted)awTick()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){awLast=Date.now();awTick()}});
 for(const n of['pointerdown','keydown','wheel','touchstart'])document.addEventListener(n,()=>{const p=Date.now()-awLast>AWI;awLast=Date.now();if(p)awTick()},{passive:true,capture:true});
-setInterval(awTick,AWT);
+// Schneller Takt nur, wenn noch jemand (oder ein anderes eigenes Gerät) da ist und der Tab sichtbar ist: schont OneDrive und den Akku
+let awAt=0;const awTakt=()=>AW.st==='ok'&&AW.l.length&&!document.hidden?AWTS:AWT;
+setInterval(()=>{if(Date.now()-awAt>=awTakt()-500)awTick()},2500);
 // wird von shell() (ui.js) aufgerufen, sobald das Archiv offen ist
 function awStart(){awPaint();awTick()}
 A.awShow=()=>{const d=$('#dlg');d.className='awd';d.innerHTML=`<h2>Wer ist gerade im Archiv?</h2><div id="awl">${awList()}</div><p class="mu mt">Wer die App schliesst, verschwindet nach kurzer Zeit. Nicht sichtbar ist, wer direkt in OneDrive oder mit einer älteren App-Version arbeitet.</p><div class="row dlgb"><button class="b" data-a="dclose">Schliessen</button></div>`;d.showModal();awTick()};

@@ -23,7 +23,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Besetzung und Vorlagen** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen, Vorlagen (z. B. Brass Band, Harmonie) erstellen, bearbeiten und übernehmen; gilt für das ganze Archiv
 - **Lernen aus Korrekturen:** Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung (für alle, in `_notenarchiv.json` unter `cfg.learn`). Gelerntes lässt sich in den Einstellungen ansehen und vergessen.
 - **Wer ist da:** oben steht, ob man allein im Archiv arbeitet oder wer es sonst noch offen hat
-- **Gemeinsam arbeiten:** Änderungen anderer erscheinen nach etwa 30 Sekunden von selbst, mit Hinweis, wenn zwei dasselbe Stück oder Konzert bearbeiten
+- **Gemeinsam arbeiten:** Änderungen anderer erscheinen nach etwa 10 Sekunden von selbst, mit Hinweis, wenn zwei dasselbe Stück oder Konzert bearbeiten
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
 - **Schnell:** Änderungen erscheinen sofort, Speichern und Umbenennen laufen im Hintergrund. Beim Start wird der zuletzt bekannte Stand angezeigt und im Hintergrund aktualisiert.
 - Hell, dunkel oder automatisch, für Handy und Computer
@@ -99,7 +99,7 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 - HTML, CSS und JavaScript in mehreren Dateien, ohne Build-Schritt. Aufbau und Anleitung für neue Module: [MODULE.md](MODULE.md)
 - Anmeldung mit [MSAL Browser](https://github.com/AzureAD/microsoft-authentication-library-for-js), Dateizugriff über die Microsoft Graph API (v1.0)
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
-- Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen Feld für Feld auf den neuen Stand übertragen und nochmals gespeichert. Alle 30 Sekunden fragt die App die Versionskennungen der Metadaten und des Protokolls ab und liest nur ein, was andere geändert haben.
+- Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen Feld für Feld auf den neuen Stand übertragen und nochmals gespeichert. Alle 10 Sekunden (allein alle 30) fragt die App die Versionskennungen der Metadaten und des Protokolls ab und liest nur ein, was andere geändert haben.
 - Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Angaben suchen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
 - Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
 - Zwischenspeicher im Browser (IndexedDB) und als `_app/index.json` im Archiv
@@ -115,7 +115,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.36.0** (22.12.2026)
+Aktuell: **2.36.1** (22.12.2026)
+
+- 2.36.1: Solange noch jemand im Archiv ist, fragt die App alle 10 statt 30 Sekunden nach Änderungen. Allein oder mit verstecktem Tab bleibt es bei 30 Sekunden.
 
 - 2.36.0: Änderungen anderer Verwalter erscheinen nach etwa 30 Sekunden von selbst (Modul `gleichzeitig.js`), ohne Formular, Dialog, Stimmen-Editor oder Wiedergabe zu stören. Hinweis, wenn jemand dasselbe Stück bearbeitet oder dasselbe Konzert offen hat. Gleichzeitige Änderungen werden pro Feld zusammengeführt statt pro Stück oder Konzert; haben beide dasselbe Feld geändert, fragt die App beim Speichern nach oder meldet, was überschrieben wurde. Auch beim Speichern der Stimmen-Zuteilung. Keine neuen Dateien im Archiv. Änderungen direkt in OneDrive brauchen weiterhin ↻.
 
