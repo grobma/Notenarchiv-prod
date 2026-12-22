@@ -110,7 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.31.0** (22.12.2026)
+Aktuell: **2.31.1** (22.12.2026)
+
+- 2.31.1: Editor: Knöpfe ∠ und ⬚ zeigen in der Grossansicht, ob sie eingeschaltet sind (vorher dort ohne Markierung); unter der Seite steht «wird gerade gestellt» bzw. «Ränder werden weggeschnitten»
 
 - 2.31.0: Einzel-PDFs wieder unverändert: jede Seite bzw. jeder Ausschnitt genau wie im Original (gleiche Grösse, kein Massstab, keine Qualitätsänderung). Gerade stellen (∠) und Ränder wegschneiden (⬚) nur noch auf Wunsch, pro Seite im Editor; im Druck zusätzlich für alle Seiten wählbar (Standard aus). Druck passt Seiten ohne Rand und ohne Vergrösserung ein. Partituren: Lage nur aus den Notenlinien, kein Raten mehr per 180°-Drehung
 
