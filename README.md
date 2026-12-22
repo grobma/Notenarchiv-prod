@@ -71,7 +71,7 @@ Die App muss über **https** ausgeliefert werden, zum Beispiel mit GitHub Pages:
 
 ### 3. Archiv verbinden
 
-Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder den Pfad im eigenen OneDrive eingeben (z. B. `Noten/Archiv`). Wer den Link verwendet, braucht Schreibrechte auf den Ordner.
+Nach der Anmeldung entweder den Freigabelink des Archivordners einfügen oder den Pfad im eigenen OneDrive eingeben (z. B. `Noten/Archiv`). Wer den Link verwendet, braucht Schreibrechte auf den Ordner. Weitere Verwalter lädt man mit dem Einladungslink ein (Einstellungen › Archiv und Konto); den Ordner dafür in OneDrive nur für hinzugefügte Personen freigeben.
 
 **Testversion:** `…/Notenarchiv-dev/` und die Produktion liegen auf derselben Webadresse, merken sich ihren Ordner aber getrennt. Für die Testversion in OneDrive einen eigenen Testordner anlegen (z. B. einige Genres kopieren) und dort verbinden. Der Balken oben zeigt die Testumgebung und den verbundenen Ordner. Die Anmeldung bei Microsoft gilt für beide.
 
@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.26.0** (22.12.2026)
+Aktuell: **2.27.0** (22.12.2026)
 
+- 2.27.0: Einladungslink für Verwalter (Einstellungen › Archiv und Konto › «Verwalter einladen», Modul `einladung.js`): öffnet die App und verbindet nach der Anmeldung gleich das Archiv. Die App prüft den Freigabelink und warnt, wenn er für alle offen ist.
 - 2.26.0: Einfachere Bedienung. Konzert: ein Knopf «Für Mitglieder freigeben» statt «Aktualisieren», «Mappen aktualisieren» und «Mitgliederseite aktualisieren»; darüber steht, welchen Stand die Mitglieder sehen und was noch nicht freigegeben ist (`mp.pr`, `relInfo`). Unter jedem Stück im Programm steht, ob die Stimmen bereit sind, mit Link zum Erkennen oder Prüfen. Suche immer im ganzen Archiv, unabhängig von Wortreihenfolge und Akzenten. «Angaben fehlen» zählt den Arrangeur nicht mehr. Übersicht: Kennzahlen anklickbar, «Neues Konzert» direkt dort. Mitgliederseite: «Meine Noten» für die gemerkte Stimme ganz oben, bei «Ganzes Konzert» steht «2 von 3 Stücken» und was nicht dabei ist.
 - 2.25.1: Mitgliederseite sofort aktuell: liest die Linkliste über die GitHub-Schnittstelle (raw.githubusercontent.com hielt bis 5 Minuten eine alte Fassung, bleibt als Ersatz). Stimmen mit nur einem Stück: keine Mappe, die Stimme selbst wird verlinkt; die Mitgliederseite zeigt dann nur dieses Stück. Nach dem Bearbeiten eines Stücks in einem veröffentlichten Konzert (z. B. Dauer) wird die Mitgliederseite automatisch neu veröffentlicht.
 - 2.25.0: PDFs hineinziehen geht auch beim Bearbeiten eines Stücks (Hochladen beim Speichern) und im Reiter «Noten» (sofort).

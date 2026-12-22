@@ -401,3 +401,4 @@ a.lkt:hover{text-decoration:underline}
 .ist{margin-top:2px}.isok{color:#15803d}.it small.isok{color:#15803d}.rlc{margin:4px 0 0;padding-left:20px}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .isok,:root:not([data-theme=light]) .it small.isok{color:#4ade80}}:root[data-theme=dark] .isok,:root[data-theme=dark] .it small.isok{color:#4ade80}
 .mgmy{margin-bottom:18px}.mgmis b{color:inherit}
+.inl{margin:0 0 14px;padding-left:20px}.inl li{margin-bottom:4px}.inl b{color:var(--tx)}
