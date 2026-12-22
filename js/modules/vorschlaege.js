@@ -134,7 +134,7 @@ Object.assign(A,{
  sgPick(v){const[f,i]=v.split('|');if(!SG)return;const val=i===''?null:SG.vals[+i][1],s=sgSel(SG,f,sgGroups(SG,f));SG.pick[f]=val!==null&&s&&sameVal(f,s.v,val)?null:val;sgPaint(SG)},
  sgUse(){const g=SG;if(!g)return;let n=0;for(const[f]of SGF){const s=sgSel(g,f,sgGroups(g,f)),e=$('#'+f);if(!s||!e)continue;n++;
    if(f==='e_g'){const ex=genres().includes(s.v);e.value=ex?s.v:'';$('#e_ngw').hidden=ex;if(!ex)$('#e_ng').value=s.v}else e.value=f==='e_du'?fmtDur(s.v):s.v}
-  A.sgClose();toast(pl(n,'Angabe','Angaben')+' übernommen, bitte prüfen und '+(g.key==='neu'?'anlegen':'speichern'))},
+  A.sgClose();orHint();toast(pl(n,'Angabe','Angaben')+' übernommen, bitte prüfen und speichern')},
  useL(v){const[t,i]=v.split('|');if(SG&&SG.ls)$(t==='t'?'#e_t':t==='c'?'#e_c':'#e_a').value=SG.ls[+i];if(SG)sgPaint(SG)},
  // «Neues Stück»: leere Felder gleich aus dem Namen der ersten Datei füllen
  sgName(){const f=NF[0];if(!f)return;const p=parseName(f.name);for(const[i,v]of[['e_t',p.t],['e_c',p.c],['e_a',p.a]]){const e=$('#'+i);if(e&&!e.value&&v)e.value=v}},

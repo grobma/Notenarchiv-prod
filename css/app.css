@@ -424,3 +424,4 @@ select.wa{width:auto}
 @media(max-width:900px){.aw{padding:7px 10px}.aw>span{display:none}}
 dialog.awd p.mt{margin:14px 0 0;font-size:13px}
 @media(max-width:600px){.hdl{display:none}}
+.b:disabled{opacity:.5;cursor:default}.b:disabled:hover{border-color:var(--bd)}

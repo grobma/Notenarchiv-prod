@@ -30,6 +30,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   uebersicht.js             Startseite
   archiv.js                 Stückliste, Filter, Cover, Stückseite mit Reitern, Bearbeiten, PDFs, neues Stück
   einsortieren.js           lose PDFs zu Stücken machen
+  neues-stueck.js           ein Dialog für «Neues Stück» und «Einsortieren» (neuDlg)
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
@@ -112,7 +113,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
   - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
-  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Konzert anlegen»), beim Bearbeiten «Speichern». Neues Stück und Einsortieren haben «Speichern» und «Speichern und Stimmen erkennen».
+  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Konzert anlegen»), beim Bearbeiten «Speichern». «Neues Stück» und «Einsortieren» sind derselbe Dialog (`neuDlg`) mit «Speichern» und «Speichern und Stimmen erkennen».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
   - **Suchen** immer mit `hits(Suchtext)(Text)` (util.js), nie mit `includes()`: Akzente und Wortreihenfolge sind dann egal.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».

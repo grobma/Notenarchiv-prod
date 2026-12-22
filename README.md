@@ -114,7 +114,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.35.0** (22.12.2026)
+Aktuell: **2.35.1** (22.12.2026)
+
+- 2.35.1: «Neues Stück» und «Einsortieren» öffnen denselben Dialog (Modul `neues-stueck.js`): PDFs zuoberst, darunter alle Angaben, «Speichern» oder «Speichern und Stimmen erkennen». Beim Einsortieren sind PDFs und Angaben aus dem Dateinamen schon drin. Hinweis auf einen schon vorhandenen Titel jetzt auch bei «Neues Stück»
 
 - 2.35.0: Aufgeräumtes Archiv: Neben `_notenarchiv.json` gibt es nur noch einen App-Ordner `_app/` (Modul `core/ablage.js`) mit Protokoll, Anwesenheit (eine Datei für alle statt eine pro Browser), Zwischenspeicher und vorbereiteten Stimmen. Die App zieht vorhandene Dateien beim ersten Start selbst um und löscht die alten Ordner; Protokoll-Einträge bleiben erhalten. Ist noch irgendwo eine ältere Version offen, legt sie ihre alten Ordner wieder an; sie werden beim nächsten Start wieder eingesammelt. Versionen vor 2.35.0 sehen die umgezogenen Protokoll-Einträge und die Anwesenheit nicht.
 
