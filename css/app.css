@@ -415,3 +415,12 @@ select.wa{width:auto}
 .mglk a{flex:1 1 130px;min-width:0;color:var(--ac);text-decoration:none}.mglk a:hover b{text-decoration:underline}.mglk small{display:block;color:var(--mu);overflow-wrap:anywhere}
 @media(max-width:600px){.prog .it{flex-wrap:wrap}.prog .it>span:not(.grip){flex:1 1 calc(100% - 120px)}.prog .ibt{order:9;margin-left:62px}}
 @media(max-width:600px){.chd>.f1{flex-basis:100%}}
+
+/* Anwesenheit: Knopf in der Kopfzeile und Liste */
+.aw{display:flex;align-items:center;gap:6px;color:var(--mu);white-space:nowrap}.aw svg{flex:none}.aw>span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.aw.da{color:var(--tx);border-color:#2e9e5b;background:color-mix(in srgb,#2e9e5b 14%,var(--card))}.aw b{background:#1f7a45;color:#fff;border-radius:9px;min-width:18px;padding:0 5px;font-size:12px;line-height:18px;text-align:center}
+.aw b.q{background:var(--mu);color:var(--card)}
+.awr i{font-style:normal;font-weight:600;font-size:13px;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:hsl(var(--h) 55% var(--bgl));color:hsl(var(--h) 50% calc(var(--fgl) - 8%))}
+@media(max-width:900px){.aw{padding:7px 10px}.aw>span{display:none}}
+dialog.awd p.mt{margin:14px 0 0;font-size:13px}
+@media(max-width:600px){.hdl{display:none}}

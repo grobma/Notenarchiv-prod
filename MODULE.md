@@ -41,6 +41,7 @@ js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Re
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   einladung.js              Einladungslink für Verwalter (#archiv=…, cfg.inv): beim Start annehmen (invStart), Bereich in den Einstellungen (invPan)
   protokoll.js              Protokoll: wer hat wann was geändert (_protokoll/JJJJ-MM.json), Ansicht und Verlauf pro Stück/Konzert
+  anwesend.js               wer das Archiv gerade offen hat (_anwesend/<Gerät>.json), Knopf #aw in der Kopfzeile; awWo() beschreibt, wo man arbeitet
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)

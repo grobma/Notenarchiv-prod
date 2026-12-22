@@ -22,6 +22,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Druck (Druckzentrale):** Stimmen aus einem Konzert oder aus einzelnen Stücken zu einem Druck-PDF zusammenstellen. «Bestimmte Stimmen» (z. B. die eigene Euphonium-Stimme vom ganzen Konzert, pro Stück abwählbar) oder «Alle Stimmen» mit Anzahl pro Stimme (Standard aus der Besetzung). Sortierung nach Stimme (Mappen) oder nach Stück, Papier automatisch (A4, Karten A5) oder A4/A5/A3, 2 A5 auf ein A4-Blatt, Ränder weg und schiefe Scans gerade gestellt, doppelseitig, kleine Stimmen vergrössern, Übersicht mit fehlenden Stimmen. Erreichbar auch über «Drucken» auf der Stückseite und in der Konzertansicht.
 - **Besetzung und Vorlagen** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen, Vorlagen (z. B. Brass Band, Harmonie) erstellen, bearbeiten und übernehmen; gilt für das ganze Archiv
 - **Lernen aus Korrekturen:** Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung (für alle, in `_notenarchiv.json` unter `cfg.learn`). Gelerntes lässt sich in den Einstellungen ansehen und vergessen.
+- **Wer ist da:** oben steht, ob man allein im Archiv arbeitet oder wer es sonst noch offen hat
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
 - **Schnell:** Änderungen erscheinen sofort, Speichern und Umbenennen laufen im Hintergrund. Beim Start wird der zuletzt bekannte Stand angezeigt und im Hintergrund aktualisiert.
 - Hell, dunkel oder automatisch, für Handy und Computer
@@ -43,6 +44,7 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │       ├── Mappen/             ← für Mitglieder: «Cornet 1 – Frühjahrskonzert 2027.pdf», «Cornet 1/01 - Radetzky.pdf» …
 │       └── Audio/              ← Demoaufnahmen, nicht nummeriert
 ├── _protokoll/                 ← wer hat was geändert, eine Datei pro Monat
+├── _anwesend/                  ← wer das Archiv gerade offen hat, eine kleine Datei pro Browser
 ├── _notenarchiv.json           ← Metadaten und Konzertreihenfolge
 └── _index.json                 ← Zwischenspeicher für den schnellen Start
 ```
@@ -110,7 +112,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.33.1** (22.12.2026)
+Aktuell: **2.34.0** (22.12.2026)
+
+- 2.34.0: Sehen, wer das Archiv gerade offen hat: Knopf oben neben ↻ («Nur du», Name oder Anzahl), antippen zeigt die Liste mit dem, was die Personen gerade machen; kurze Meldung, wenn jemand dazukommt. Jeder Browser schreibt dafür eine kleine Datei in den Ordner `_anwesend/` im Archiv (Modul `anwesend.js`). Versionen vor 2.34.0 melden sich nicht.
 
 - 2.33.1: «Neues Stück» wie beim Einsortieren: «Speichern» oder «Speichern und Stimmen erkennen» (sobald PDFs gewählt sind) statt des Häkchens
 
