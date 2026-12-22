@@ -1,5 +1,5 @@
 // Modul Anwesenheit: wer hat das Archiv gerade offen? Eine Datei für alle im App-Ordner: _app/anwesend.json (ablage.js)
-// = {v:1, l: {<Gerät>: {n: Name, u: Konto, w: wo (Text), i: Minuten ohne Eingabe, t: Zeit, off: 1 = abgemeldet}}}
+// = {v:1, l: {<Gerät>: {n: Name, u: Konto, w: wo (Text), b: was offen ist (lvKey, gleichzeitig.js), i: Minuten ohne Eingabe, t: Zeit, off: 1 = abgemeldet}}}
 // Jeder Browser führt nur seinen eigenen Eintrag nach; Einträge, die älter als ein Tag sind, fallen beim Schreiben weg.
 // Als anwesend gilt, wer sich in den letzten AWX gemeldet hat. Alle Zeiten sind Zeiten von OneDrive (AW.skew), nicht der Uhr des Computers.
 // Läuft bewusst nicht über enq(): sonst stünde dauernd «Speichert im Hintergrund …» da.
@@ -9,17 +9,17 @@ const AWK=DEV?'na_dev_geraet':'na_geraet';
 let awId='';try{awId=localStorage.getItem(AWK)||''}catch{}
 if(!/^[a-z0-9]{8,30}$/.test(awId)){awId=Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{localStorage.setItem(AWK,awId)}catch{}}
 // r: Ordner, j/tag: zuletzt gelesener Inhalt und seine Versionskennung, l: andere Personen, st: '' = noch unbekannt | 'ok' | 'err', mute: eigene Meldung geht nicht
-const awNeu=r=>({r,j:null,tag:null,l:[],st:'',mute:false,known:null,skew:0,wt:0,w:'',tk:'',on:false});
+const awNeu=r=>({r,j:null,tag:null,l:[],st:'',mute:false,known:null,skew:0,wt:0,w:'',b:'',tk:'',on:false});
 let AW=awNeu(null),awLast=Date.now();
 // Wo arbeitet diese Person gerade? Erscheint bei den anderen in der Liste
-function awWo(){const x=S.view==='pieces'&&S.sel&&byId(S.sel),t=x&&`«${m(x).title}»`;
+function awWo(){const x=(S.view==='pieces'||S.view==='stimmen')&&S.sel&&byId(S.sel),t=x&&`«${m(x).title}»`;
  if(x)return S.st==='edit'?'teilt Stimmen zu bei '+t:S.edit?'bearbeitet '+t:'schaut '+t+' an';
  if(S.view==='concerts'&&cur())return`im Konzert «${S.cid}»`;
  return{pieces:'in der Stückliste',orph:'beim Einsortieren',concerts:'bei den Konzerten',druck:'beim Drucken',statistik:'in der Statistik',settings:'in den Einstellungen'}[S.view]||'in der Übersicht'}
-const awMine=(a,off)=>({n:acct&&(acct.name||acct.username)||'',u:acct&&acct.username||'',w:a.w,i:Math.floor((Date.now()-awLast)/6e4),t:Date.now()+a.skew,...(off?{off:1}:{})});
+const awMine=(a,off)=>({n:acct&&(acct.name||acct.username)||'',u:acct&&acct.username||'',w:a.w,...(a.b?{b:a.b}:{}),i:Math.floor((Date.now()-awLast)/6e4),t:Date.now()+a.skew,...(off?{off:1}:{})});
 // eigenen Eintrag in den Inhalt j setzen, alte Einträge weglassen
 const awSet=(a,j,off)=>{const l={};for(const[k,e]of Object.entries(j&&j.l||{}))if(Date.now()+a.skew-e.t<864e5)l[k]=e;l[awId]=awMine(a,off);return{v:1,l}};
-async function awBeat(a){const w=awWo();if(Date.now()-a.wt<AWB&&w===a.w)return;a.w=w;
+async function awBeat(a){const w=awWo(),b=typeof lvKey==='function'?lvKey():'';if(Date.now()-a.wt<AWB&&w===a.w&&b===a.b)return;a.w=w;a.b=b;
  // Geht die Uhr dieses Computers falsch, zeigt das die Antwort von OneDrive: dann gleich nochmals mit der richtigen Zeit
  try{for(let t=0;t<2;t++){const o=await appEdit(a.r,AWF,j=>awSet(a,j)),k=a.skew;a.j=o.j;a.tag=o.tag;if(o.mod)a.skew=o.mod-Date.now();if(Math.abs(a.skew-k)<2e4)break}a.wt=Date.now();a.mute=false}
  catch(e){if(e.status===404)throw e;if(e.status!==409&&e.status!==412&&e.status!==423)a.mute=true}} // 409/412/423: andere schreiben gerade
@@ -27,7 +27,7 @@ async function awRead(a){const it=await jTag(appPath(a.r,AWF));
  if(!it)a.j=a.tag=null;else if(it.eTag!==a.tag){const o=await appRead(a.r,AWF);a.j=o.j;a.tag=o.tag}
  const now=Date.now()+a.skew,l=[];
  for(const[id,e]of Object.entries(a.j&&a.j.l||{})){const age=now-e.t;if(id===awId||e.off||age>AWX)continue;
-  l.push({id,n:e.n||e.u||'Unbekannt',u:e.u||id,w:e.w||'',i:(+e.i||0)+Math.max(0,Math.floor(age/6e4))})}
+  l.push({id,n:e.n||e.u||'Unbekannt',u:e.u||id,w:e.w||'',b:e.b||'',i:(+e.i||0)+Math.max(0,Math.floor(age/6e4))})}
  return l.sort((x,y)=>x.i-y.i)}
 // Eine Runde: selbst melden, andere lesen, Anzeige nachführen
 async function awTick(){const r=S.root;if(!r||!acct||!$('#aw'))return;if(AW.r!==r){awBye();AW=awNeu(r)}const a=AW;if(a.on)return;
@@ -35,10 +35,10 @@ async function awTick(){const r=S.root;if(!r||!acct||!$('#aw'))return;if(AW.r!==
  a.on=true;
  try{// Token nur still holen: tok() würde bei abgelaufener Anmeldung die Seite wechseln, mitten in der Arbeit
   a.tk=(await msalApp.acquireTokenSilent({scopes:SC,account:acct})).accessToken;
-  if(AW!==a)return;await awBeat(a);const l=await awRead(a);if(AW!==a)return;a.l=l;a.st='ok';awHello(a)}
+  if(AW!==a)return;if(typeof lvTick==='function')lvTick();await awBeat(a);const l=await awRead(a);if(AW!==a)return;a.l=l;a.st='ok';awHello(a)}
  catch(e){a.st='err'}
  finally{a.on=false}
- if(AW===a)awPaint()}
+ if(AW===a){awPaint();if(typeof lvWarn==='function')lvWarn()}}
 // andere Personen (jede einmal, auch wenn sie mehrere Geräte offen hat)
 const awMe=x=>x.u===(acct&&acct.username),awAnd=()=>[...new Map(AW.l.filter(x=>!awMe(x)).reverse().map(x=>[x.u,x])).values()].reverse();
 // kurze Meldung, wenn jemand dazukommt (nicht über eine Fehlermeldung schreiben)

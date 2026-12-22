@@ -87,16 +87,24 @@ function tabHtml(t,x){const d=m(x);
  return t.html?t.html(x):''}
 Object.assign(A,{
  fav(v){const d=m(byId(v));S.M.pieces[v]={...d,fav:!d.fav};render();lgS(saveM(),byId(v),d.fav?'Aus den Favoriten entfernt':'Zu den Favoriten hinzugefügt')},
- edit(){SG=null;NF=[];S.edit=true;render()},cancel(){SG=null;NF=[];S.edit=false;render()},
- async saveEdit(){const v=S.sel,x=byId(v),g=i=>$('#'+i).value.trim(),old=m(x),gv=$('#e_g').value||fname(g('e_ng')),tt=g('e_t')||m(x).title;if(!gv)return toast('Bitte einen Genre-Namen eingeben',1);if(isNaN(parseDur(g('e_du'))))return toast('Dauer bitte als Minuten:Sekunden eingeben, z. B. 4:30',1);
+ edit(){SG=null;NF=[];S.edit=true;S.eb={...m(byId(S.sel)),g:byId(S.sel).g};render()},cancel(){SG=null;NF=[];S.edit=false;render()},
+ async saveEdit(){const x=byId(S.sel),g=i=>$('#'+i).value.trim();let v=S.sel,old=m(x),gv=$('#e_g').value||fname(g('e_ng'));if(!gv)return toast('Bitte einen Genre-Namen eingeben',1);if(isNaN(parseDur(g('e_du'))))return toast('Dauer bitte als Minuten:Sekunden eingeben, z. B. 4:30',1);
+  const f={title:g('e_t')||old.title,composer:g('e_c'),arranger:g('e_a'),difficulty:g('e_d'),instr:g('e_i'),notes:g('e_n'),dur:parseDur(g('e_du'))};
+  // Hat jemand anderes das Stück geändert, seit das Formular offen ist (S.eb)? Unveränderte Felder übernehmen dessen Stand, bei Widerspruch nachfragen
+  if(typeof lvFresh==='function'&&S.eb){const w=await work('Wird gespeichert …',()=>lvFresh(x));if(!S.edit||byId(S.sel)!==x)return;if(w==='weg')return toast(`«${old.title}» wurde inzwischen von ${lvBy('s:'+v)} gelöscht. Deine Eingaben sind nicht gespeichert.`,1);
+   const by=lvBy('s:'+v),b=S.eb,cf=[];v=S.sel;old=m(x);
+   for(const k in f){if(same0(f[k],b[k]))f[k]=old[k]||(k==='dur'?0:'');else if(!same0(old[k],b[k])&&!same0(old[k],f[k]))cf.push(k)}
+   if(gv===b.g)gv=x.g;else if(x.g!==b.g&&x.g!==gv)cf.push('g');
+   if(cf.length){const s=(k,q)=>k==='dur'?fmtDur(q):q,r=await lvAsk(by,cf.map(k=>k==='g'?['Genre',nice(gv),nice(x.g)]:[CFN[k],s(k,f[k]),s(k,old[k])]));if(!r)return;if(r==='t')for(const k of cf)if(k==='g')gv=x.g;else f[k]=old[k]}}
+  const tt=f.title;
   // neue PDFs zuerst hochladen, solange der Ordner noch am alten Ort ist; bei einem Fehler bleibt das Formular offen
   const pn=NF.map(f=>f.name);if(NF.length)await pdfUp(x,NF);
-  const np=folderFor(gv,fname(tt)||x.p,g('e_a')||g('e_c'),x),ren=gv!==x.g||np!==x.p,op=x.p;let id=v;
+  const np=folderFor(gv,fname(tt)||x.p,f.arranger||f.composer,x),ren=gv!==x.g||np!==x.p,op=x.p;let id=v;
   if(ren){id=gv+'/'+np;
    for(const c of S.C){const cu=itemOf(c,x);if(!cu)continue;c.src=c.src||{};let nw=cu;if(np!==op){let b=np;if(c.items.some(i=>i!==cu&&base(i).toLowerCase()===b.toLowerCase()))b=`${np} (${nice(gv)})`;nw=cu.slice(0,cu.length-base(cu).length)+b}delete c.src[base(cu)];c.src[base(nw)]=id;if(nw!==cu){const mp=(S.M.concerts[c.name]||{}).mp;if(mp&&mp.pr)mp.pr=mp.pr.map(b=>b===base(cu)?base(nw):b);const h=c.h[cu];c.items=c.items.map(i=>i===cu?nw:i);delete c.h[cu];c.h[nw]=h;if(h)enq(`Konzert «${c.name}» anpassen`,()=>h.rename(nw))}cmeta(c)}
    const dir=x.dir;enq('Ordner umbenennen',async()=>{let gd=S.gh[gv];if(!gd){gd=await S.root.getDirectoryHandle(gv,{create:true});S.gh[gv]=gd}await dir.move(gd,np);x.gdir=gd});
    if(!S.G.includes(gv))S.G.push(gv);x.g=gv;x.p=np;x.id=id;delete S.M.pieces[v];S.data.sort((a,b)=>a.p.localeCompare(b.p,'de'))}
-  S.M.pieces[id]={...old,title:tt,composer:g('e_c'),arranger:g('e_a'),difficulty:g('e_d'),instr:g('e_i'),notes:g('e_n'),dur:parseDur(g('e_du'))};if(id!==v&&typeof histRename==='function')histRename(v,id);{const ch=prDiff(old,m(x));if(id!==v&&v.split('/')[0]!==gv)ch.push(`Genre: «${nice(v.split('/')[0])}» → «${nice(gv)}»`);if(pn.length)ch.push('PDFs hinzugefügt: '+pn.join(', '));const sv=saveM();if(ch.length||id!==v)lgS(sv,x,ch.join('; ')||'Ordner umbenannt',id!==v?{pv:v}:{})}
+  S.M.pieces[id]={...old,...f};if(id!==v&&typeof histRename==='function')histRename(v,id);{const ch=prDiff(old,m(x));if(id!==v&&v.split('/')[0]!==gv)ch.push(`Genre: «${nice(v.split('/')[0])}» → «${nice(gv)}»`);if(pn.length)ch.push('PDFs hinzugefügt: '+pn.join(', '));const sv=saveM();if(ch.length||id!==v)lgS(sv,x,ch.join('; ')||'Ordner umbenannt',id!==v?{pv:v}:{})}
   S.edit=false;S.sel=id;render();toast('Gespeichert');
   // Titel, Komponist oder Dauer erscheinen auf der Mitgliederseite: Liste neu veröffentlichen, wenn das Stück in einem veröffentlichten Konzert ist
   if(typeof mgPubBg==='function'&&typeof mgShown==='function'&&S.C.some(c=>mgShown(c)&&inC(c,byId(id))))mgPubBg()},
@@ -107,7 +115,7 @@ Object.assign(A,{
  async cv(){const[f]=await pickFiles('image/*',false);if(!f)return;const x=byId(S.sel),oc=x.cf;await work('Cover wird hochgeladen …',async()=>{const b=await coverJpg(f),nm='cover.jpg',h=await put(x.dir,nm,b);if(oc&&oc.name.toLowerCase()!==nm)await oc.del();x.cf=h;x.cfid=(h.id||'')+'|'+Date.now();x.cover=URL.createObjectURL(b);idb('cv:'+x.cfid,b)});render();lgS(1,x,oc?'Cover geändert':'Cover hinzugefügt');toast('Cover gespeichert')},
  cvdel(){const x=byId(S.sel),h=x.cf;return sure('Cover entfernen?',`Das Cover von «${esc(m(x).title)}» wird aus dem Stückordner gelöscht.`,'Entfernen').then(ok=>{if(!ok)return;x.cf=null;x.cover='';x.cfid='';render();if(h)lgS(enq('Cover entfernen',async()=>{await h.del();return 1}),x,'Cover entfernt');toast('Cover entfernt')})},
  async delpdf(i){const x=byId(S.sel),f=x.pdfs[+i];if(!await sure('PDF löschen?',`«${esc(f.n)}» wird endgültig aus dem Stückordner gelöscht.`))return;x.pdfs.splice(+i,1);render();lgS(enq('PDF löschen',async()=>{await f.h.del();return 1}),x,`PDF gelöscht: ${f.n}`);toast('PDF gelöscht')},
- async delp(){const x=byId(S.sel),cs=S.C.filter(c=>inC(c,x)).map(c=>c.name);if(!await sure('Stück löschen?',`«${esc(m(x).title)}» wird mit ${x.pdfs.length===1?'der PDF-Datei':`allen ${x.pdfs.length} PDF-Dateien`} endgültig gelöscht.`+(cs.length?`<br><br>Die Kopien in ${cs.length===1?'dem Konzert':'den Konzerten'} «${cs.map(esc).join('», «')}» bleiben erhalten.`:''),'Stück löschen'))return;const ti=m(x).title;S.data=S.data.filter(y=>y!==x);delete S.M.pieces[x.id];S.sel=null;S.edit=false;render();lgS(enq('Stück löschen',async()=>{await x.dir.del();if(typeof bgDrop==='function')await bgDrop(x);return 1}),x,`Stück gelöscht (${pl(x.pdfs.length,'PDF','PDFs')})`,{o:ti});saveM();toast('Stück gelöscht')},
+ async delp(){const x=byId(S.sel),cs=S.C.filter(c=>inC(c,x)).map(c=>c.name);if(!await sure('Stück löschen?',`«${esc(m(x).title)}» wird mit ${x.pdfs.length===1?'der PDF-Datei':`allen ${x.pdfs.length} PDF-Dateien`} endgültig gelöscht.`+(cs.length?`<br><br>Die Kopien in ${cs.length===1?'dem Konzert':'den Konzerten'} «${cs.map(esc).join('», «')}» bleiben erhalten.`:'')+(typeof lvAlso==='function'&&lvAlso('s:'+x.id)?`<br><br><b>${esc(lvAlso('s:'+x.id))}</b>`:''),'Stück löschen'))return;const ti=m(x).title;S.data=S.data.filter(y=>y!==x);delete S.M.pieces[x.id];S.sel=null;S.edit=false;render();lgS(enq('Stück löschen',async()=>{await x.dir.del();if(typeof bgDrop==='function')await bgDrop(x);return 1}),x,`Stück gelöscht (${pl(x.pdfs.length,'PDF','PDFs')})`,{o:ti});saveM();toast('Stück gelöscht')},
  async npf(){nfAdd(await pickFiles('.pdf,application/pdf',true))},
  npdel(i){NF.splice(+i,1);nfShow()},
  dclose(){$('#dlg').close()},

@@ -425,3 +425,5 @@ select.wa{width:auto}
 dialog.awd p.mt{margin:14px 0 0;font-size:13px}
 @media(max-width:600px){.hdl{display:none}}
 .b:disabled{opacity:.5;cursor:default}.b:disabled:hover{border-color:var(--bd)}
+/* Gleichzeitig bearbeiten: Hinweis oben und Gegenüberstellung in der Rückfrage */
+#lvw{border-left:4px solid var(--br)}.lvc{display:grid;gap:10px;margin:12px 0}.lvc>div{display:grid;gap:2px;overflow-wrap:anywhere;white-space:pre-line}

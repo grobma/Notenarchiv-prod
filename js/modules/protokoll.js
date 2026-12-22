@@ -12,7 +12,7 @@ const prSet=a=>{prMem=a;try{a.length?localStorage.setItem(prKey(),JSON.stringify
 // gleiche Änderung kurz hintereinander (z. B. mehrmals ↑ im Programm): nur die Zeit nachführen
 const prSame=(a,b)=>!!(a&&b.z&&a.z&&a.u===b.u&&a.k===b.k&&a.i===b.i&&a.t===b.t&&b.d>=a.d&&Date.parse(b.d)-Date.parse(a.d)<6e5);
 function prot(e){if(!S.root)return;const b=prBuf(),n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),d:new Date().toISOString(),n:acct&&(acct.name||acct.username)||'',u:acct&&acct.username||'',...e};
- const l=b[b.length-1];if(prSame(l,n))l.d=n.d;else b.push(n);prSet(b.slice(-1000));clearTimeout(prot.t);prot.t=setTimeout(prFlush,1500);if(prVis())render()}
+ const l=b[b.length-1];if(prSame(l,n))l.d=n.d;else b.push(n);if(typeof lvMine!=='undefined')lvMine.add(b[b.length-1].id);prSet(b.slice(-1000));clearTimeout(prot.t);prot.t=setTimeout(prFlush,1500);if(prVis())render()}
 const lg=(p,e)=>Promise.resolve(p).then(ok=>{if(ok)prot(e)});
 const lgS=(p,x,t,o)=>lg(p,{k:'s',i:x.id,o:m(x).title,t,...o}),lgK=(p,c,t,o)=>lg(p,{k:'k',i:c.name,o:c.name,t,...o}),lgE=(p,o,t)=>lg(p,{k:'e',i:'',o,t});
 // Unterschiede zweier Angaben als Text: «Komponist: «A» → «B»»

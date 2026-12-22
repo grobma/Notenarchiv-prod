@@ -1,5 +1,5 @@
 // Modul Demoaufnahmen: Ordner «Audio» pro Konzert
-async function loadAudio(c){if(S.stale||!c||!c.audio||c.au)return;try{c.au=(await rest(c.audio)).filter(([n,h])=>h.kind==='file').map(([n,h])=>({n,h})).sort((a,b)=>a.n.localeCompare(b.n,'de'))}catch(e){c.au=[];toast('Audio-Ordner konnte nicht gelesen werden: '+e.message,1)}if(S.view==='concerts'&&S.cid===c.name)render()}
+async function loadAudio(c){if(S.stale||!c||!c.audio||c.au)return;try{c.au=(await rest(c.audio)).filter(([n,h])=>h.kind==='file').map(([n,h])=>({n,h})).sort((a,b)=>a.n.localeCompare(b.n,'de'))}catch(e){c.au=[];toast('Audio-Ordner konnte nicht gelesen werden: '+e.message,1)}if(S.view==='concerts'&&S.cid===c.name)(typeof lvRender==='function'?lvRender:render)()}
 // Dauer der Stücke ohne Dauer automatisch aus passenden Demoaufnahmen übernehmen (Dateiname enthält den Titel, z. B.
 // «03 A Moléson.mp3»). Läuft im Hintergrund, einmal pro Konzert und Sitzung bzw. nach dem Hochladen.
 // Länge der Aufnahmen (Sekunden) aus den OneDrive-Angaben, im Hintergrund gelesen; a.du, zwischengespeichert pro Datei-ID

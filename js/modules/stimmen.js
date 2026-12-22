@@ -30,7 +30,7 @@ function stTab(x){const st=stOf(x);
 
 /* ---------- Ansicht «Stimmen» ---------- */
 async function stLoad(x){if(stLoad.run===x.id||!x.dir)return;stLoad.run=x.id;const o={id:x.id,j:null,vf:new Map()};
- try{const h=await x.dir.getFileHandle(STF);o.j=JSON.parse(await(await h.getFile()).text())}catch(e){o.err=e.name==='NotFoundError'?'Die Datei «_stimmen.json» fehlt im Stückordner. Bitte die Stimmen neu erkennen.':'Die Erkennung konnte nicht gelesen werden: '+e.message}
+ try{const h=await x.dir.getFileHandle(STF);o.tag=h.tag;o.j=JSON.parse(await(await h.getFile()).text())}catch(e){o.err=e.name==='NotFoundError'?'Die Datei «_stimmen.json» fehlt im Stückordner. Bitte die Stimmen neu erkennen.':'Die Erkennung konnte nicht gelesen werden: '+e.message}
  try{const vd=await x.dir.getDirectoryHandle(STD);for await(const[n,h]of vd.entries())if(h.kind==='file')o.vf.set(n.toLowerCase(),h)}catch{}
  SJ=o;stLoad.run=null;if(S.view==='pieces'&&S.sel===x.id&&!S.edit)render()}
 // Bytes einer Original-Datei des Stücks
@@ -45,6 +45,8 @@ async function writeVoices(x,vs,src,P){await needLib('pdflib');const vd=await x.
 async function dropOld(old){if(old.length&&await sure('Alte Stimmen-PDFs löschen?',`Im Ordner «Stimmen» ${old.length===1?'gehört 1 Datei':`gehören ${old.length} Dateien`} zu keiner Stimme mehr:<br>${old.map(h=>'· '+esc(h.name)).join('<br>')}`,'Löschen'))await work('Alte Dateien werden gelöscht …',async()=>{for(const h of old)await h.del()})}
 
 /* ---------- Editor: erkennen und zuteilen ---------- */
+// Versionskennung von _stimmen.json auf OneDrive: '' = fehlt, null = nicht feststellbar
+const stVer=async x=>{try{return(await x.dir.getFileHandle(STF)).tag}catch(e){return e.name==='NotFoundError'?'':null}};
 // nach dem Editor zurück: zur Stückseite (Reiter Noten) oder dorthin, woher er geöffnet wurde (z. B. Druck)
 const stBackTo=ret=>{S.st=null;if(ret){S.view=ret;S.sel=null;if(ret==='concerts')checkC(cur())}else{S.view='pieces';S.tab='noten'}};   // ret: Ansicht, z. B. 'druck' oder 'orph'
 const stDirty=()=>!!(ED&&ED.dirty&&S.view==='stimmen'&&S.st==='edit');
@@ -52,7 +54,7 @@ function stLeave(){if(ED){ED=null;NT=null;ntFree()}}
 async function stStart(x,force){
  if(!x.pdfs.length)return toast('Das Stück hat keine PDFs',1);
  if(typeof bgWait==='function')await bgWait(x);
- let j=null,draft=false;if(!force){if(SJ&&SJ.id===x.id&&SJ.j)j=SJ.j;else try{j=JSON.parse(await(await(await x.dir.getFileHandle(STF)).getFile()).text())}catch{}}
+ const tag=await stVer(x);let j=null,draft=false;if(!force){if(SJ&&SJ.id===x.id&&SJ.j&&(tag===null||SJ.tag===tag))j=SJ.j;else try{j=JSON.parse(await(await(await x.dir.getFileHandle(STF)).getFile()).text())}catch{}}
  // noch nicht erkannt: Vorauswahl aus der Erkennung im Hintergrund (stimmen-bg.js), falls vorhanden
  if(!j&&!stOf(x)&&typeof bgDraft==='function'){j=await bgDraft(x);draft=!!j}
  if(!j&&matchMedia('(max-width:900px)').matches&&!await ask('Stimmen auf dem Handy erkennen?','Die Texterkennung braucht viel Rechenleistung und dauert auf dem Handy deutlich länger als am Computer. Bitte die App währenddessen offen lassen.',[[false,'Abbrechen'],[true,'Trotzdem starten','p']]))return;
@@ -72,7 +74,7 @@ async function stStart(x,force){
    await Promise.all(Array.from({length:NW},(_,i)=>wk(i)));
    if(err===total)throw new Error('Die Texterkennung hat nicht funktioniert: '+last)}
   NT.docs.forEach((_,d)=>resolveDoc(d));rebuild();n=queue.length})}finally{if(typeof BG!=='undefined')BG.fg=false}
- const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0||draft};S.view='stimmen';S.st='edit';render();
+ const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0||draft,tag};S.view='stimmen';S.st='edit';render();
  if(j&&n)toast(`${pl(n,'Seite','Seiten')} aus geänderten PDFs neu gelesen`);else if(draft)toast('Vorauswahl aus der Erkennung im Hintergrund: bitte prüfen und speichern')}
 const docShort=P=>NT.docs[P.d].n.replace(/\.pdf$/i,'');
 const pUns=P=>P.regions.some(r=>(r.unsure||!(r.items||[]).length)&&!r.manual&&!isCont(r));
@@ -190,6 +192,9 @@ Object.assign(A,{
   // alle Seiten zugeordnet? Seiten ohne Stimme kommen in kein Stimmen-PDF
   const nx=NT.pages.filter(pNone);
   if(nx.length&&!await ask('Nicht alle Seiten zugeordnet',`${nx.length===1?'Diese Seite gehört':'Diese Seiten gehören'} zu keiner Stimme und ${nx.length===1?'kommt':'kommen'} in kein Stimmen-PDF:<br>${nx.slice(0,12).map(P=>'· '+esc(docShort(P))+', S. '+P.i).join('<br>')}${nx.length>12?'<br>…':''}`,[[false,'Zurück zur Zuteilung'],[true,'Trotzdem speichern','p']])){ED.filt='none';return render()}
+  // hat jemand anderes die Stimmen gespeichert, seit der Editor offen ist?
+  if(ED.tag!==null){const t=await work('Wird geprüft …',()=>stVer(x));if(t!==null&&t!==ED.tag){if(typeof lvFresh==='function')await lvFresh();
+   const by=typeof lvBy==='function'?lvBy('s:'+x.id):'jemand anderem';if(!await ask('Stimmen gleichzeitig geändert',`Die Stimmen von «${esc(m(x).title)}» wurden von ${esc(by)} gespeichert, während du sie bearbeitet hast. Speicherst du deine Zuteilung, ersetzt sie die andere.`,[[false,'Zurück zur Zuteilung'],[true,'Meine speichern','p']]))return;ED.tag=t}}
   let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));if(typeof bgDrop==='function')await bgDrop(x);
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();lgS(saveM(),x,`Stimmen gespeichert: ${pl(vs.length,'Stimme','Stimmen')}`+(mk?' mit Einzel-PDFs':''));
