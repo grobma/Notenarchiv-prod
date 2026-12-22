@@ -110,7 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.33.0** (22.12.2026)
+Aktuell: **2.33.1** (22.12.2026)
+
+- 2.33.1: «Neues Stück» wie beim Einsortieren: «Speichern» oder «Speichern und Stimmen erkennen» (sobald PDFs gewählt sind) statt des Häkchens
 
 - 2.33.0: Einsortieren öffnet das ganze Stück-Formular wie bei «Neues Stück» (alle Angaben, «Angaben suchen», Genre, weitere PDFs) mit «Speichern» oder «Speichern und Stimmen erkennen», auch aus der Stücksuche und im Konzert. Gibt es den Titel schon, lässt sich wählen: zum vorhandenen Stück oder eigenes Stück
 

@@ -108,7 +108,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
   - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
-  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
+  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Konzert anlegen»), beim Bearbeiten «Speichern». Neues Stück und Einsortieren haben «Speichern» und «Speichern und Stimmen erkennen».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
   - **Suchen** immer mit `hits(Suchtext)(Text)` (util.js), nie mit `includes()`: Akzente und Wortreihenfolge sind dann egal.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
