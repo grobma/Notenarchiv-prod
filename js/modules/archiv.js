@@ -9,7 +9,7 @@ function nfShow(){const e=$('#n_f');if(!e)return;e.innerHTML=NF.map((f,i)=>`<div
 function pdfOnly(l,x){const pdf=l.filter(f=>/\.pdf$/i.test(f.name)),ok=pdf.filter(f=>!x||!x.pdfs.some(p=>p.n.toLowerCase()===f.name.toLowerCase())),b=l.length-pdf.length,d=pdf.length-ok.length;
  if(b||d)toast([b?pl(b,'Datei','Dateien')+' übersprungen, nur PDFs sind möglich':'',d?pl(d,'PDF','PDFs')+' übersprungen, gleicher Name schon vorhanden':''].filter(Boolean).join('. '),1);return ok}
 // gleicher Name ersetzt die frühere Auswahl; bei «Neues Stück» füllt der Dateiname leere Felder
-function nfAdd(l){const neu=newForm(),ok=pdfOnly(l,neu?null:byId(S.sel));for(const f of ok){const i=NF.findIndex(q=>q.name.toLowerCase()===f.name.toLowerCase());if(i<0)NF.push(f);else NF[i]=f}
+function nfAdd(l){const neu=newForm(),ok=pdfOnly(l,neu?(orForm()?{pdfs:orFiles()}:null):byId(S.sel));for(const f of ok){const i=NF.findIndex(q=>q.name.toLowerCase()===f.name.toLowerCase());if(i<0)NF.push(f);else NF[i]=f}
  nfShow();const t=$('#e_t');if(neu&&ok.length&&t&&!t.value)A.sgName()}
 // hochladen; was oben ist, verschwindet aus der Liste, damit ein zweiter Versuch nach einem Fehler nur den Rest lädt
 async function pdfUp(x,l){const n=l.length;let k=0;try{await work('PDFs werden hochgeladen …',async()=>{while(l.length){const f=l[0],h=await put(x.dir,f.name,f,p=>prog(`${f.name} (${k+1} von ${n})`,(k+p)/n));x.pdfs.push({n:f.name,h});l.shift();k++}})}finally{if(k){x.pdfs.sort((a,b)=>a.n.localeCompare(b.n,'de'));x.mod=Date.now()}nfShow()}return k}

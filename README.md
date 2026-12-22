@@ -110,7 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.32.0** (22.12.2026)
+Aktuell: **2.33.0** (22.12.2026)
+
+- 2.33.0: Einsortieren öffnet das ganze Stück-Formular wie bei «Neues Stück» (alle Angaben, «Angaben suchen», Genre, weitere PDFs) mit «Speichern» oder «Speichern und Stimmen erkennen», auch aus der Stücksuche und im Konzert. Gibt es den Titel schon, lässt sich wählen: zum vorhandenen Stück oder eigenes Stück
 
 - 2.32.0: Stimmen-Editor zum Durchgehen: «Alle Seiten durchgehen» öffnet Seite für Seite die Grossansicht (Fortschritt, «Weiter» mit Enter oder →, ← zurück, «angesehen» pro Seite); Werkzeuge dort mit Text (Drehen, In Hälften teilen, Quer teilen, Gerade stellen, Ränder weg); Übersicht rechts nach Besetzung mit gefunden ✓ / unsicher ⚠ / fehlt, Klick öffnet die Seite; «+» statt «Weitere Stimme auf diesem Blatt»; Filter ohne leere Knöpfe; feste Leiste unten mit Stand und «Speichern»; «Aufbau» statt «Vorlage»
 

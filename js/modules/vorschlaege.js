@@ -107,7 +107,7 @@ function srcArchive(g,x){const oth=S.data.filter(y=>y!==x),t=sgNow(g,'e_t')||sgB
 async function srcDemo(g,x){if(!x||typeof audioFor!=='function'||typeof audioDur!=='function')return;for(const c of S.C.filter(c=>inC(c,x)&&(c.audio||c.ha))){if(SG!==g)return;await loadAudio(c);const a=audioFor(c,x);if(!a)continue;const s=a.du||Math.round(await audioDur(a.h));if(s){sgAdd(g,'e_du',s,'Demoaufnahme',.9);return}}}
 
 // Suche starten: zuerst die eigenen Quellen, dann mit dem gefundenen Titel und Komponisten ins Internet
-async function sgRun(){const nf=newForm(),x=nf?null:byId(S.sel),fs=nf?NF.map(f=>({n:f.name,h:{getFile:async()=>f}})):[...x.pdfs,...NF.map(f=>({n:f.name,h:{getFile:async()=>f}}))];
+async function sgRun(){const nf=newForm(),x=nf?null:byId(S.sel),fs=nf?[...(orForm()?orFiles():[]),...NF.map(f=>({n:f.name,h:{getFile:async()=>f}}))]:[...x.pdfs,...NF.map(f=>({n:f.name,h:{getFile:async()=>f}}))];
  if(nf&&!fs.length&&!$('#e_t').value.trim())return toast('Zuerst PDFs wählen oder einen Titel eingeben',1);
  const g=SG={key:sgKey(),cand:[],st:[],pick:{},ls:null,run:true};
  const step=async(n,f)=>{const s={n,s:'run',i:''},k=g.cand.length;g.st.push(s);sgPaint(g);try{await f(i=>{s.i=i;sgPaint(g)});s.s=g.cand.length>k?'ok':'none'}catch(e){console.warn(n,e);s.s='err'}s.i='';sgPaint(g)};
