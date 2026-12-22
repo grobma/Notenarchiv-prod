@@ -1,34 +1,19 @@
-// Modul Online-Suche: freie Musikdatenbanken im Internet, ohne Schlüssel und ohne eigenen Server (für «Angaben suchen», vorschlaege.js)
+// Modul Online-Suche: Musikdatenbanken im Internet, ohne eigenen Server; nur YouTube braucht einen (kostenlosen) Schlüssel (für «Angaben suchen», vorschlaege.js)
 // ONLINE: Quellen {n: Name, f: async({t: Titel, c: Komponist, a: Arrangeur, i: Besetzung}, abgebrochen) => [[Feld, Wert, Gewicht 0–1, Quelle?], …], on?: () => verfügbar?}.
 // Eine weitere Quelle braucht nur einen Eintrag hier; der Dienst muss Zugriffe aus dem Browser erlauben (CORS).
 // Gesendet werden nur Titel und Namen, nie Dateien oder Angaben zum Verein.
 const ONLINE=[],ONC=new Map();
-async function onJson(u){if(ONC.has(u))return ONC.get(u);const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
- try{const get=()=>fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});let r=await get();
+async function onJson(u,ref='no-referrer'){if(ONC.has(u))return ONC.get(u);const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+ try{const get=()=>fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:ref});let r=await get();
   // Dienst überlastet: einmal kurz warten und nochmals versuchen
   if(r.status===503||r.status===429){await new Promise(o=>setTimeout(o,2000));r=await get()}
-  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();ONC.set(u,j);return j}finally{clearTimeout(t)}}
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;try{const j=await r.json();e.why=j.error.errors[0].reason||''}catch{}throw e}const j=await r.json();ONC.set(u,j);return j}finally{clearTimeout(t)}}
 const qs=o=>new URLSearchParams(o).toString();
 const surname=n=>{const w=String(n||'').trim().split(/\s+/);return w[w.length-1]||''};
 // Aufnahmen von Blasmusik: deren Länge passt zum Arrangement, die der Originalaufnahme nur ungefähr
 const BANDRX=/brass|\bwinds?\b|bl[aä]s(?:er|orch|mus)|harmonie|musikverein|musikgesellschaft|musikkorps|kapelle|military|concert band|symphonic band|colliery|black dyke|guards|marines|fanfare/i;
 // Längen (Sekunden) zu einem Vorschlag: mittlere Länge, sicherer wenn mehrere Aufnahmen übereinstimmen
 function lenHint(l){const o=[],med=a=>a.sort((x,y)=>x-y)[Math.floor(a.length/2)];for(const[b,w]of[[true,.4],[false,.15]]){const a=l.filter(q=>q.b===b&&q.s>=40&&q.s<=2400).map(q=>q.s);if(!a.length)continue;const s=Math.round(med(a)),n=a.filter(v=>Math.abs(v-s)<=.12*s).length;o.push(['e_du',s,n>=2?w+.15:w]);break}return o}
-
-// MusicBrainz: Werke mit Komponist und Arrangeur, Aufnahmen mit Länge. Höchstens eine Anfrage pro Sekunde (Regel des Dienstes)
-let mbT=Promise.resolve();
-const mb=(k,q)=>{const p=mbT.then(()=>onJson(`https://musicbrainz.org/ws/2/${k}?`+qs({query:q,limit:15,fmt:'json'})));mbT=p.catch(()=>{}).then(()=>new Promise(o=>setTimeout(o,1100)));return p};
-const lq=s=>'"'+String(s).replace(/["\\]/g,' ')+'"';
-ONLINE.push({n:'MusicBrainz',async f({t,c}){const o=[];
- let ws=c?(await mb('work',`work:${lq(t)} AND artist:${lq(surname(c))}`)).works||[]:[];if(!ws.length)ws=(await mb('work','work:'+lq(t))).works||[];
- const rel=(w,k)=>(w.relations||[]).filter(r=>r.type===k&&r.artist).map(r=>r.artist.name);
- ws=ws.filter(w=>titleSim(w.title,t)>=.8);const cs=ws.map(w=>rel(w,'composer')).filter(l=>l.length),hit=c?cs.filter(l=>l.some(n=>samePerson(n,c))):cs;
- // ohne bekannten Komponisten zählt ein Fund nur richtig, wenn alle Werke mit diesem Titel denselben haben
- if(hit.length){const n=c?hit[0].find(n=>samePerson(n,c)):hit[0][0],eind=hit.every(l=>l.some(k=>samePerson(k,n)));o.push(['e_c',n,c?.6:eind?.5:.2])}
- if(c)for(const w of ws)if(rel(w,'composer').some(n=>samePerson(n,c)))for(const n of rel(w,'arranger').slice(0,1))o.push(['e_a',n,.2]);
- const rs=(await mb('recording',`recording:${lq(t)} AND artist:(brass OR band OR wind OR harmonie OR blasorchester OR musikverein)`)).recordings||[];
- o.push(...lenHint(rs.filter(r=>r.length&&titleSim(r.title,t)>=.8).map(r=>({s:r.length/1000,b:true,n:(r['artist-credit']||[]).map(a=>a.name).join(' ')})).filter(r=>BANDRX.test(r.n))));
- return o}});
 
 // Apple Music (iTunes-Suche): Aufnahmen mit Länge und Stilrichtung
 ONLINE.push({n:'Apple Music',async f({t,c}){const get=async q=>((await onJson('https://itunes.apple.com/search?'+qs({term:q,media:'music',entity:'song',limit:50,country:'CH'}))).results||[]).filter(r=>r.trackTimeMillis&&titleSim(r.trackName.replace(/\s[-–].*$/,''),t)>=.8);
@@ -60,6 +45,43 @@ ONLINE.push({n:'Wind Repertory Project',async f({t,c}){const o=[],hs=((await onJ
   const head=w.split(/General Info/i)[0].split('\n').map(l=>l.replace(/^[=\s]+|[=\s]+$/g,'')).filter(Boolean),by=head.find(l=>l!==h.title&&new RegExp('^'+NAME,'u').test(l))||'',n=(by.match(new RegExp('^'+NAME,'u'))||[])[1]||'',ar=(by.match(/\b(?:arr\.|arranged by|trans\.|transcribed by)\s*([^);]+)/i)||[])[1]||'';
   if(c&&n&&!samePerson(n,c))continue;if(n)o.push(['e_c',n,c?.5:.35]);if(ar)o.push(['e_a',ar,.2]);const d=durIn(w),g=difIn(w);if(d)o.push(['e_du',d,.6]);if(g)o.push(['e_d',g,.5]);break}
  return o}});
+
+/* ---------- YouTube ---------- */
+// Offizielle Schnittstelle mit eigenem API-Schlüssel (cfg.yt im Archiv, nie im Code). Gratis sind 100 Suchen pro Tag.
+const ytKey=()=>(S.M.cfg&&S.M.cfg.yt)||'',YT='https://www.googleapis.com/youtube/v3/';
+const ytGet=async(k,o,key=ytKey())=>{try{return await onJson(YT+k+'?'+qs({...o,key}),'origin')}catch(e){
+ e.hint=/quota|rateLimit/i.test(e.why||'')||e.status===429?'YouTube: Die Suchen für heute sind aufgebraucht, morgen geht es wieder.':e.status===400||e.status===403?'YouTube lehnt den Schlüssel ab (Einstellungen › Mitglieder › YouTube-Suche).':'';throw e}};
+const isoSec=d=>{const q=String(d||'').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return q?(+q[1]||0)*3600+(+q[2]||0)*60+(+q[3]||0):0};
+const htmlTxt=s=>new DOMParser().parseFromString(String(s||''),'text/html').body.textContent||'';
+// Kommt der ganze Stücktitel am Stück im Videotitel vor?
+const inTitle=(v,t)=>(' '+words(v).join(' ')+' ').includes(' '+words(bareTitle(t)).join(' ')+' ');
+// Videos zu Vorschlägen: Länge der Blasmusik-Aufnahmen, Arrangeur aus «arr. X». Ist der Arrangeur bekannt, zählen Videos mit seinem Namen mehr
+function ytHints(vs,{t,c,a}){const o=[],sn=n=>words(surname(n))[0]||'',has=(v,n)=>words(v.t+' '+v.d).includes(sn(n));
+ let l=vs.filter(v=>v.s&&inTitle(v.t,t)&&!/tutorial|play.?along|lesson|sheet music only|reaction|full concert|ganzes konzert/i.test(v.t));
+ if(words(t).length<2&&c)l=l.filter(v=>has(v,c));
+ const mine=a?l.filter(v=>has(v,a)):[];if(mine.length)o.push(...lenHint(mine.map(v=>({s:v.s,b:true}))));
+ else o.push(...lenHint(l.map(v=>({s:v.s,b:BANDRX.test(v.t+' '+v.ch)}))));
+ if(!a)for(const v of l){const q=(v.t+'\n'+v.d).match(new RegExp('\\b(?:[Aa]rr\\.?|ARR\\.?|[Aa]rranged by|[Aa]rrangiert von|[Bb]earb\\.)\\s*:?\\s*'+NAME.replaceAll('\\s','[ ]'),'u'));if(q&&BANDRX.test(v.t+' '+v.ch+' '+v.d))o.push(['e_a',person(q[1]),.2])}
+ return o}
+ONLINE.push({n:'YouTube',on:()=>!!ytKey(),async f(q){const ids=((await ytGet('search',{part:'snippet',type:'video',maxResults:25,q:[bareTitle(q.t),surname(q.a||q.c),/harmonie|blasorch|concert/i.test(q.i||'')?'concert band':'brass band'].filter(Boolean).join(' ')})).items||[]).map(v=>v.id&&v.id.videoId).filter(Boolean);
+ if(!ids.length)return[];const vs=(await ytGet('videos',{part:'snippet,contentDetails',id:ids.join(',')})).items||[];
+ return ytHints(vs.map(v=>({t:htmlTxt(v.snippet.title),ch:v.snippet.channelTitle||'',d:(v.snippet.description||'').slice(0,600),s:isoSec(v.contentDetails&&v.contentDetails.duration)})),q)}});
+const ytPan=()=>{const k=ytKey();return`<div class="pan"><h3>YouTube-Suche ${scope(1)}</h3><p class="mu mb10">«Angaben suchen» holt damit die Dauer aus Aufnahmen auf YouTube, manchmal auch den Arrangeur. Es braucht einmal einen kostenlosen Schlüssel von Google (100 Suchen pro Tag). Er wird im Archiv gespeichert.</p>
+ <div class="it"><span>${k?'Hinterlegt: '+esc(k.slice(0,6))+'…':'<span class="mu">Kein Schlüssel hinterlegt</span>'}</span><button class="b sm" data-a="ytDlg">${k?'Ändern':'Hinterlegen'}</button>${k?`<button class="mini del" data-a="ytDel" title="Schlüssel entfernen" aria-label="Schlüssel entfernen">${IC.del}</button>`:''}</div></div>`};
+Object.assign(A,{
+ ytDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>YouTube-Suche</h2><p class="mu mb10">So kommst du zum Schlüssel:</p><ol class="mu mb10"><li><a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 öffnen ↗</a>, falls gefragt ein Projekt anlegen, dann «Aktivieren».</li><li>Unter <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Anmeldedaten ↗</a> einen <b>API-Schlüssel</b> erstellen.</li><li>Den Schlüssel auf «YouTube Data API v3» und die Website <b>${esc(location.origin)}/*</b> einschränken.</li></ol>
+  <label>API-Schlüssel<input id="yt_k" type="password" placeholder="AIza…" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="ytSave">Speichern</button></div>`;d.showModal();$('#yt_k').focus()},
+ async ytSave(){const v=$('#yt_k').value.trim();if(!v)return toast('Bitte den Schlüssel einfügen',1);
+  try{await ytGet('videos',{part:'id',id:'dQw4w9WgXcQ'},v)}catch(e){return toast(e.status?'YouTube lehnt den Schlüssel ab. Ist die YouTube Data API aktiviert und die Website richtig eingetragen?':'YouTube ist gerade nicht erreichbar',1)}
+  S.M.cfg={...(S.M.cfg||{}),yt:v};saveM();$('#dlg').close();render();toast('YouTube-Suche ist eingerichtet')},
+ async ytDel(){if(!await sure('YouTube-Schlüssel entfernen?','«Angaben suchen» fragt YouTube dann nicht mehr ab.','Entfernen'))return;const c={...S.M.cfg};delete c.yt;S.M.cfg=c;saveM();render()},
+});
+
+/* ---------- Selbst nachschauen ---------- */
+// Seiten, die keine automatische Suche zulassen: Links, die ihre eigene Suche mit dem Titel in einem neuen Tab öffnen
+const SELF=[['YouTube',t=>'https://www.youtube.com/results?'+qs({search_query:t+' brass band'})],['Spotify',t=>'https://open.spotify.com/search/'+encodeURIComponent(t+' brass band')],['SoundCloud',t=>'https://soundcloud.com/search?'+qs({q:t+' brass band'})],
+ ['Ruh',t=>'https://www.ruh.ch/?'+qs({qs:t})],['HeBu',t=>'https://www.hebu-music.com/de/suche/?'+qs({s:t})],['Frank',t=>'https://www.musikverlag-frank.ch/?'+qs({searchword:t})],['Lake Music',t=>'https://www.lake-music.com/index.php?'+qs({route:'product/search',search:t})]];
+const selfHtml=t=>t?`<div class="sgr"><b>Selbst schauen</b><div class="sgl">${SELF.map(([n,u])=>`<a href="${esc(u(t))}" target="_blank" rel="noopener noreferrer">${n} ↗</a>`).join('')}</div></div>`:'';
 
 /* ---------- Brass-Band-Verlage über GitHub ---------- */
 // Die Verlage lassen sich aus dem Browser nicht lesen (kein CORS). Darum startet die App bei GitHub den Workflow «Verlagssuche» im

@@ -9,7 +9,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Archiv:** Genre-Ordner → Stückordner → PDFs, optional `cover.jpg`
 - **Suchen und filtern:** Suche in Titel, Komponist, Arrangeur, Genre, Besetzung, Bemerkungen und PDF-Namen, auch bei noch nicht einsortierten Stücken; Filter nach Komponist, Arrangeur, Schwierigkeit, «Angaben fehlen», «Ohne PDF», Favoriten
 - **Stückdaten:** Titel, Komponist, Arrangeur, Besetzung, Schwierigkeit, Bemerkungen
-- **Angaben suchen:** ein Knopf sucht Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer in Ordner- und Dateinamen, Noten, Archiv, Demoaufnahmen und im Internet (MusicBrainz, Apple Music, Wikipedia, Wind Repertory Project) und schlägt pro Feld das Beste mit Quelle vor. An die Dienste gehen nur Titel und Komponist.
+- **Angaben suchen:** ein Knopf sucht Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer in Ordner- und Dateinamen, Noten, Archiv, Demoaufnahmen und im Internet (Apple Music, YouTube, Wikipedia, Wind Repertory Project) und schlägt pro Feld das Beste mit Quelle vor. An die Dienste gehen nur Titel und Komponist.
 - **Gleicher Titel, anderer Arrangeur:** möglich, der Ordner heisst dann z. B. `Radetzky (Müller)`
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.22.0** (22.12.2026)
+Aktuell: **2.23.0** (22.12.2026)
 
+- 2.23.0: «Angaben suchen» ohne MusicBrainz (zu oft nicht erreichbar), dafür mit YouTube (Dauer, Arrangeur; kostenloser Schlüssel in den Einstellungen). Links «Selbst schauen» öffnen die Suche von YouTube, Spotify, SoundCloud, Ruh, HeBu, Frank und Lake Music mit dem Titel.
 - 2.22.0: «Angaben suchen» fragt auch Brass-Band-Verlage ab (Obrasso, brassband.co.uk, Lindner, Just Music). Weil deren Seiten im Browser gesperrt sind, läuft die Suche als GitHub-Workflow «Verlagssuche» im Repository der Mitglieder-Linkliste (`werkzeug/verlage.mjs`, Ergebnis unter `verlage/`). Einmalige Einrichtung unter Einstellungen › Mitglieder.
 - 2.21.0: Ein Knopf «Angaben suchen» ersetzt «Vorschlag aus Ordnername» und «Aus PDF lesen». Er durchsucht Namen, Noten, Archiv, Demoaufnahmen und das Internet und schlägt Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer vor, mit Quelle und Sicherheit. Ausgefüllte Felder bleiben, bis man etwas anderes wählt. Online-Quellen im neuen Modul `online.js`.
 - 2.20.0: Testumgebung klar von der Produktion getrennt. Die Testversion (`…/Notenarchiv-dev/`) merkt sich einen eigenen Ordner (`na_dev_loc`) und Zwischenspeicher und fragt beim ersten Start danach; die Produktion behält ihren. Oranger Balken «Testumgebung» mit Ordnername, «TEST» in Symbol und Tab-Titel. Rückfrage und roter Balken, wenn trotzdem der Produktions-Ordner verbunden wird. Eigene Linkliste `mitglieder-dev.json`, damit Tests die echte Mitgliederseite nicht überschreiben; Freigabelinks der Produktion werden aus einem kopierten Testarchiv nicht aufgehoben.

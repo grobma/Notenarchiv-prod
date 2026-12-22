@@ -391,3 +391,4 @@ a.lkt:hover{text-decoration:underline}
 @media(max-width:600px){.sgr{grid-template-columns:1fr;gap:4px}.sgr>b,.sgr .mu{padding-top:0}}
 .it>.vlb{flex:none}.vlb a{color:inherit}
 @media(max-width:600px){.setg .it{flex-wrap:wrap}.setg .it>span:first-child{flex:1 0 100%}}
+.sgl{display:flex;flex-wrap:wrap;gap:4px 16px;padding-top:6px}
