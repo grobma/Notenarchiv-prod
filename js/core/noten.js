@@ -94,19 +94,26 @@ const TITLE_RX=/\b(duet|duett|trio|quartet|quartett|feature|featuring|concerto|k
 // NT.ovr: Bereich (sigR) → {items:[{v}]}, von Hand gesetzte Instrumente; NT.segs/NT.asg: Stimmen-Einheiten und Zuteilung
 let NT=null;
 const ntNew=()=>({docs:[],pages:[],ovr:new Map(),segs:[],asg:{}});
-const sigR=(P,y0)=>NT.docs[P.d].n+':'+P.i+':'+(+y0).toFixed(3);
+const sigR=(P,y0)=>NT.docs[P.d].n+':'+P.i+':'+(+y0).toFixed(3)+(P.hx?':'+P.hx[0].toFixed(3):'');
+// Seitenname, bei geteilten Seiten (P.hx, z. B. zwei A4-Stimmen auf einem A3-Blatt) mit «links»/«rechts»
+const pgName=P=>P.i+(P.hx?(P.hx[0]<.01?' links':' rechts'):'');
 
 /* ---------- Texterkennung (2 parallel) ---------- */
 // Anzahl paralleler Texterkennungen: Kerne - 1, mindestens 2, höchstens 4 (wenig Arbeitsspeicher: 2)
 const NW=(navigator.deviceMemory&&navigator.deviceMemory<=4)?2:Math.min(4,Math.max(2,(navigator.hardwareConcurrency||2)-1));
 const ocrW=[];
-const getOcr=i=>ocrW[i]||(ocrW[i]=Tesseract.createWorker('eng',1,{workerPath:libUrl('lib/ocr-worker.js'),corePath:'https://local/core',langPath:'https://local/lang',cacheMethod:'none',workerBlobURL:false}));
+const mkOcr=()=>Tesseract.createWorker('eng',1,{workerPath:libUrl('lib/ocr-worker.js'),corePath:'https://local/core',langPath:'https://local/lang',cacheMethod:'none',workerBlobURL:false});
+// i: Nummer im gemeinsamen Vorrat oder ein eigener Worker (mkOcr, z. B. für die Erkennung im Hintergrund)
+const getOcr=i=>typeof i==='object'&&i?i:ocrW[i]||(ocrW[i]=mkOcr());
 async function ntFree(){const l=ocrW.splice(0);for(const w of l)if(w)try{await(await w).terminate()}catch{}}
-async function renderTo(page,rot,scale,crop){
- const vp=page.getViewport({scale,rotation:rot}),c=document.createElement('canvas'),cw=crop?crop.w:1,ch=crop?crop.h:1;
- c.width=Math.round(vp.width*cw);c.height=Math.round(vp.height*ch);
+// hx: [x0, x1] nur diesen waagrechten Teil der (gedrehten) Seite zeichnen
+async function renderTo(page,rot,scale,hx){
+ const vp=page.getViewport({scale,rotation:rot}),c=document.createElement('canvas'),x0=hx?hx[0]:0,x1=hx?hx[1]:1;
+ c.width=Math.round(vp.width*(x1-x0));c.height=Math.round(vp.height);
  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
- await page.render({canvasContext:ctx,viewport:vp}).promise;return c}
+ await page.render({canvasContext:ctx,viewport:vp,...(x0?{transform:[1,0,0,1,-vp.width*x0,0]}:{})}).promise;return c}
+// Grösse einer (Teil-)Seite in Punkten
+const pgSize=(page,P)=>{const v=page.getViewport({scale:1,rotation:P.rot});return{width:v.width*(P.hx?P.hx[1]-P.hx[0]:1),height:v.height}};
 // Notenlinien waagrecht? sonst Seite um 90° gedreht
 async function staffAxis(page,rot){
  const v1=page.getViewport({scale:1,rotation:rot}),c=await renderTo(page,rot,700/Math.max(v1.width,v1.height));
@@ -134,7 +141,7 @@ function thumbs(P,c){const mk=w=>{const t=document.createElement('canvas');t.wid
 // Schnell: Die Notensysteme (Zeilen mit langen waagrechten Linien) werden nicht gelesen, nur die Streifen dazwischen,
 // wo Titel, Stimmen-Beschriftungen und Kopfzeilen stehen. Ohne erkennbare Notensysteme wird die ganze Seite gelesen.
 async function readFull(P,page,wi){
- const v1=page.getViewport({scale:1,rotation:P.rot}),c=await renderTo(page,P.rot,1240/Math.min(v1.width,v1.height));
+ const v1=pgSize(page,P),c=await renderTo(page,P.rot,1240/Math.min(v1.width,v1.height),P.hx);
  const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,half=W/2,dark=new Uint16Array(H),wh=[];let s=-1;
  for(let y=0;y<=H;y++){let white=false;if(y<H){let n=0;for(let x=0;x<W;x+=2)if(d[(y*W+x)*4]<160)n++;dark[y]=n;white=n/half<.004}if(white&&s<0)s=y;if(!white&&s>=0){wh.push([s,y]);s=-1}}
  thumbs(P,c);
@@ -167,16 +174,39 @@ const fmtTxt=P=>`${P.paper.nm} ${P.paper.q?'quer':'hoch'}`;
 // eine Seite analysieren; fix = von Hand gesetzte Drehung. Lage: Notenlinien waagrecht? Dann normal lesen;
 // nur wenn kaum etwas lesbar ist und keine Stimme gefunden wurde, auch um 180° gedreht versuchen.
 async function analyzePage(P,wi,fix){
- const page=await NT.docs[P.d].pdf.getPage(P.i),base=page.rotate||0;
- const run=async f=>{const T={d:P.d,i:P.i,base,fix:f,rot:(base+f)%360},vp=page.getViewport({scale:1,rotation:T.rot});T.w=vp.width;T.h=vp.height;T.paper=paper(T.w,T.h);await readFull(T,page,wi);T.probe=probeOf(T);return T};
+ const page=await(P.pdf||NT.docs[P.d].pdf).getPage(P.i),base=page.rotate||0;   // P.pdf: Seite ausserhalb der Sitzung NT (Hintergrund)
+ const run=async f=>{const T={d:P.d,i:P.i,hx:P.hx,base,fix:f,rot:(base+f)%360},vp=pgSize(page,T);T.w=vp.width;T.h=vp.height;T.paper=paper(T.w,T.h);await readFull(T,page,wi);T.probe=probeOf(T);return T};
  let T;
  if(fix===undefined){const cand=(await staffAxis(page,base))==='v'?[90,270]:[0,180];T=await run(cand[0]);
   if(!T.probe.v&&T.probe.na>=2&&T.probe.all<55){const U=await run(cand[1]);if(U.probe.v||U.probe.all>T.probe.all+15)T=U}}
  else T=await run(fix);
- for(const k of['base','fix','rot','w','h','paper','lines','H','wh','th','mid','probe'])P[k]=T[k];P.err=false;P.big=null}
+ for(const k of['base','fix','rot','w','h','paper','lines','H','wh','th','mid','probe'])P[k]=T[k];P.err=false;P.big=null;
+ P.sx=fix===undefined&&!P.hx&&P.split!==false?await gutter(page,P.rot):null}
+// Zwei Stimmen nebeneinander auf einem Querblatt (z. B. 2× A4 auf A3)? Liefert die Lage der weissen Mittelspalte
+// (Anteil der Breite) oder null. Bedingung: Querformat, leere Spalte bei 38–62 %, Notensysteme links und rechts,
+// aber keine, die über die ganze Breite gehen (sonst ist es eine Partitur im Querformat).
+async function gutter(page,rot){const v1=page.getViewport({scale:1,rotation:rot});if(v1.width<v1.height*1.2)return null;
+ const c=await renderTo(page,rot,900/v1.width),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,col=new Uint32Array(W);
+ let both=0,full=0;
+ for(let y=0;y<H;y++){let l=0,r=0;for(let x=0;x<W;x++){if(d[(y*W+x)*4]<160){col[x]++;if(x<W/2)l++;else r++}}
+  if(l>W*.5*.4&&r>W*.5*.4)both++;if(l>W*.5*.97&&r>W*.5*.97)full++}
+ if(both<5)return null;
+ let best=-1,bn=1e9;for(let x=Math.round(W*.38);x<=Math.round(W*.62);x++){if(col[x]<bn){bn=col[x];best=x}}
+ if(bn>H*.004)return null;
+ let a=best,b=best;while(a>0&&col[a-1]<=H*.004)a--;while(b<W-1&&col[b+1]<=H*.004)b++;
+ if(b-a<W*.008)return null;
+ // durchgehende Systeme: Zeilen, die links und rechts fast ganz schwarz sind und über die Lücke gehen
+ if(full>=5)return null;
+ return +((a+b)/2/W).toFixed(4)}
+// Seite analysieren und, falls nötig, in zwei Hälften teilen (list: Seitenliste, in die die rechte Hälfte kommt);
+// liefert die zusätzlich entstandene Seite oder null
+async function ntAnalyze(P,wi,list){await analyzePage(P,wi);if(!P.sx)return null;const s=P.sx;P.sx=null;return ntHalve(P,s,wi,list)}
+// Seite P bei s (Anteil der Breite) in zwei Hälften teilen und beide neu lesen; die rechte Hälfte kommt nach P in list
+async function ntHalve(P,s,wi,list){const Q={d:P.d,i:P.i,pdf:P.pdf,cutMode:'auto',regions:[],cuts:[],warn:[],hx:[s,1]};P.hx=[0,s];
+ list.splice(list.indexOf(P)+1,0,Q);await analyzePage(P,wi,P.fix||0);await analyzePage(Q,wi,P.fix||0);return Q}
 // Vorschaubilder ohne Texterkennung (beim Laden einer gespeicherten Erkennung)
-async function ntThumb(P){const page=await NT.docs[P.d].pdf.getPage(P.i),v1=page.getViewport({scale:1,rotation:P.rot});thumbs(P,await renderTo(page,P.rot,480/v1.width))}
-async function ntBig(P){if(P.big)return P.big;const page=await NT.docs[P.d].pdf.getPage(P.i),c=await renderTo(page,P.rot,1100/Math.max(P.w,P.h));return P.big=c.toDataURL('image/jpeg',.85)}
+async function ntThumb(P){const page=await NT.docs[P.d].pdf.getPage(P.i),v1=pgSize(page,P);thumbs(P,await renderTo(page,P.rot,480/v1.width,P.hx))}
+async function ntBig(P){if(P.big)return P.big;const page=await NT.docs[P.d].pdf.getPage(P.i),c=await renderTo(page,P.rot,1100/Math.max(P.w,P.h),P.hx);return P.big=c.toDataURL('image/jpeg',.85)}
 
 /* ---------- Beschriftungen, Bereiche, Schnitt ---------- */
 function labelsOf(P){
@@ -248,7 +278,7 @@ function demoteSet(d){
  return out}
 function resolveDoc(d){
  const doc=NT.docs[d],ps=NT.pages.filter(P=>P.d===d);
- if(doc.score){const k=scoreKey();for(const P of ps){P.regions=P.i===1?[{y0:0,y1:1,items:[{v:k}],lab:'Partitur (aus Dateiname)',where:'',notes:[]}]:[];P.cuts=[];P.warn=[]}return}
+ if(doc.score){const k=scoreKey();for(const P of ps){P.regions=P===ps[0]?[{y0:0,y1:1,items:[{v:k}],lab:'Partitur (aus Dateiname)',where:'',notes:[]}]:[];P.cuts=[];P.warn=[]}return}
  const dm=demoteSet(d);
  for(const P of ps){if(P.err){P.regions=[];P.cuts=[];P.warn=['Seite konnte nicht gelesen werden.'];continue}regionsOf(P,dm,doc.layout||'auto');if(dm.size&&P.i===1)P.warn.push('Wiederkehrende Kopfzeile nicht als Stimme gewertet.')}
  // Beschriftung deutlich kleiner als die grössten im ganzen PDF = Kopfzeile einer Folgeseite
@@ -286,23 +316,23 @@ function rebuild(){
 // Schlüssel in Besetzungsreihenfolge, danach eigene Namen
 function ntKeys(){const ks=Object.keys(NT.asg),order=besVoices().map(v=>v.k),rank=k=>{const i=order.indexOf(vBase(k));return i<0?999:i};
  return ks.sort((a,b)=>rank(a)-rank(b)||+(a.split('#')[1]||0)-+(b.split('#')[1]||0)||NT.asg[a]-NT.asg[b])}
-const segLabel=s=>{const a=s.parts[0],b=s.parts[s.parts.length-1],P=NT.pages[a.p],Q=NT.pages[b.p],pg=P.i===Q.i?`S. ${P.i}`:`S. ${P.i}–${Q.i}`;
+const segLabel=s=>{const a=s.parts[0],b=s.parts[s.parts.length-1],P=NT.pages[a.p],Q=NT.pages[b.p],pg=P===Q?`S. ${pgName(P)}`:`S. ${pgName(P)}–${pgName(Q)}`;
  const part=a.y0>0||a.y1<1?(a.y0===0?' oben':a.y1===1?' unten':' Mitte'):'';return`${NT.docs[P.d].n.replace(/\.pdf$/i,'')} · ${pg}${part}`};
 // Ergebnis: Stimmen mit ihren Teilen (Datei, Seite, Drehung, Bereich)
-const ntVoices=()=>ntKeys().map(k=>{const s=NT.segs[NT.asg[k]];return{k,n:vName(k),src:segLabel(s),parts:s.parts.map(a=>{const P=NT.pages[a.p];return{f:NT.docs[P.d].n,i:P.i,r:P.rot,y0:+a.y0.toFixed(4),y1:+a.y1.toFixed(4)}})}});
+const ntVoices=()=>ntKeys().map(k=>{const s=NT.segs[NT.asg[k]];return{k,n:vName(k),src:segLabel(s),parts:s.parts.map(a=>{const P=NT.pages[a.p];return{f:NT.docs[P.d].n,i:P.i,r:P.rot,...(P.hx?{x0:P.hx[0],x1:P.hx[1]}:{}),y0:+a.y0.toFixed(4),y1:+a.y1.toFixed(4)}})}});
 
 /* ---------- Speichern und Laden (Datei _stimmen.json im Stückordner) ---------- */
 const r4=v=>Math.round(v*1e4)/1e4;
 function ntSerialize(){return{v:1,d:new Date().toLocaleDateString('sv-SE'),
  files:NT.docs.map(d=>({n:d.n,mod:d.mod||0,layout:d.layout||'auto',score:!!d.score})),
- pages:NT.pages.map(P=>({f:NT.docs[P.d].n,i:P.i,base:P.base||0,fix:P.fix||0,w:r4(P.w),h:r4(P.h),cut:P.cutMode||'auto',err:P.err?1:0,probe:P.probe||null,H:P.H||0,wh:P.wh||[],
+ pages:NT.pages.map(P=>({f:NT.docs[P.d].n,i:P.i,...(P.hx?{hx:P.hx}:{}),...(P.split===false?{ns:1}:{}),base:P.base||0,fix:P.fix||0,w:r4(P.w),h:r4(P.h),cut:P.cutMode||'auto',err:P.err?1:0,probe:P.probe||null,H:P.H||0,wh:P.wh||[],
   lines:(P.lines||[]).map(l=>[l.t,Math.round(l.conf),l.n,r4(l.x0),r4(l.x1),r4(l.y0),r4(l.y1)])})),
  ovr:[...NT.ovr].map(([k,o])=>[k,o.items.map(i=>i.v)]),
  voices:ntVoices()}}
 // gespeicherte Seiten einer Datei übernehmen (ohne Texterkennung); liefert false, wenn sie nicht passt
-function ntRestore(j,d){const doc=NT.docs[d],ps=(j.pages||[]).filter(p=>p.f===doc.n);if(!ps.length||ps.length!==doc.pdf.numPages)return false;
+function ntRestore(j,d){const doc=NT.docs[d],ps=(j.pages||[]).filter(p=>p.f===doc.n);if(!ps.length||new Set(ps.map(p=>p.i)).size!==doc.pdf.numPages)return false;
  const fi=(j.files||[]).find(f=>f.n===doc.n);if(fi){doc.layout=fi.layout||'auto';doc.score=!!fi.score}
- for(const p of ps){const rot=(p.base+p.fix)%360;NT.pages.push({d,i:p.i,base:p.base,fix:p.fix,rot,w:p.w,h:p.h,paper:paper(p.w,p.h),probe:p.probe,H:p.H,wh:p.wh,err:!!p.err,cutMode:p.cut||'auto',regions:[],cuts:[],warn:[],
+ for(const p of ps){const rot=(p.base+p.fix)%360;NT.pages.push({d,i:p.i,...(p.hx?{hx:p.hx}:{}),...(p.ns?{split:false}:{}),base:p.base,fix:p.fix,rot,w:p.w,h:p.h,paper:paper(p.w,p.h),probe:p.probe,H:p.H,wh:p.wh,err:!!p.err,cutMode:p.cut||'auto',regions:[],cuts:[],warn:[],
   lines:p.lines.map(([t,conf,n,x0,x1,y0,y1])=>({t,conf,n,x0,x1,y0,y1}))})}
  return true}
 const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))})};
@@ -374,13 +404,13 @@ async function ntGray(a,src,cache){const k=a.f+'|'+a.i+'|'+(a.r||0);if(MPG.has(k
  const o={W,H,g};MPG.set(k,o);if(MPG.size>4)MPG.delete(MPG.keys().next().value);return o}
 // Liefert {ang: Schieflage in Grad (positiv: Linien fallen nach rechts ab), bx0..bx1, by0..by1: Inhalt im gerade
 // gestellten Teil, relativ zur Mitte, als Anteil von Breite/Höhe} oder null (leer). Ohne pdf.js: ganzer Teil.
-async function ntMeasure(a,src,cache){const k=[a.f,a.i,a.r||0,a.y0,a.y1].join('|');if(MEAS.has(k))return MEAS.get(k);
+async function ntMeasure(a,src,cache){const k=[a.f,a.i,a.r||0,a.y0,a.y1,a.x0||0,a.x1||1].join('|');if(MEAS.has(k))return MEAS.get(k);
  let res={ang:0,bx0:-.5,bx1:.5,by0:-.5,by1:.5};
- try{const{W,H,g}=await ntGray(a,src,cache),Y0=Math.round(a.y0*H),h=Math.max(1,Math.round(a.y1*H)-Y0);
+ try{const{W:PW,H,g}=await ntGray(a,src,cache),Y0=Math.round(a.y0*H),h=Math.max(1,Math.round(a.y1*H)-Y0),X0=Math.round((a.x0||0)*PW),W=Math.max(1,Math.round((a.x1||1)*PW)-X0);
   const rowN=new Uint32Array(h),colN=new Uint32Array(W);
-  for(let y=0;y<h;y++){const o=(Y0+y)*W;for(let x=0;x<W;x++)if(g[o+x]){rowN[y]++;colN[x]++}}
+  for(let y=0;y<h;y++){const o=(Y0+y)*PW+X0;for(let x=0;x<W;x++)if(g[o+x]){rowN[y]++;colN[x]++}}
   const xs=[],ys=[],cx=W/2,cy=h/2;
-  for(let y=0;y<h;y++){if(rowN[y]>W*.8)continue;const o=(Y0+y)*W;for(let x=0;x<W;x++)if(g[o+x]&&colN[x]<h*.8){xs.push(x-cx);ys.push(y-cy)}}
+  for(let y=0;y<h;y++){if(rowN[y]>W*.8)continue;const o=(Y0+y)*PW+X0;for(let x=0;x<W;x++)if(g[o+x]&&colN[x]<h*.8){xs.push(x-cx);ys.push(y-cy)}}
   if(xs.length<30)res=null;
   else{
    // Schieflage: Winkel, bei dem die Zeilenprojektion am schärfsten ist (Notenlinien liegen dann in wenigen Zeilen)
@@ -399,14 +429,15 @@ async function ntMeasure(a,src,cache){const k=[a.f,a.i,a.r||0,a.y0,a.y1].join('|
  }catch(e){console.warn('Vermessen nicht möglich:',a.f,a.i,e)}
  MEAS.set(k,res);return res}
 const PAPER={A5:[419.53,595.28],A4:[595.28,841.89],A3:[841.89,1190.55]};
-// Blatt für einen Teil: fest (A4/A5/A3) oder automatisch: A5 für A5-Seiten und geteilte Seiten (Karten), sonst A4.
+// Blatt für einen Teil: fest (A4/A5/A3) oder automatisch: A5 für A5-Seiten und geteilte Seiten (Karten), A3 bleibt A3
+// (eine A3-Seite mit zwei A4-Stimmen wird bei der Erkennung in zwei Hälften geteilt, siehe gutter), sonst A4.
 // Hoch oder quer wie der Inhalt (eine Partitur im Querformat kommt auf A4 quer).
-function ntSheet(a,c,M,pp){const m=M||{bx0:-.5,bx1:.5,by0:-.5,by1:.5},rh=c.H*(a.y1-a.y0);
- const nm=PAPER[pp]?pp:(paper(c.W,c.H).nm==='A5'||a.y1-a.y0<.75?'A5':'A4');
- const q=(m.bx1-m.bx0)*c.W>(m.by1-m.by0)*rh*1.05,[w,h]=PAPER[nm];return{nm,q,w:q?h:w,h:q?w:h}}
+function ntSheet(a,c,M,pp){const m=M||{bx0:-.5,bx1:.5,by0:-.5,by1:.5},rw=c.W*((a.x1||1)-(a.x0||0)),rh=c.H*(a.y1-a.y0),pn=paper(rw,c.H).nm;
+ const nm=PAPER[pp]?pp:(pn==='A5'||a.y1-a.y0<.75?'A5':pn==='A3'?'A3':'A4');
+ const q=(m.bx1-m.bx0)*rw>(m.by1-m.by0)*rh*1.05,[w,h]=PAPER[nm];return{nm,q,w:q?h:w,h:q?w:h}}
 // Teil a gerade gestellt in den Rahmen fr {x,y,w,h} (Punkte) auf Seite pg zeichnen: waagrecht zentriert, oben bündig,
 // höchstens mx-fach vergrössert. Liefert den Massstab.
-async function ntPlace(out,pg,a,c,M,fr,mx){const rw=c.W,rh=c.H*(a.y1-a.y0),m=M||{ang:0,bx0:-.5,bx1:.5,by0:-.5,by1:.5};
+async function ntPlace(out,pg,a,c,M,fr,mx){const lx=c.W*(a.x0||0),rw=c.W*((a.x1||1)-(a.x0||0)),rh=c.H*(a.y1-a.y0),m=M||{ang:0,bx0:-.5,bx1:.5,by0:-.5,by1:.5};
  const bw=(m.bx1-m.bx0)*rw,bh=(m.by1-m.by0)*rh,sc=Math.min(fr.w/bw,fr.h/bh,mx);
  const A=(m.ang||0)*Math.PI/180,co=Math.cos(A),si=Math.sin(A);
  // gerade gestellt (Bild, y nach unten, Mitte = 0) → PDF-Koordinaten des Teils (y nach oben)
@@ -414,14 +445,14 @@ async function ntPlace(out,pg,a,c,M,fr,mx){const rw=c.W,rh=c.H*(a.y1-a.y0),m=M||
  const cs=[[m.bx0,m.by0],[m.bx1,m.by0],[m.bx0,m.by1],[m.bx1,m.by1]].map(([x,y])=>pdf(x*rw,y*rh));
  const L=Math.max(0,Math.min(...cs.map(p=>p[0]))),Rt=Math.min(rw,Math.max(...cs.map(p=>p[0]))),B=Math.max(0,Math.min(...cs.map(p=>p[1]))),T=Math.min(rh,Math.max(...cs.map(p=>p[1])));
  const[ccx,ccy]=pdf((m.bx0+m.bx1)/2*rw,(m.by0+m.by1)/2*rh),bot=c.H*(1-a.y1);
- const ep=await out.embedPage(c.np,{left:L,right:Rt,bottom:bot+B,top:bot+T});
+ const ep=await out.embedPage(c.np,{left:lx+L,right:lx+Rt,bottom:bot+B,top:bot+T});
  // Ziel: Mitte des Inhalts → waagrecht Mitte des Rahmens, oben bündig
  const tx=fr.x+fr.w/2,ty=fr.y+fr.h-bh*sc/2,dx=L-ccx,dy=B-ccy;
  pg.drawPage(ep,{x:tx+sc*(dx*co-dy*si),y:ty+sc*(dx*si+dy*co),width:ep.width*sc,height:ep.height*sc,rotate:PDFLib.degrees(m.ang||0)});
  return sc}
 const MXS=1.15; // ohne «vergrössern»: höchstens 15 % grösser (fällt durch das Wegschneiden der Ränder an)
 
-// PDF einer Stimme: jeder Teil gerade gestellt auf A4 oder A5 (A5-Seiten und geteilte Seiten auf A5)
+// PDF einer Stimme: jeder Teil gerade gestellt auf A4, A5 oder A3 (wie ntSheet automatisch)
 async function ntPdf(parts,src,cache={}){
  const out=await PDFLib.PDFDocument.create();
  for(const a of parts){const c=await ntPart(a,src,cache),M=c.blank?null:await ntMeasure(a,src,cache),s=ntSheet(a,c,M,'auto'),pg=out.addPage([s.w,s.h]);

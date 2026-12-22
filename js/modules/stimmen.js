@@ -16,7 +16,7 @@ const stFilt=x=>{const st=stOf(x);return S.nst==='no'?!st&&x.pdfs.length>0:S.nst
 // Reiter «Noten»: ohne Erkennung die PDFs und «Stimmen erkennen»; mit Erkennung die Stimmen direkt (nach Register),
 // darunter die Original-PDFs zum Aufklappen
 function stTab(x){const st=stOf(x);
- if(!st)return`<h3>PDFs</h3>${pdfsHtml(x)}${x.pdfs.length?`<div class="stcta"><div><b>Stimmen erkennen</b><p class="mu">Die PDFs werden gelesen und in einzelne Stimmen aufgeteilt. Das Ergebnis lässt sich danach prüfen und korrigieren.</p></div><button class="b p" data-a="stNew">Stimmen erkennen</button></div>`:''}`;
+ if(!st)return`<h3>PDFs</h3>${pdfsHtml(x)}${x.pdfs.length?`<div class="stcta"><div><b>Stimmen erkennen</b><p class="mu">Die PDFs werden gelesen und in einzelne Stimmen aufgeteilt. Das Ergebnis lässt sich danach prüfen und korrigieren.</p>${typeof bgNote==='function'?bgNote(x):''}</div><button class="b p" data-a="stNew">Stimmen erkennen</button></div>`:''}`;
  const ms=vMissing(st.v),orig=`<details class="orig"><summary>Original-PDFs (${x.pdfs.length})</summary>${pdfsHtml(x)}</details>`;
  const head=`<div class="row sp stcard"><div class="f1"><b>${pl(st.v.length,'Stimme','Stimmen')}</b> <span class="mu">· erkannt am ${fmt(st.d)}${st.pdf?' · Einzel-PDFs im Ordner «Stimmen»':''}</span><p class="mu">${ms.length?'Fehlt: '+esc(ms.join(', ')):'Alle Stimmen der Besetzung sind vorhanden.'}</p></div><div class="row"><button class="b p" data-a="drPiece" data-v="${esc(x.id)}">Drucken</button><button class="b" data-a="stEdit">Zuteilung bearbeiten</button><button class="b" data-a="stNew">Neu erkennen</button>${st.pdf?'':'<button class="b" data-a="stMk">Einzel-PDFs erstellen</button>'}</div></div>
  ${st.x?`<div class="warn row sp"><span>${st.x===1?'1 Seite gehört':`${st.x} Seiten gehören`} zu keiner Stimme.</span><button class="b sm" data-a="stEdit">Zuteilung prüfen</button></div>`:''}
@@ -51,10 +51,13 @@ const stDirty=()=>!!(ED&&ED.dirty&&S.view==='stimmen'&&S.st==='edit');
 function stLeave(){if(ED){ED=null;NT=null;ntFree()}}
 async function stStart(x,force){
  if(!x.pdfs.length)return toast('Das Stück hat keine PDFs',1);
- let j=null;if(!force){if(SJ&&SJ.id===x.id&&SJ.j)j=SJ.j;else try{j=JSON.parse(await(await(await x.dir.getFileHandle(STF)).getFile()).text())}catch{}}
+ if(typeof bgWait==='function')await bgWait(x);
+ let j=null,draft=false;if(!force){if(SJ&&SJ.id===x.id&&SJ.j)j=SJ.j;else try{j=JSON.parse(await(await(await x.dir.getFileHandle(STF)).getFile()).text())}catch{}}
+ // noch nicht erkannt: Vorauswahl aus der Erkennung im Hintergrund (stimmen-bg.js), falls vorhanden
+ if(!j&&!stOf(x)&&typeof bgDraft==='function'){j=await bgDraft(x);draft=!!j}
  if(!j&&matchMedia('(max-width:900px)').matches&&!await ask('Stimmen auf dem Handy erkennen?','Die Texterkennung braucht viel Rechenleistung und dauert auf dem Handy deutlich länger als am Computer. Bitte die App währenddessen offen lassen.',[[false,'Abbrechen'],[true,'Trotzdem starten','p']]))return;
- stLeave();let n=0;
- await work('Stimmen werden vorbereitet …',async()=>{
+ stLeave();let n=0;if(typeof BG!=='undefined')BG.fg=true;
+ try{await work('Stimmen werden vorbereitet …',async()=>{
   prog('Bibliotheken werden geladen …',.02);await needLib('pdf');NT=ntNew();
   for(let k=0;k<x.pdfs.length;k++){const f=x.pdfs[k];prog(`«${f.n}» wird geladen …`,.02+.08*k/x.pdfs.length);const file=await f.h.getFile(),bytes=new Uint8Array(await file.arrayBuffer());
    let pdf;try{pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise}catch(e){throw new Error(`«${f.n}» kann nicht gelesen werden: ${e.message}`)}
@@ -63,19 +66,19 @@ async function stStart(x,force){
   NT.docs.forEach((doc,d)=>{const fi=j&&(j.files||[]).find(q=>q.n===doc.n),same=fi&&(!fi.mod||!doc.mod||doc.mod<=fi.mod+60000);if(same&&ntRestore(j,d))return;for(let i=1;i<=doc.pdf.numPages;i++){const P={d,i,cutMode:'auto',regions:[],cuts:[],warn:[]};NT.pages.push(P);queue.push(P)}});
   NT.pages.sort((a,b)=>a.d-b.d||a.i-b.i);if(j)ntOvr(j);
   const old=NT.pages.filter(P=>!queue.includes(P));for(let k=0;k<old.length;k++){prog(`Vorschau ${k+1} von ${old.length} …`,.1+.2*k/old.length);await ntThumb(old[k])}
-  if(queue.length){prog('Texterkennung wird gestartet …',.3);await needLib('ocr');const q=[...queue],total=q.length;let done=0,err=0,last='';
-   const wk=async wi=>{while(q.length){const P=q.shift();try{await analyzePage(P,wi)}catch(e){console.warn(e);err++;last=e&&e.message||String(e);Object.assign(P,{lines:[],H:0,wh:[],base:0,fix:0,rot:0,probe:null,err:true});const pg=await NT.docs[P.d].pdf.getPage(P.i),vp=pg.getViewport({scale:1});Object.assign(P,{w:vp.width,h:vp.height,paper:paper(vp.width,vp.height)});try{await ntThumb(P)}catch{}}
+  if(queue.length){prog('Texterkennung wird gestartet …',.3);await needLib('ocr');const q=[...queue];let total=q.length,done=0,err=0,last='';
+   const wk=async wi=>{while(q.length){const P=q.shift();try{if(await ntAnalyze(P,wi,NT.pages))total++}catch(e){console.warn(e);err++;last=e&&e.message||String(e);Object.assign(P,{lines:[],H:0,wh:[],base:0,fix:0,rot:0,probe:null,err:true});const pg=await NT.docs[P.d].pdf.getPage(P.i),vp=pg.getViewport({scale:1});Object.assign(P,{w:vp.width,h:vp.height,paper:paper(vp.width,vp.height)});try{await ntThumb(P)}catch{}}
     done++;prog(`Seite ${done} von ${total} gelesen …`,.3+.7*done/total)}};
    await Promise.all(Array.from({length:NW},(_,i)=>wk(i)));
    if(err===total)throw new Error('Die Texterkennung hat nicht funktioniert: '+last)}
-  NT.docs.forEach((_,d)=>resolveDoc(d));rebuild();n=queue.length});
- const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0};S.view='stimmen';S.st='edit';render();
- if(j&&n)toast(`${pl(n,'Seite','Seiten')} aus geänderten PDFs neu gelesen`)}
+  NT.docs.forEach((_,d)=>resolveDoc(d));rebuild();n=queue.length})}finally{if(typeof BG!=='undefined')BG.fg=false}
+ const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0||draft};S.view='stimmen';S.st='edit';render();
+ if(j&&n)toast(`${pl(n,'Seite','Seiten')} aus geänderten PDFs neu gelesen`);else if(draft)toast('Vorauswahl aus der Erkennung im Hintergrund: bitte prüfen und speichern')}
 const docShort=P=>NT.docs[P.d].n.replace(/\.pdf$/i,'');
 const pUns=P=>P.regions.some(r=>(r.unsure||!(r.items||[]).length)&&!r.manual&&!isCont(r));
 // Seite gehört zu keiner Stimme (Fortsetzung ohne vorherige Stimme oder Bereich ohne Stimme)
 const pNone=P=>{const i=NT.pages.indexOf(P);return!NT.docs[P.d].score&&NT.segs.some(s=>!s.items.length&&s.parts.some(a=>a.p===i))};
-const regHtml=(P,src)=>`<img src="${src||P.th||''}" alt="Seite ${P.i}">${P.regions.map((r,j)=>`<div class="reg${r.unsure&&!r.manual?' uns':''}${(r.items||[]).length?'':' none'}" style="top:${r.y0*100+.6}%;height:${(r.y1-r.y0)*100-1.2}%"><i>${j+1}</i></div>`).join('')}${P.cuts.map(c=>`<div class="cutl" style="top:${c*100}%"></div>`).join('')}`;
+const regHtml=(P,src)=>`<img src="${src||P.th||''}" alt="Seite ${pgName(P)}">${P.regions.map((r,j)=>`<div class="reg${r.unsure&&!r.manual?' uns':''}${(r.items||[]).length?'':' none'}" style="top:${r.y0*100+.6}%;height:${(r.y1-r.y0)*100-1.2}%"><i>${j+1}</i></div>`).join('')}${P.cuts.map(c=>`<div class="cutl" style="top:${c*100}%"></div>`).join('')}`;
 // eigene Namen, die in der Zuteilung vorkommen
 const xNames=()=>{const s=new Set();NT.segs.forEach(g=>g.items.forEach(i=>{if(i.v.startsWith('x:'))s.add(i.v)}));for(const o of NT.ovr.values())o.items.forEach(i=>{if(i.v.startsWith('x:'))s.add(i.v)});return[...s].sort()};
 // Auswahl der Stimme: «>» = Fortsetzung der vorherigen Stimme, leer = keine Stimme
@@ -92,8 +95,8 @@ function regList(P){
  if(NT.docs[P.d].score)return`<p class="mu">${P.regions.length?'Partitur':'Partitur, Fortsetzung'}</p>`;
  if(!P.regions.length)return`<ul class="rl"><li><div class="lab">Fortsetzung</div>${asnHtml(P,0,null)}<div class="note">${pNone(P)?'<b class="wl">Gehört zu keiner Stimme.</b> Bitte eine Stimme wählen.':'Keine Beschriftung erkannt: gehört zur vorherigen Stimme. Hier eine Stimme wählen, falls die Seite eine eigene Stimme ist.'}</div></li></ul>`;
  return`<ul class="rl">${P.regions.map((r,j)=>`<li><div class="lab">${j+1}${r.manual?' <span class="tg ok">von Hand</span>':isCont(r)?' <span class="tg ok">als Fortsetzung erkannt</span>':r.unsure?' <span class="tg">unsicher</span>':''}</div>${asnHtml(P,r.y0,r)}<div class="note">${r.lab?`gelesen: «${esc(r.lab)}»`:r.r?`gelesen: «${esc(r.r)}» (unbekannt)`:'keine Beschriftung gelesen'}${r.where?' · '+r.where:''}</div>${(r.notes||[]).map(n=>`<div class="note">${esc(n)}</div>`).join('')}</li>`).join('')}</ul>`}
-const pgTools=(P,ix)=>`<button class="mini" data-a="stTurn" data-v="${ix}" title="Um 90° drehen und neu lesen" aria-label="Seite drehen">↻</button>${NT.docs[P.d].score?'':`<button class="mini" data-a="stCut" data-v="${ix}" title="${P.cuts.length?'Schnitt entfernen':'Seite teilen'}" aria-label="Schnitt setzen oder entfernen">✂</button>`}`;
-function pageCard(P,ix){return`<article class="stpg${(P.warn&&P.warn.length)||pUns(P)||pNone(P)?' warn':''}"><button class="sheet" data-a="stBig" data-v="${ix}" aria-label="${esc(docShort(P))} Seite ${P.i} gross anzeigen">${regHtml(P)}</button><div class="f1"><div class="pgh"><b>${esc(docShort(P))} · S. ${P.i}</b><span class="row">${pgTools(P,ix)}</span></div>
+const pgTools=(P,ix)=>`<button class="mini" data-a="stTurn" data-v="${ix}" title="Um 90° drehen und neu lesen" aria-label="Seite drehen">↻</button>${P.hx||P.w>P.h*1.2?`<button class="mini" data-a="stSplit" data-v="${ix}" title="${P.hx?'Hälften zusammenfügen: ganze Seite behalten (z. B. als A3)':'In linke und rechte Hälfte teilen (z. B. zwei A4-Stimmen auf A3)'}" aria-label="${P.hx?'Hälften zusammenfügen':'Seite in zwei Hälften teilen'}">${P.hx?'⇥⇤':'⇤⇥'}</button>`:''}${NT.docs[P.d].score?'':`<button class="mini" data-a="stCut" data-v="${ix}" title="${P.cuts.length?'Schnitt entfernen':'Seite teilen'}" aria-label="Schnitt setzen oder entfernen">✂</button>`}`;
+function pageCard(P,ix){return`<article class="stpg${(P.warn&&P.warn.length)||pUns(P)||pNone(P)?' warn':''}"><button class="sheet" data-a="stBig" data-v="${ix}" aria-label="${esc(docShort(P))} Seite ${pgName(P)} gross anzeigen">${regHtml(P)}</button><div class="f1"><div class="pgh"><b>${esc(docShort(P))} · S. ${pgName(P)}</b><span class="row">${pgTools(P,ix)}</span></div>
  <div class="meta">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.regions.length>1?` · ${P.regions.length} Bereiche`:''}</div>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></article>`}
 const LAY=[['auto','Automatisch'],['one','1 Stimme pro Seite'],['two','2 Stimmen pro Seite'],['card','A5-Karten'],['score','Partitur']];
 const FL=[['all','Alle Seiten',()=>1],['uns','Unsicher',pUns],['none','Ohne Stimme',pNone],['rot','Gedreht',P=>P.fix],['cut','Geteilt',P=>P.cuts.length],['warn','Mit Hinweis',P=>P.warn&&P.warn.length]];
@@ -108,7 +111,7 @@ function stEditor(x){const d=m(x),vs=ntVoices(),ms=vMissing(vs.map(v=>v.k)),f=FL
 // Grossansicht einer Seite im Dialog
 async function stBig(ix){if(!NT)return;ix=(ix+NT.pages.length)%NT.pages.length;ED.big=ix;const P=NT.pages[ix],d=$('#dlg');
  d.className='wide stdlg';d.onclose=()=>{if(ED)ED.big=null};
- d.innerHTML=`<div class="row sp mb10"><b>${esc(docShort(P))} · S. ${P.i} <span class="mu">(${ix+1} von ${NT.pages.length})</span></b><div class="row"><button class="b" data-a="stBigN" data-v="-1" aria-label="Vorherige Seite">‹</button><button class="b" data-a="stBigN" data-v="1" aria-label="Nächste Seite">›</button><button class="b" data-a="dclose">Schliessen</button></div></div>
+ d.innerHTML=`<div class="row sp mb10"><b>${esc(docShort(P))} · S. ${pgName(P)} <span class="mu">(${ix+1} von ${NT.pages.length})</span></b><div class="row"><button class="b" data-a="stBigN" data-v="-1" aria-label="Vorherige Seite">‹</button><button class="b" data-a="stBigN" data-v="1" aria-label="Nächste Seite">›</button><button class="b" data-a="dclose">Schliessen</button></div></div>
  <div class="stbig"><div class="sheet" style="aspect-ratio:${P.w}/${P.h}">${regHtml(P,P.big||P.mid)}</div><div><div class="row mb10">${pgTools(P,ix)}<span class="mu">${esc(fmtTxt(P))}</span></div>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>`;
  if(!d.open)d.showModal();const src=await ntBig(P);if(ED&&ED.big===ix){const im=d.querySelector('.stbig img');if(im)im.src=src}}
 const reBig=()=>{if(ED&&ED.big!=null&&$('#dlg').open)stBig(ED.big)};
@@ -136,7 +139,14 @@ function stLearn(){const L={...learned()};let n=0;
  for(const P of NT.pages)for(const R of P.regions){if(!R.manual||R.added)continue;const t=R.lab||R.r,q=t&&normLabel(t),its=R.items||[];if(!q)continue;
   const v=its.length===1&&its[0].v!=='>'?its[0].v:its.length===0?'':null;if(v===null||v===R.auto0||L[q]===v)continue;delete L[q];L[q]=v;n++}
  if(!n)return;const ks=Object.keys(L);if(ks.length>1000)ks.slice(0,ks.length-1000).forEach(k=>delete L[k]);S.M.cfg={...(S.M.cfg||{}),learn:L}}
-async function stTurn(ix){const P=NT.pages[ix];await work(`Seite ${P.i} wird gedreht und neu gelesen …`,async()=>{await needLib('ocr');await analyzePage(P,0,((P.fix||0)+90)%360);P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
+// zwei Stimmen nebeneinander (z. B. 2× A4 auf A3): Seite in zwei Hälften teilen bzw. wieder zusammenfügen
+function stJoin(P){const sib=NT.pages.find(Q=>Q!==P&&Q.d===P.d&&Q.i===P.i);if(sib)NT.pages.splice(NT.pages.indexOf(sib),1);delete P.hx}
+async function stSplit(ix){let P=NT.pages[ix];if(!P)return;const join=!!P.hx;if(join&&P.hx[0]>.01)P=NT.pages.find(Q=>Q.d===P.d&&Q.i===P.i&&Q.hx&&Q.hx[0]<.01)||P;
+ await work(join?'Seite wird zusammengefügt und neu gelesen …':'Seite wird geteilt und neu gelesen …',async()=>{await needLib('ocr');
+  if(join){stJoin(P);P.split=false;await analyzePage(P,0,P.fix||0)}
+  else{const page=await NT.docs[P.d].pdf.getPage(P.i);delete P.split;await ntHalve(P,await gutter(page,P.rot)||.5,0,NT.pages)}
+  P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
+async function stTurn(ix){const P=NT.pages[ix];if(P.hx)stJoin(P);await work(`Seite ${P.i} wird gedreht und neu gelesen …`,async()=>{await needLib('ocr');await analyzePage(P,0,((P.fix||0)+90)%360);P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
 
 // Ansicht «stimmen» = Editor; ohne laufende Bearbeitung zurück zur Stückseite
 VIEWS.stimmen=()=>{const x=S.sel&&byId(S.sel);if(x&&S.st==='edit'&&ED&&NT&&ED.id===x.id)return stEditor(x);S.view='pieces';S.st=null;S.tab='noten';return VIEWS.pieces()};
@@ -147,6 +157,7 @@ Object.assign(A,{
  stFilt(v){ED.filt=v;render()},
  stDup(v){ED.dup=v;render();reBig()},
  stRm(v){const i=v.lastIndexOf('|'),sg=v.slice(0,i),ix=v.slice(i+1);if(ix==='n'){ED.dup=null;render();return reBig()}const R=regOf(sg),cur=R&&R.items?R.items.map(o=>({...o})):[];cur.splice(+ix,1);stSet(sg,cur)},
+ stSplit(v){return stSplit(+v)},
  stCut(v){const P=NT.pages[+v];P.cutMode=P.cuts.length?'none':'force';resolveDoc(P.d);rebuild();ED.dirty=true;render();reBig()},
  stTurn(v){return stTurn(+v)},
  stBig(v){return stBig(+v)},
@@ -156,7 +167,7 @@ Object.assign(A,{
   // alle Seiten zugeordnet? Seiten ohne Stimme kommen in kein Stimmen-PDF
   const nx=NT.pages.filter(pNone);
   if(nx.length&&!await ask('Nicht alle Seiten zugeordnet',`${nx.length===1?'Diese Seite gehört':'Diese Seiten gehören'} zu keiner Stimme und ${nx.length===1?'kommt':'kommen'} in kein Stimmen-PDF:<br>${nx.slice(0,12).map(P=>'· '+esc(docShort(P))+', S. '+P.i).join('<br>')}${nx.length>12?'<br>…':''}`,[[false,'Zurück zur Zuteilung'],[true,'Trotzdem speichern','p']])){ED.filt='none';return render()}
-  let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));
+  let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));if(typeof bgDrop==='function')await bgDrop(x);
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();lgS(saveM(),x,`Stimmen gespeichert: ${pl(vs.length,'Stimme','Stimmen')}`+(mk?' mit Einzel-PDFs':''));
   ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${pl(vs.length,'Stimme','Stimmen')} gespeichert`);await dropOld(old)},

@@ -11,7 +11,7 @@ async function kidsOf(dirs,cb){const res=[],ch=[];let nx=0,done=0;for(let i=0;i<
  await Promise.all([0,1,2,3].map(async()=>{while(nx<ch.length){const i=ch[nx++],part=dirs.slice(i,i+20),j=await gf('/$batch',{method:'POST',headers:JH,body:JSON.stringify({requests:part.map((d,k)=>({id:String(k),method:'GET',url:`${d.base()}/children?$top=999&$select=id,name,folder,remoteItem,webUrl,lastModifiedDateTime`}))})});
   for(const r of j.responses){const k=+r.id,d=part[k];res[i+k]=r.status===200&&!r.body['@odata.nextLink']?r.body.value.map(c=>[c.name,wrap(c,d.drive,d)]):await rest(d)}done+=part.length;if(cb)cb(done)}}));return res}
 const Q={p:Promise.resolve(),n:0};
-const chip=()=>{const e=$('#chip');if(!e)return;const t=Q.n?'Speichert im Hintergrund …':S.rf?'Aktualisiert im Hintergrund …':'';e.textContent=t;e.className=t?'on':''};
+const chip=()=>{const e=$('#chip');if(!e)return;const t=Q.n?'Speichert im Hintergrund …':S.rf?'Aktualisiert im Hintergrund …':typeof bgTxt==='function'?bgTxt():'';e.textContent=t;e.className=t?'on':''};
 function enq(label,f,silent){Q.n++;chip();return Q.p=Q.p.then(f).catch(e=>{if(!silent){toast(label+': '+e.message,1);S.err=1}}).finally(()=>{Q.n--;chip();if(!Q.n&&S.err){S.err=0;refresh(true).catch(()=>{})}})}
 // enq liefert den Rückgabewert von f, bei einem Fehler undefined; saveM liefert 1, wenn gespeichert ist (fürs Protokoll)
 const saveM=()=>enq('Speichern',async()=>{await save();return 1});
@@ -33,7 +33,7 @@ async function scan(){const gen=S.gen,P=(t,f)=>prog(t,f),out=[],orph=[],G=[],gh=
  if(gen!==S.gen)return false;
  const old=new Map(S.data.map(x=>[x.id,x]));out.sort((a,b)=>a.p.localeCompare(b.p,'de'));for(const x of out){const o=old.get(x.id);if(o&&o.cover&&o.cfid===x.cfid)x.cover=o.cover}
  S.G=G;S.gh=gh;S.lit=litE?litE[1]:null;S.orph=orph;S.data=out;S.C=C;S.stale=false;P('Fertig',1);return true}
-async function refresh(q){const g=++S.gen;S.quiet=!!q;S.rf=!!q;chip();try{await loadMeta();const ok=await scan();if(ok){if(S.sel&&!byId(S.sel))S.sel=null;if(S.cid&&!cur())S.cid=null;if(typeof syncHist==='function'&&syncHist())saveM();if(!(S.edit&&S.sel))render();snapSave(true);const c=cur();if(typeof prFlush==='function')prFlush();if(c&&S.view==='concerts'){ensureNum(c);if(typeof loadAudio==='function')loadAudio(c);if(typeof checkC==='function')checkC(c)}}}finally{if(g===S.gen){S.quiet=false;S.rf=false;chip()}}}
+async function refresh(q){const g=++S.gen;S.quiet=!!q;S.rf=!!q;chip();try{await loadMeta();const ok=await scan();if(ok){if(S.sel&&!byId(S.sel))S.sel=null;if(S.cid&&!cur())S.cid=null;if(typeof syncHist==='function'&&syncHist())saveM();if(!(S.edit&&S.sel))render();snapSave(true);const c=cur();if(typeof prFlush==='function')prFlush();if(typeof bgScan==='function')bgScan();if(c&&S.view==='concerts'){ensureNum(c);if(typeof loadAudio==='function')loadAudio(c);if(typeof checkC==='function')checkC(c)}}}finally{if(g===S.gen){S.quiet=false;S.rf=false;chip()}}}
 const reload=()=>work('Archiv wird aktualisiert …',()=>refresh(false));
 async function moveDir(src,parent,name,from){try{return await src.move(parent,name)}catch(e){if(e.status===409||await has(parent,name,1))throw new Error(`Am Ziel gibt es schon einen Ordner «${name}». Es wurde nichts verschoben.`)}const d=await parent.getDirectoryHandle(name,{create:true});await copyDir(src,d);await from.removeEntry(src.name,{recursive:true});return d}
 async function copyDir(a,b){for await(const[n,h]of a.entries())h.kind==='file'?await put(b,n,await h.getFile()):await copyDir(h,await b.getDirectoryHandle(n,{create:true}))}

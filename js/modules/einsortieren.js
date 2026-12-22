@@ -19,6 +19,7 @@ Object.assign(A,{
   const id=gr.g+'/'+name,mm=S.M.pieces[id]||{title,composer:'',arranger:'',difficulty:'',instr:'',notes:'',fav:false};S.M.pieces[id]={...mm,composer:mm.composer||comp,arranger:mm.arranger||arr};lgS(saveM(),byId(id),'Einsortiert: '+gr.files.map(f=>f.n).join(', '));render();toast(`${pl(gr.files.length,'Datei','Dateien')} einsortiert`);
   // mit «Einsortieren und Stimmen erkennen»: gleich erkennen, danach zurück zum Einsortieren
   if(st){const x=byId(id);if(x&&x.pdfs.length){S.sel=id;await stStart(x,true);if(ED&&ED.id===id)ED.ret='orph';else{S.sel=null;S.view='orph';render()}}}
+  else if(typeof bgAdd==='function')bgAdd(byId(id));
   return id},
  // aus der Konzertsuche: einsortieren und gleich ins Konzert kopieren; checkC meldet, falls die Kopie vom Archiv abweicht
  async osortC(v){const n=S.cid,id=await A.osort(v),x=id&&byId(id);if(!x)return;await addToC(n,x);checkC(S.C.find(c=>c.name===n))},

@@ -26,6 +26,7 @@ async function addToC(name,xs){const c=S.C.find(k=>k.name===name);xs=[].concat(x
  await work('Kopiere ins Konzert …',async()=>{for(let k=0;k<xs.length;k++){const x=xs[k];if(inC(c,x)){dup++;continue}let bn=x.p;for(let q=1;c.items.some(i=>base(i).toLowerCase()===bn.toLowerCase());q++)bn=q===1?`${x.p} (${nice(x.g)})`:`${x.p} (${nice(x.g)} ${q})`;
   const nm=nn(bn,c.items.length),P=(t,f)=>prog(t+(xs.length>1?` (Stück ${k+1} von ${xs.length})`:''),(k+f*.95)/xs.length),st=await stageCopy(c,x,bn,P);
   try{P(`«${x.p}» wird abgeschlossen …`,1);const nd=await moveDir(st,c.dir,nm,c.dir);c.items.push(nm);c.h[nm]=nd;c.src=c.src||{};c.src[bn]=x.id;cmeta(c);n++;ad.push(x)}catch(e){st.del().catch(()=>{});throw e}}});
+ if(n&&typeof bgAdd==='function')bgAdd(ad);
  if(n){lgK(saveM(),c,'Ins Programm aufgenommen: '+ad.map(x=>m(x).title).join(', '),{x:ad.map(x=>x.id)});ensureNum(c)}
  render();toast(n?`${pl(n,'Stück','Stücke')} ins Konzert kopiert`+(dup?`, ${dup} schon vorhanden`:''):'Die gewählten Stücke sind schon im Konzert',!n)}
 // Prüfen, ob PDFs im Archiv neuer sind als die Kopie im Konzert oder hinzugekommen/weggefallen sind. c.diff: Ordnername ohne Nummer → Anzahl Abweichungen

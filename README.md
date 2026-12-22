@@ -110,7 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.29.0** (22.12.2026)
+Aktuell: **2.30.0** (22.12.2026)
+
+- 2.30.0: Stimmen im Hintergrund vorbereiten: Für neu angelegte, einsortierte und ins Konzert gelegte Stücke (beim Start auch für Stücke in kommenden Konzerten) läuft die Texterkennung still im Hintergrund und legt eine Vorauswahl `_stimmen_entwurf.json` in den Stückordner. «Stimmen erkennen» zeigt sie sofort; erst «Speichern» erstellt `_stimmen.json` und die Einzel-PDFs. Nicht auf dem Handy. A3-Blätter mit zwei A4-Stimmen nebeneinander werden automatisch in linke und rechte Hälfte geteilt (im Editor mit ⇤⇥ / ⇥⇤ teilen oder als ganze Seite behalten); A3-Seiten bleiben beim Druck «Automatisch» A3
 
 - 2.29.0: Einheitliche Bedienung: was etwas auslöst, ist überall ein Knopf (z. B. «Stimmen erkennen» im Konzert und im Druck, «Zu pflegen» auf der Übersicht), Links öffnen nur noch Stücke, Konzerte und PDFs. Link zur Mitgliederseite hervorgehoben, daneben «Link kopieren». Konzertseite am Handy nicht mehr seitlich verschoben.
 - 2.28.1: Protokoll als Reiter in den Einstellungen. Mitgliederseite: Noten wieder nur unter dem Programm (kein «Meine Noten» oben). «Verwalter einladen» erkennt, wenn der hinterlegte Freigabelink zu einem anderen Ordner führt (kopiertes Archiv).

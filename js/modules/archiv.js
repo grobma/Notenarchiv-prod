@@ -116,7 +116,7 @@ Object.assign(A,{
   await work('Stück wird angelegt …',async()=>{let gd=S.gh[g];if(!gd){gd=await S.root.getDirectoryHandle(g,{create:true});S.gh[g]=gd;if(!S.G.includes(g))S.G.push(g)}const pd=await gd.getDirectoryHandle(fn,{create:true}),pdfs=[];for(let k=0;k<fl.length;k++){prog(`${fl[k].name} (${k+1} von ${fl.length})`,k/fl.length);pdfs.push({n:fl[k].name,h:await put(pd,fl[k].name,fl[k])})}pdfs.sort((a,b)=>a.n.localeCompare(b.n,'de'));S.data.push({id:g+'/'+fn,g,p:fn,dir:pd,gdir:gd,pdfs,cover:'',cf:null,cfid:'',mod:Date.now()});S.data.sort((a,b)=>a.p.localeCompare(b.p,'de'))});
   S.M.pieces[g+'/'+fn]=meta;lgS(saveM(),byId(g+'/'+fn),`Stück angelegt in «${nice(g)}»`+(fl.length?` mit ${pl(fl.length,'PDF','PDFs')}`:''));$('#dlg').close();S.view='pieces';S.genre='';S.sel=g+'/'+fn;S.tab='noten';render();toast(fn!==tf?`Stück angelegt, Ordner heisst «${fn}», weil der Titel schon existiert`:'Stück angelegt');
   // auf Wunsch gleich die Stimmen erkennen
-  const x=byId(g+'/'+fn);if(stn&&x&&x.pdfs.length&&typeof stStart==='function')await stStart(x,true)},
+  const x=byId(g+'/'+fn);if(stn&&x&&x.pdfs.length&&typeof stStart==='function')await stStart(x,true);else if(typeof bgAdd==='function')bgAdd(x)},
  cput(v){return addToC(v,byId(S.sel))},
  pcadd(){const v=($('#pcsel')||{}).value;if(!v)return toast('Bitte zuerst ein Konzert wählen',1);return addToC(v,byId(S.sel))},
  ptab(v){S.tab=v;render()},
