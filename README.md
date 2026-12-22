@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.24.0** (22.12.2026)
+Aktuell: **2.25.0** (22.12.2026)
 
+- 2.25.0: PDFs hineinziehen geht auch beim Bearbeiten eines Stücks (Hochladen beim Speichern) und im Reiter «Noten» (sofort).
 - 2.24.0: Bei «Neues Stück» lassen sich PDFs auch ins Fenster ziehen. Gewählte Dateien stehen als Liste und lassen sich einzeln entfernen.
 - 2.23.1: Reiter «Mitglieder» in den Einstellungen heisst neu «Mitglieder und Suche».
 - 2.23.0: «Angaben suchen» ohne MusicBrainz (zu oft nicht erreichbar), dafür mit YouTube (Dauer, Arrangeur; kostenloser Schlüssel in den Einstellungen). Links «Selbst schauen» öffnen die Suche von YouTube, Spotify, SoundCloud, Ruh, HeBu, Frank und Lake Music mit dem Titel.
