@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.23.1** (22.12.2026)
+Aktuell: **2.24.0** (22.12.2026)
 
+- 2.24.0: Bei «Neues Stück» lassen sich PDFs auch ins Fenster ziehen. Gewählte Dateien stehen als Liste und lassen sich einzeln entfernen.
 - 2.23.1: Reiter «Mitglieder» in den Einstellungen heisst neu «Mitglieder und Suche».
 - 2.23.0: «Angaben suchen» ohne MusicBrainz (zu oft nicht erreichbar), dafür mit YouTube (Dauer, Arrangeur; kostenloser Schlüssel in den Einstellungen). Links «Selbst schauen» öffnen die Suche von YouTube, Spotify, SoundCloud, Ruh, HeBu, Frank und Lake Music mit dem Titel.
 - 2.22.0: «Angaben suchen» fragt auch Brass-Band-Verlage ab (Obrasso, brassband.co.uk, Lindner, Just Music). Weil deren Seiten im Browser gesperrt sind, läuft die Suche als GitHub-Workflow «Verlagssuche» im Repository der Mitglieder-Linkliste (`werkzeug/verlage.mjs`, Ergebnis unter `verlage/`). Einmalige Einrichtung unter Einstellungen › Mitglieder.

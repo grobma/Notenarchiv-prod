@@ -393,3 +393,5 @@ a.lkt:hover{text-decoration:underline}
 @media(max-width:600px){.setg .it{flex-wrap:wrap}.setg .it>span:first-child{flex:1 0 100%}}
 .sgl{display:flex;flex-wrap:wrap;gap:4px 16px;padding-top:6px}
 @media(max-width:600px){.setg>.ptabs{flex-wrap:wrap;gap:0}.setg>.ptabs button{padding:9px 11px}}
+.ndz{border:2px dashed var(--bd);border-radius:12px;padding:12px}.ndz.on{border-color:var(--ac);background:var(--soft)}.ndz .it span{overflow-wrap:anywhere}#n_f:not(:empty){margin-top:8px}
+@media(pointer:coarse){.ndh{display:none}}
