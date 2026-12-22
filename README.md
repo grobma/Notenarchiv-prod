@@ -43,13 +43,15 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │       ├── 01 - Radetzky/
 │       ├── Mappen/             ← für Mitglieder: «Cornet 1 – Frühjahrskonzert 2027.pdf», «Cornet 1/01 - Radetzky.pdf» …
 │       └── Audio/              ← Demoaufnahmen, nicht nummeriert
-├── _protokoll/                 ← wer hat was geändert, eine Datei pro Monat
-├── _anwesend/                  ← wer das Archiv gerade offen hat, eine kleine Datei pro Browser
 ├── _notenarchiv.json           ← Metadaten und Konzertreihenfolge
-└── _index.json                 ← Zwischenspeicher für den schnellen Start
+└── _app/                       ← alles Übrige, was die App für sich ablegt
+    ├── index.json                  Zwischenspeicher für den schnellen Start
+    ├── protokoll-2026-12.json      wer hat was geändert, eine Datei pro Monat
+    ├── anwesend.json               wer das Archiv gerade offen hat
+    └── entwurf-….json              vorbereitete Stimmen, bis man sie speichert
 ```
 
-Ordner, die mit `_` oder `.` beginnen, ignoriert die App.
+Ordner, die mit `_` oder `.` beginnen, ignoriert die App beim Einlesen der Stücke. Was frühere Versionen verstreut abgelegt haben (`_protokoll/`, `_anwesend/`, `_index.json`, `_stimmen_entwurf.json`), räumt die App beim Start selbst nach `_app/` um.
 
 ## Einrichten
 
@@ -99,7 +101,7 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 - Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
 - Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Angaben suchen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
 - Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
-- Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
+- Zwischenspeicher im Browser (IndexedDB) und als `_app/index.json` im Archiv
 
 ## Bekannte Grenzen
 
@@ -112,7 +114,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.34.0** (22.12.2026)
+Aktuell: **2.35.0** (22.12.2026)
+
+- 2.35.0: Aufgeräumtes Archiv: Neben `_notenarchiv.json` gibt es nur noch einen App-Ordner `_app/` (Modul `core/ablage.js`) mit Protokoll, Anwesenheit (eine Datei für alle statt eine pro Browser), Zwischenspeicher und vorbereiteten Stimmen. Die App zieht vorhandene Dateien beim ersten Start selbst um und löscht die alten Ordner; Protokoll-Einträge bleiben erhalten. Ist noch irgendwo eine ältere Version offen, legt sie ihre alten Ordner wieder an; sie werden beim nächsten Start wieder eingesammelt. Versionen vor 2.35.0 sehen die umgezogenen Protokoll-Einträge und die Anwesenheit nicht.
 
 - 2.34.0: Sehen, wer das Archiv gerade offen hat: Knopf oben neben ↻ («Nur du», Name oder Anzahl), antippen zeigt die Liste mit dem, was die Personen gerade machen; kurze Meldung, wenn jemand dazukommt. Jeder Browser schreibt dafür eine kleine Datei in den Ordner `_anwesend/` im Archiv (Modul `anwesend.js`). Versionen vor 2.34.0 melden sich nicht.
 

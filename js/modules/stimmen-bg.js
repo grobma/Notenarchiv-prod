@@ -1,10 +1,11 @@
 // Modul Stimmen im Hintergrund: Die zeitaufwändige Texterkennung läuft schon vorab, still im Hintergrund, für Stücke,
 // die neu angelegt, einsortiert oder in ein Konzert gelegt werden, und beim Start für Stücke in kommenden Konzerten.
-// Ergebnis: _stimmen_entwurf.json im Stückordner (gleiches Format wie _stimmen.json, aber noch nicht gespeichert).
+// Ergebnis: _app/entwurf-<ID des Stückordners>.json (gleiches Format wie _stimmen.json, aber noch nicht gespeichert).
 // «Stimmen erkennen» (stStart) öffnet dann die Vorauswahl sofort; erst «Speichern» schreibt _stimmen.json und die
 // Einzel-PDFs und löscht den Entwurf (bgDrop). Ein eigener Texterkennungs-Worker, eine Seite nach der anderen, damit
 // die App flüssig bleibt; läuft eine Erkennung im Vordergrund, wartet der Hintergrund. Nicht auf dem Handy.
-const STE='_stimmen_entwurf.json';
+// Name des Entwurfs: die OneDrive-ID des Stückordners bleibt auch beim Umbenennen und Verschieben gleich
+const bgFile=x=>`entwurf-${String(x.dir.id).replace(/[^\w-]/g,'_')}.json`;
 // q: wartende Stück-IDs; cur: {id, done, total, p}; has: Stück-ID → Entwurf vorhanden und aktuell; fg: Vordergrund-Erkennung läuft
 const BG={q:[],cur:null,run:false,has:new Map(),w:null,on:null,fg:false,scan:false};
 const bgOk=()=>!matchMedia('(max-width:900px)').matches&&!(navigator.deviceMemory&&navigator.deviceMemory<4);
@@ -13,10 +14,10 @@ const bgSleep=t=>new Promise(o=>setTimeout(o,t));
 const bgTxt=()=>BG.cur?`Stimmen werden vorbereitet: ${m(byId(BG.cur.id)||{id:BG.cur.id}).title||''} (Seite ${BG.cur.done} von ${BG.cur.total||'…'})${BG.q.length?`, ${BG.q.length} weitere`:''}`:'';
 const bgChip=()=>{if(typeof chip==='function')chip();const e=$('#bgn');if(e&&BG.cur&&e.dataset.id===BG.cur.id)e.textContent=`Wird im Hintergrund gelesen: Seite ${BG.cur.done} von ${BG.cur.total||'…'}`};
 // Entwurf lesen; null, wenn keiner da ist oder er nicht mehr zu den PDFs passt
-async function bgDraft(x){if(!x||!x.dir)return null;let j;try{j=JSON.parse(await(await(await x.dir.getFileHandle(STE)).getFile()).text())}catch{BG.has.set(x.id,false);return null}
+async function bgDraft(x){if(!x||!x.dir)return null;let j=null;try{j=(await appRead(S.root,bgFile(x))).j}catch{}if(!j){BG.has.set(x.id,false);return null}
  const fs=j.files||[],ok=fs.length===x.pdfs.length&&x.pdfs.every(f=>{const fi=fs.find(q=>q.n===f.n);return fi&&(!fi.mod||!f.h.mod||f.h.mod<=fi.mod+60000)});
  BG.has.set(x.id,ok);return ok?j:null}
-async function bgDrop(x){BG.has.set(x.id,false);try{const h=await x.dir.getFileHandle(STE);await h.del()}catch{}}
+async function bgDrop(x){BG.has.set(x.id,false);try{await appDel(S.root,bgFile(x))}catch{}}
 // Stücke vormerken (ohne erkannte Stimmen, mit PDFs)
 function bgAdd(xs){if(!bgOk())return;for(const x of[].concat(xs).filter(Boolean)){if(!x.pdfs||!x.pdfs.length||stOf(x)||BG.has.get(x.id)||BG.q.includes(x.id)||(BG.cur&&BG.cur.id===x.id))continue;BG.q.push(x.id)}
  bgChip();bgRun()}
@@ -45,7 +46,7 @@ async function bgOne(x){
   // Zuteilung berechnen: läuft ohne Unterbruch (synchron), deshalb darf die Sitzung NT kurz getauscht werden
   const keep=NT;let j;try{NT=ntNew();NT.docs=docs;NT.pages=pages;docs.forEach((_,d)=>resolveDoc(d));rebuild();j=ntSerialize()}finally{NT=keep}
   const y=byId(x.id)||x;if(stOf(y))return;   // inzwischen im Vordergrund erkannt und gespeichert
-  await put(y.dir,STE,new Blob([JSON.stringify(j)],{type:'application/json'}));BG.has.set(x.id,true);
+  await appPut(S.root,bgFile(y),JSON.stringify(j));BG.has.set(x.id,true);
   if(S.view==='pieces'&&S.sel===x.id&&!S.edit)render()}
  finally{for(const d of docs)try{d.pdf.destroy()}catch{}}}
 // vor «Stimmen erkennen»: läuft das Stück gerade im Hintergrund, darauf warten (mit Fortschritt); wartet es noch, aus der

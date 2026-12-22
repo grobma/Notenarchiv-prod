@@ -1,16 +1,16 @@
-// Modul Protokoll: wer hat wann was geändert. Eine Datei pro Monat im Archiv: _protokoll/2026-12.json = {v:1, e:[Einträge]}
+// Modul Protokoll: wer hat wann was geändert. Eine Datei pro Monat im App-Ordner: _app/protokoll-2026-12.json = {v:1, e:[Einträge]}
 // (eigene Dateien, damit _notenarchiv.json klein bleibt und ältere App-Versionen das Protokoll nicht löschen).
 // Eintrag: {id, d: Zeit (ISO), n: Name, u: Konto, k: 's' Stück | 'k' Konzert | 'e' Einstellungen, i: Stück-ID bzw. Konzertname,
 //  o: Titel, t: was geändert wurde, x: [beteiligte Stück-IDs], pv: frühere ID bei Umbenennung, a: 1 = von der App selbst, z: 1 = Wiederholungen zusammenfassen}
 // Verwenden: lgS(saveM(), x, 'Text') bzw. lgK(…, c, 'Text'), lgE(…, 'Bereich', 'Text'): schreibt erst, wenn die Änderung gespeichert ist.
-const PRD='_protokoll';
+const prFile=mo=>`protokoll-${mo}.json`;
 const prKey=()=>'na_prot:'+S.root.id;
 // Noch nicht geschriebene Einträge liegen im Browser, damit beim Schliessen oder ohne Internet nichts verloren geht
 let prMem=[];
 const prBuf=()=>{try{return JSON.parse(localStorage.getItem(prKey())||'[]')}catch{return prMem}};
 const prSet=a=>{prMem=a;try{a.length?localStorage.setItem(prKey(),JSON.stringify(a)):localStorage.removeItem(prKey())}catch{}};
 // gleiche Änderung kurz hintereinander (z. B. mehrmals ↑ im Programm): nur die Zeit nachführen
-const prSame=(a,b)=>!!(a&&b.z&&a.z&&a.u===b.u&&a.k===b.k&&a.i===b.i&&a.t===b.t&&Date.parse(b.d)-Date.parse(a.d)<6e5);
+const prSame=(a,b)=>!!(a&&b.z&&a.z&&a.u===b.u&&a.k===b.k&&a.i===b.i&&a.t===b.t&&b.d>=a.d&&Date.parse(b.d)-Date.parse(a.d)<6e5);
 function prot(e){if(!S.root)return;const b=prBuf(),n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),d:new Date().toISOString(),n:acct&&(acct.name||acct.username)||'',u:acct&&acct.username||'',...e};
  const l=b[b.length-1];if(prSame(l,n))l.d=n.d;else b.push(n);prSet(b.slice(-1000));clearTimeout(prot.t);prot.t=setTimeout(prFlush,1500);if(prVis())render()}
 const lg=(p,e)=>Promise.resolve(p).then(ok=>{if(ok)prot(e)});
@@ -21,16 +21,14 @@ const prDiff=(a,b)=>PRF.filter(([k])=>(a[k]||'')!==(b[k]||'')).map(([k,l])=>{con
 
 /* ---------- Schreiben und Lesen ---------- */
 const prMonth=d=>new Date(d).toLocaleDateString('sv-SE').slice(0,7);
-async function prRead(dir,mo){let it;try{it=await gf(`${dir.base()}:/${mo}.json?$select=id,eTag`)}catch(e){if(e.status===404)return{tag:null,e:[]};throw e}
- return{tag:it.eTag,e:JSON.parse(await(await gf(`/drives/${dir.drive}/items/${it.id}/content`,{},1)).text()).e||[]}}
-// Einträge anhängen; hat gleichzeitig jemand anderes geschrieben (412/409), neu lesen und nochmals
-async function prWrite(dir,mo,add){for(let t=0;;t++){const f=await prRead(dir,mo),e=f.e,have=new Set(e.map(q=>q.id));
+const prRead=async(r,mo)=>((await appRead(r,prFile(mo))).j||{}).e||[];
+// Einträge anhängen (jeder nur einmal)
+const prWrite=(r,mo,add)=>appEdit(r,prFile(mo),j=>{const e=j&&j.e||[],have=new Set(e.map(q=>q.id));
   for(const n of add){if(have.has(n.id))continue;const l=e[e.length-1];if(prSame(l,n))l.d=n.d;else e.push(n)}
-  try{await gf(`${dir.base()}:/${mo}.json:/content${f.tag?'':'?@microsoft.graph.conflictBehavior=fail'}`,{method:'PUT',headers:{'Content-Type':'application/octet-stream',...(f.tag?{'If-Match':f.tag}:{})},body:JSON.stringify({v:1,e})});return}
-  catch(x){if((x.status!==412&&x.status!==409)||t>=5)throw x;await new Promise(o=>setTimeout(o,200+Math.random()*600))}}}
+  return{v:1,e}});
 function prFlush(){const r=S.root;if(!r||!prBuf().length||prFlush.on)return;prFlush.on=1;
- enq('Protokoll',async()=>{try{if(S.root!==r)return;const b=prBuf(),g=new Map(),dir=await r.getDirectoryHandle(PRD,{create:true});for(const e of b){const k=prMonth(e.d);g.set(k,[...(g.get(k)||[]),e])}
-  for(const[mo,a]of g){await prWrite(dir,mo,a);const ids=new Set(a.map(e=>e.id));if(S.root!==r)return;prSet(prBuf().filter(e=>!ids.has(e.id)));if(PR&&PR.id===r.id){PR.ent.set(mo,[...(PR.ent.get(mo)||[]),...a]);if(!PR.mon.includes(mo))PR.mon.unshift(mo)}}}
+ enq('Protokoll',async()=>{try{if(S.root!==r)return;const b=prBuf(),g=new Map();for(const e of b){const k=prMonth(e.d);g.set(k,[...(g.get(k)||[]),e])}
+  for(const[mo,a]of g){await prWrite(r,mo,a);const ids=new Set(a.map(e=>e.id));if(S.root!==r)return;prSet(prBuf().filter(e=>!ids.has(e.id)));if(PR&&PR.id===r.id){PR.ent.set(mo,[...(PR.ent.get(mo)||[]),...a]);if(!PR.mon.includes(mo))PR.mon.unshift(mo)}}}
   finally{prFlush.on=0}},1)}
 
 /* ---------- Ansicht ---------- */
@@ -38,10 +36,10 @@ function prFlush(){const r=S.root;if(!r||!prBuf().length||prFlush.on)return;prFl
 let PR=null;
 const prVis=()=>S.view==='settings'&&S.stab==='prot';
 async function prOpen(){const r=S.root,o=PR={id:r.id,mon:[],ent:new Map(),busy:true,err:''};
- try{prFlush();let dir=null;try{dir=await r.getDirectoryHandle(PRD)}catch(e){if(e.name!=='NotFoundError')throw e}
-  if(dir){o.dir=dir;o.mon=(await rest(dir)).map(([n])=>(n.match(/^(\d{4}-\d{2})\.json$/)||[])[1]).filter(Boolean).sort().reverse();await prMore(o,S.pf?24:1)}}
+ try{prFlush();let dir=null;try{dir=await r.getDirectoryHandle(APD)}catch(e){if(e.name!=='NotFoundError')throw e}
+  if(dir){o.r=r;o.mon=(await rest(dir)).map(([n])=>(n.match(/^protokoll-(\d{4}-\d{2})\.json$/)||[])[1]).filter(Boolean).sort().reverse();await prMore(o,S.pf?24:1)}}
  catch(e){o.err=e.message}o.busy=false;if(PR===o&&prVis())render()}
-async function prMore(o,n){const l=o.mon.filter(k=>!o.ent.has(k)).slice(0,n),got=await Promise.all(l.map(k=>prRead(o.dir,k)));l.forEach((k,i)=>o.ent.set(k,got[i].e))}
+async function prMore(o,n){const l=o.mon.filter(k=>!o.ent.has(k)).slice(0,n),got=await Promise.all(l.map(k=>prRead(o.r,k)));l.forEach((k,i)=>o.ent.set(k,got[i]))}
 // alle geladenen Einträge, neueste zuerst, jeder einmal
 function prAll(){const s=new Map();for(const a of[...(PR?PR.ent.values():[]),prBuf()])for(const e of a)s.set(e.id,e);return[...s.values()].sort((a,b)=>b.d.localeCompare(a.d))}
 // Verlauf: auch Einträge unter früheren Namen und Konzert-Einträge zu diesem Stück
