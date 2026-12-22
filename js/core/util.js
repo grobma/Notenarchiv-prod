@@ -20,7 +20,7 @@ const idbClear=async()=>{try{const d=await db();await new Promise(o=>{const t=d.
 const idb=async(k,v)=>{const d=await db();return new Promise(o=>{const s=d.transaction('h',v?'readwrite':'readonly').objectStore('h'),r=v?s.put(v,k):s.get(k);r.onsuccess=()=>o(r.result)})};
 const pickFiles=(acc,mul)=>new Promise(o=>{const i=document.createElement('input');i.type='file';i.accept=acc;i.multiple=mul;i.onchange=()=>o([...i.files]);i.click()});
 const prog=(t,f)=>{if(S.quiet)return;for(const[a,b]of[['pbt','pbi'],['bt','bi']]){const e=$('#'+a),i=$('#'+b);if(e)e.textContent=t;if(i&&f!=null)i.style.width=Math.round(f*100)+'%'}};
-const busy=t=>{const e=$('#busy');if(e)e.className=t?'on':'';if(t)prog(t,.03)};
+const busy=t=>{const e=$('#busy');if(e)e.className=t?'on':'';if(t){S.mut++;prog(t,.03)}};
 async function work(t,f){busy(t);try{return await f()}finally{busy()}}
 const fmt=i=>i?i.split('-').reverse().join('.'):'',toISO=t=>{t=(t||'').trim();if(!t)return'';const r=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(!r)return null;const d=new Date(+r[3],r[2]-1,+r[1]);return d.getDate()==r[1]&&d.getMonth()==r[2]-1?`${r[3]}-${r[2].padStart(2,'0')}-${r[1].padStart(2,'0')}`:null};
 // Dauer: «4:30», «4.30», «4» (Minuten), «1:02:30» → Sekunden; leer → 0; ungültig → NaN

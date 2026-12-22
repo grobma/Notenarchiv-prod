@@ -20,6 +20,8 @@ js/core/                    Kern, wird von allen Modulen gebraucht
                             druckfertig machen (ntMeasure: Schieflage und Rand, ntSheet: A4/A5, ntPlace), Druck (ntPrint)
   onedrive.js               Anmeldung (tok), Graph-Zugriff (gf, up), Ordner/Dateien (GD, GF; GD.copyTo kopiert
                             auf dem Server), Archiv verbinden, lesbarer Ort (rootPath)
+  ablage.js                 App-Ordner _app im Archiv: appRead, appEdit (gleichzeitiges Schreiben), appPut, appDel;
+                            appTidy räumt Dateien früherer Versionen dorthin um (kennt protokoll.js und stimmen-bg.js)
   data.js                   Archiv einlesen (scan, refresh), Metadaten speichern (save, saveM),
                             Hintergrund-Warteschlange (enq), Schnellstart-Index, moveDir, copyDir, folderFor
   hilfe-suche.js            Suche in Hilfetexten (hFind), auch von der Mitgliederseite gebraucht
@@ -28,6 +30,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   uebersicht.js             Startseite
   archiv.js                 Stückliste, Filter, Cover, Stückseite mit Reitern, Bearbeiten, PDFs, neues Stück
   einsortieren.js           lose PDFs zu Stücken machen
+  neues-stueck.js           ein Dialog für «Neues Stück» und «Einsortieren» (neuDlg)
   konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
   audio.js                  Demoaufnahmen pro Konzert
   mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
@@ -40,7 +43,10 @@ js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Re
                             dazu «Verlage» über GitHub (startet werkzeug/verlage.mjs im Repository der Linkliste, Vorlage des Workflows: VLY)
   einstellungen.js          Darstellung und Akzentfarbe (Farben in ACC, config.js), Besetzung (cfg.bes)
   einladung.js              Einladungslink für Verwalter (#archiv=…, cfg.inv): beim Start annehmen (invStart), Bereich in den Einstellungen (invPan)
-  protokoll.js              Protokoll: wer hat wann was geändert (_protokoll/JJJJ-MM.json), Ansicht und Verlauf pro Stück/Konzert
+  protokoll.js              Protokoll: wer hat wann was geändert (_app/protokoll-JJJJ-MM.json), Ansicht und Verlauf pro Stück/Konzert
+  anwesend.js               wer das Archiv gerade offen hat (_app/anwesend.json, ein Eintrag pro Browser), Knopf #aw in der Kopfzeile; awWo() beschreibt, wo man arbeitet
+  gleichzeitig.js           Änderungen anderer übernehmen (lvTick fragt ab, lvPull liest ein, lvFree: stört es gerade?), Warnungen (lvWarn),
+                            Prüfung vor dem Speichern (lvFresh, lvAsk); erkennt Änderungen an _notenarchiv.json und am Protokoll
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
@@ -48,7 +54,7 @@ js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Re
   hilfe.js                  ?-Zeichen bei Überschriften, Maus-Hinweise, Hilfe-Assistent (Knopf unten rechts), Suche in HELP
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
-  stimmen-bg.js             Stimmen im Hintergrund vorbereiten (bgAdd, bgScan): Texterkennung vorab, Entwurf _stimmen_entwurf.json,
+  stimmen-bg.js             Stimmen im Hintergrund vorbereiten (bgAdd, bgScan): Texterkennung vorab, Entwurf _app/entwurf-<Ordner-ID>.json,
                             den stStart sofort öffnet; stSave löscht ihn (bgDrop). Auslöser: neues Stück, Einsortieren, addToC
 lib/                        pdf.js, pdf-lib, Tesseract; nur über needLib() laden, nie fest in index.html
 js/mitglieder-hilfe.js      Hilfe der Mitgliederseite (MHELP, ?-Knopf), nur Mitglieder-Funktionen; braucht core/hilfe-suche.js
@@ -93,7 +99,9 @@ Dann in `index.html` vor `main.js` eintragen:
 ## Regeln für Änderungen
 
 - **Daten speichern:** Änderungen an Stückdaten in `S.M.pieces[id]`, an Konzerten in `S.M.concerts`, gemeinsame Einstellungen in `S.M.cfg`, danach `saveM()`. Das schreibt `_notenarchiv.json` im Hintergrund und prüft dabei, ob jemand anderes gleichzeitig gespeichert hat.
+- **Keine neuen Dateien oder Ordner im Archiv:** Gemeinsame Daten gehören in `_notenarchiv.json`. Was dort nicht hineinpasst (gross, sehr häufig geschrieben oder nur zwischengespeichert), kommt als Datei in den Ordner `_app` über `appRead`/`appEdit`/`appPut` (ablage.js), ohne Unterordner und mit einem Eintrag in der Liste oben in `ablage.js`. Was nicht mehr gebraucht wird, löscht die Funktion selbst.
 - **Protokoll:** jede Änderung am Archiv mit `lgS(saveM(), x, 'Text')` (Stück), `lgK(…, c, 'Text')` (Konzert) oder `lgE(…, 'Bereich', 'Text')` (Einstellungen) festhalten. Der erste Wert ist das Versprechen von `saveM()`/`enq()`, das bei Erfolg 1 liefert.
+- **Gleichzeitig arbeiten:** Andere Verwalter sehen eine Änderung an Dateien nur, wenn sie im Protokoll steht (`lgS`/`lgK` mit der richtigen ID, bei Umbenennung `pv`). Objekte in `S.data` und `S.C` können sich zwischen zwei Aktionen ändern: nach einem `await` ausserhalb von `work()`/`enq()` mit `byId()`/`cur()` neu holen. Ein neues Formular ausserhalb von `#dlg`, das nicht gestört werden darf, in `lvFree()` aufnehmen.
 - **Dateien und Ordner:** über die Methoden von `GD`/`GF` (`getDirectoryHandle`, `getFileHandle`, `move`, `rename`, `del`) bzw. `put()`; längere Vorgänge mit `work('Text …', async()=>{…})` für den Fortschrittsbalken, Hintergrundarbeit mit `enq('Text', async()=>{…})`.
 - **Anzeigen:** Ansichten liefern HTML-Text; Werte aus dem Archiv immer mit `esc()` einsetzen. Nach einer Änderung `render()` aufrufen.
 - **Einheitliche Bedienung:**
@@ -108,7 +116,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
   - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
-  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
+  - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Konzert anlegen»), beim Bearbeiten «Speichern». «Neues Stück» und «Einsortieren» sind derselbe Dialog (`neuDlg`) mit «Speichern» und «Speichern und Stimmen erkennen».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
   - **Suchen** immer mit `hits(Suchtext)(Text)` (util.js), nie mit `includes()`: Akzente und Wortreihenfolge sind dann egal.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».

@@ -215,8 +215,13 @@ label.ck input{width:auto}
 .cutl{position:absolute;left:-4px;right:-4px;border-top:2px dashed var(--dg);pointer-events:none}
 .cutl::after{content:"✂";position:absolute;left:-2px;top:-13px;color:var(--dg);font-size:14px}
 .pgh{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.pgh .mini{font-size:16px;border:1px solid var(--bd);width:34px;height:34px}
-.pgh .mini.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.pgh .mini,.stbig .mini{font-size:16px;border:1px solid var(--bd);width:34px;height:34px}
+.pgh .mini.on,.stbig .mini.on,.stbig .b.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
+.stbar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:10px 14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 -6px 18px rgb(0 0 0 / .06)}
+.stov{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);cursor:pointer;color:inherit;font:inherit}
+.stov:hover{background:var(--soft)}.stov.uns span{color:var(--br)}.stov.miss{cursor:default;color:var(--mu)}.stov.miss:hover{background:none}
+.stprog{height:4px;border-radius:2px;background:var(--soft);margin-bottom:12px;overflow:hidden}.stprog i{display:block;height:100%;background:var(--ac)}
+.stdlg .row.wrap{flex-wrap:wrap}
 .meta{font-size:13px;color:var(--mu);margin:2px 0 8px}
 .rl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rl li{border-left:3px solid var(--ac);padding:2px 0 2px 10px}
@@ -227,7 +232,7 @@ label.ck input{width:auto}
 .tg{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;line-height:1.6;background:var(--br);color:#000;font-weight:600}
 .tg.ok{background:var(--ac);color:var(--onac)}
 .wl{font-size:13px;color:var(--dg);margin-top:8px}
-.stbig{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:20px;align-items:start;height:calc(100% - 50px);overflow:auto}
+.stbig{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:20px;align-items:start;height:calc(100% - 130px);overflow:auto}
 .stbig .sheet{cursor:default;max-height:100%}
 @media(max-width:1100px){.edg{grid-template-columns:1fr}.edside{position:static;max-height:none}}
 @media(max-width:900px){.edg .it{flex-wrap:wrap}.edg .it select{min-width:0;width:100%}.stpg{grid-template-columns:100px minmax(0,1fr)}.stbig{grid-template-columns:1fr}.stgrid{grid-template-columns:1fr}.stcta{flex-direction:column;align-items:stretch}}
@@ -376,8 +381,10 @@ select.wa{width:auto}
 .setrow{padding:14px 0;border-top:1px solid var(--bd)}.setrow:first-of-type{border-top:0;padding-top:4px}.setrow>div:first-child{margin-bottom:10px}.setrow>div:first-child small{display:block;margin-top:2px}
 .setsel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;font-weight:600}.setsel select{font-weight:400}.setsel small{flex-basis:100%;font-weight:400}
 /* Testumgebung: Balken oben (devBar in config.js), rot bei verbundenem Produktions-Ordner */
-#devbar{position:sticky;top:0;z-index:12;flex:none;display:flex;justify-content:center;gap:10px;padding:5px 14px;background:#f59e0b;color:#1a1530;font-size:13px;line-height:1.5}
+#devbar{position:sticky;top:0;z-index:12;flex:none;display:flex;justify-content:center;align-items:center;gap:10px;padding:5px 14px;background:#f59e0b;color:#1a1530;font-size:13px;line-height:1.5}
 #devbar b{text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}#devbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#devbar span:empty{display:none}
+#devbar em{font-style:normal;white-space:nowrap}#devbar button{border:1px solid currentColor;border-radius:7px;background:none;padding:0 9px;cursor:pointer;white-space:nowrap}#devbar button:hover{background:#0002}#devbar button:disabled{opacity:.7;cursor:default}#devbar button i{font-style:normal}
+@media(max-width:600px){#devbar{gap:8px;font-size:12px}#devbar button:not(:disabled) i{display:none}}
 #devbar.echt{background:#b91c1c;color:#fff}
 .dev body:not(.mgb){display:flex;flex-direction:column}.dev #app{flex:1;height:auto;min-height:0}.dev .mgside{top:50px}
 @media print{#devbar{display:none}}
@@ -410,3 +417,22 @@ select.wa{width:auto}
 .mglk a{flex:1 1 130px;min-width:0;color:var(--ac);text-decoration:none}.mglk a:hover b{text-decoration:underline}.mglk small{display:block;color:var(--mu);overflow-wrap:anywhere}
 @media(max-width:600px){.prog .it{flex-wrap:wrap}.prog .it>span:not(.grip){flex:1 1 calc(100% - 120px)}.prog .ibt{order:9;margin-left:62px}}
 @media(max-width:600px){.chd>.f1{flex-basis:100%}}
+
+/* Anwesenheit: Knopf in der Kopfzeile und Liste */
+.aw{display:flex;align-items:center;gap:6px;color:var(--mu);white-space:nowrap}.aw svg{flex:none}.aw>span{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.aw.da{color:var(--tx);border-color:#2e9e5b;background:color-mix(in srgb,#2e9e5b 14%,var(--card))}.aw b{background:#1f7a45;color:#fff;border-radius:9px;min-width:18px;padding:0 5px;font-size:12px;line-height:18px;text-align:center}
+.aw b.q{background:var(--mu);color:var(--card)}
+.awr i{font-style:normal;font-weight:600;font-size:13px;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:hsl(var(--h) 55% var(--bgl));color:hsl(var(--h) 50% calc(var(--fgl) - 8%))}
+@media(max-width:900px){.aw{padding:7px 10px}.aw>span{display:none}}
+dialog.awd p.mt{margin:14px 0 0;font-size:13px}
+@media(max-width:600px){.hdl{display:none}}
+.b:disabled{opacity:.5;cursor:default}.b:disabled:hover{border-color:var(--bd)}
+/* Gleichzeitig bearbeiten: Hinweis oben und Gegenüberstellung in der Rückfrage */
+#lvw{border-left:4px solid var(--br)}.lvc{display:grid;gap:10px;margin:12px 0}.lvc>div{display:grid;gap:2px;overflow-wrap:anywhere;white-space:pre-line}
+
+/* Mitgliederseite eingebettet (iframe auf der Vereins-Homepage) */
+.mgemb{min-height:0;background:transparent}.mgemb .mg{padding:8px 4px 16px}.mgemb .mgside{top:8px}
+/* eingebettet: das iframe ist so hoch wie der Inhalt, darum Hilfe oben statt am unteren Bildschirmrand */
+.mgemb #hfab{position:absolute;top:10px;bottom:auto;right:10px;width:40px;height:40px;font-size:18px}
+.mgemb #hlp{position:absolute;top:58px;bottom:auto;right:10px;height:min(640px,80vh)}
+@media(max-width:600px){.mgemb #hlp{inset:auto;top:58px;left:6px;right:6px;width:auto;height:600px;border-radius:14px;border:1px solid var(--bd)}}

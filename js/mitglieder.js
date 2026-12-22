@@ -67,7 +67,15 @@
   if(!c&&(wide()||ks.length===1))c=ks.filter(x=>!past(x)).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'))[0]||ks.filter(past).sort((a,b)=>b.d.localeCompare(a.d))[0]||null;
   return`<div class="mgw${c&&(s.k||ks.length===1)?' mgsel':''}">${side(ks,c)}${c?main(c,s.s):'<section class="mgmain mgempty"></section>'}</div>`}
  let lastK=null;
- const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');if(el&&s.k===lastK)el.scrollIntoView({block:'start',behavior:'smooth'});else if(s.k!==lastK)window.scrollTo(0,0);lastK=s.k};
+ // Eingebettet (iframe auf der Vereins-Homepage, ?embed=1): Höhe und Sprungziele an die Homepage melden, damit dort
+ // kein zweiter Scrollbalken entsteht (Skript im Einbettungscode aus den Einstellungen)
+ const EMB=(()=>{try{return /[?&]embed=1/.test(location.search)||window.top!==window.self}catch{return true}})();
+ const tell=m=>{if(EMB&&window.parent!==window)try{window.parent.postMessage(m,'*')}catch{}};
+ if(EMB){document.body.classList.add('mgemb');const h=()=>tell({notenHoehe:Math.ceil(root.getBoundingClientRect().bottom+window.scrollY)+8});
+  if(window.ResizeObserver)new ResizeObserver(h).observe(root);addEventListener('load',h)}
+ const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');
+  if(el&&s.k===lastK){el.scrollIntoView({block:'start',behavior:'smooth'});tell({notenScroll:Math.max(0,el.getBoundingClientRect().top+window.scrollY-12)})}
+  else if(s.k!==lastK&&lastK!==null){window.scrollTo(0,0);tell({notenScroll:0})}lastK=s.k};
  addEventListener('hashchange',draw);
  // Farbe nur für dieses Gerät wählen (leer = Farbe des Vereins aus der Verwalter-App)
  root.addEventListener('change',e=>{if(e.target.id!=='mgaccsel')return;const k=e.target.value;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});

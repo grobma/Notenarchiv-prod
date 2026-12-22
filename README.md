@@ -22,6 +22,8 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Druck (Druckzentrale):** Stimmen aus einem Konzert oder aus einzelnen Stücken zu einem Druck-PDF zusammenstellen. «Bestimmte Stimmen» (z. B. die eigene Euphonium-Stimme vom ganzen Konzert, pro Stück abwählbar) oder «Alle Stimmen» mit Anzahl pro Stimme (Standard aus der Besetzung). Sortierung nach Stimme (Mappen) oder nach Stück, Papier automatisch (A4, Karten A5) oder A4/A5/A3, 2 A5 auf ein A4-Blatt, Ränder weg und schiefe Scans gerade gestellt, doppelseitig, kleine Stimmen vergrössern, Übersicht mit fehlenden Stimmen. Erreichbar auch über «Drucken» auf der Stückseite und in der Konzertansicht.
 - **Besetzung und Vorlagen** in den Einstellungen: Register und Stimmen bearbeiten, Suchwörter für eigene Stimmen, Vorlagen (z. B. Brass Band, Harmonie) erstellen, bearbeiten und übernehmen; gilt für das ganze Archiv
 - **Lernen aus Korrekturen:** Wird bei der Stimmen-Erkennung eine Stimme von Hand korrigiert, merkt sich die App die gelesene Beschriftung (für alle, in `_notenarchiv.json` unter `cfg.learn`). Gelerntes lässt sich in den Einstellungen ansehen und vergessen.
+- **Wer ist da:** oben steht, ob man allein im Archiv arbeitet oder wer es sonst noch offen hat
+- **Gemeinsam arbeiten:** Änderungen anderer erscheinen nach etwa 10 Sekunden von selbst, mit Hinweis, wenn zwei dasselbe Stück oder Konzert bearbeiten
 - **PDF-Ansicht** direkt in der App, Link zum Ordner in OneDrive
 - **Schnell:** Änderungen erscheinen sofort, Speichern und Umbenennen laufen im Hintergrund. Beim Start wird der zuletzt bekannte Stand angezeigt und im Hintergrund aktualisiert.
 - Hell, dunkel oder automatisch, für Handy und Computer
@@ -42,12 +44,15 @@ Archiv/                         ← dieser Ordner wird in der App verbunden
 │       ├── 01 - Radetzky/
 │       ├── Mappen/             ← für Mitglieder: «Cornet 1 – Frühjahrskonzert 2027.pdf», «Cornet 1/01 - Radetzky.pdf» …
 │       └── Audio/              ← Demoaufnahmen, nicht nummeriert
-├── _protokoll/                 ← wer hat was geändert, eine Datei pro Monat
 ├── _notenarchiv.json           ← Metadaten und Konzertreihenfolge
-└── _index.json                 ← Zwischenspeicher für den schnellen Start
+└── _app/                       ← alles Übrige, was die App für sich ablegt
+    ├── index.json                  Zwischenspeicher für den schnellen Start
+    ├── protokoll-2026-12.json      wer hat was geändert, eine Datei pro Monat
+    ├── anwesend.json               wer das Archiv gerade offen hat
+    └── entwurf-….json              vorbereitete Stimmen, bis man sie speichert
 ```
 
-Ordner, die mit `_` oder `.` beginnen, ignoriert die App.
+Ordner, die mit `_` oder `.` beginnen, ignoriert die App beim Einlesen der Stücke. Was frühere Versionen verstreut abgelegt haben (`_protokoll/`, `_anwesend/`, `_index.json`, `_stimmen_entwurf.json`), räumt die App beim Start selbst nach `_app/` um.
 
 ## Einrichten
 
@@ -94,10 +99,10 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 - HTML, CSS und JavaScript in mehreren Dateien, ohne Build-Schritt. Aufbau und Anleitung für neue Module: [MODULE.md](MODULE.md)
 - Anmeldung mit [MSAL Browser](https://github.com/AzureAD/microsoft-authentication-library-for-js), Dateizugriff über die Microsoft Graph API (v1.0)
 - Mehrere Zugriffe werden gebündelt (`$batch`), grosse Uploads laufen in Stücken
-- Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen automatisch auf den neuen Stand übertragen und nochmals gespeichert.
+- Zwei Benutzer gleichzeitig: Beim Speichern der Metadaten wird geprüft, ob die Datei inzwischen geändert wurde (ETag). Ist das der Fall, werden die eigenen Änderungen Feld für Feld auf den neuen Stand übertragen und nochmals gespeichert. Alle 10 Sekunden (allein alle 30) fragt die App die Versionskennungen der Metadaten und des Protokolls ab und liest nur ein, was andere geändert haben.
 - Lesen der PDF-Texte mit pdf.js aus `lib/`, nur bei «Angaben suchen»; bei Scans mit Texterkennung (Tesseract aus `lib/`)
 - Stimmen-Erkennung mit pdf.js, Tesseract.js (Texterkennung) und pdf-lib aus dem Ordner `lib/` (ca. 10 MB). Sie werden erst geladen, wenn man Stimmen erkennt oder eine Stimme ansieht, und laufen vollständig im Browser. Details: [lib/README.md](lib/README.md)
-- Zwischenspeicher im Browser (IndexedDB) und als `_index.json` im Archiv
+- Zwischenspeicher im Browser (IndexedDB) und als `_app/index.json` im Archiv
 
 ## Bekannte Grenzen
 
@@ -110,7 +115,27 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.31.0** (22.12.2026)
+Aktuell: **2.38.0** (22.12.2026)
+
+- 2.38.0: Der Balken der Testumgebung zeigt die Version und hat den Knopf «↻ Neuste Version laden»: holt alle Dateien der App am Browser-Speicher vorbei neu und lädt die Seite neu (fragt bei ungespeicherten Änderungen nach, wartet auf laufendes Speichern).
+- 2.37.0: Mitgliederseite auf der Vereins-Homepage einbetten: Einstellungen › Mitglieder › «Code kopieren» liefert einen iframe mit kleinem Skript (?embed=1). Eingebettet meldet die Seite ihre Höhe (kein zweiter Scrollbalken) und Sprungziele an die Homepage; die Hilfe steht oben rechts.
+- 2.36.1: Solange noch jemand im Archiv ist, fragt die App alle 10 statt 30 Sekunden nach Änderungen. Allein oder mit verstecktem Tab bleibt es bei 30 Sekunden.
+
+- 2.36.0: Änderungen anderer Verwalter erscheinen nach etwa 30 Sekunden von selbst (Modul `gleichzeitig.js`), ohne Formular, Dialog, Stimmen-Editor oder Wiedergabe zu stören. Hinweis, wenn jemand dasselbe Stück bearbeitet oder dasselbe Konzert offen hat. Gleichzeitige Änderungen werden pro Feld zusammengeführt statt pro Stück oder Konzert; haben beide dasselbe Feld geändert, fragt die App beim Speichern nach oder meldet, was überschrieben wurde. Auch beim Speichern der Stimmen-Zuteilung. Keine neuen Dateien im Archiv. Änderungen direkt in OneDrive brauchen weiterhin ↻.
+
+- 2.35.1: «Neues Stück» und «Einsortieren» öffnen denselben Dialog (Modul `neues-stueck.js`): PDFs zuoberst, darunter alle Angaben, «Speichern» oder «Speichern und Stimmen erkennen». Beim Einsortieren sind PDFs und Angaben aus dem Dateinamen schon drin. Hinweis auf einen schon vorhandenen Titel jetzt auch bei «Neues Stück»
+
+- 2.35.0: Aufgeräumtes Archiv: Neben `_notenarchiv.json` gibt es nur noch einen App-Ordner `_app/` (Modul `core/ablage.js`) mit Protokoll, Anwesenheit (eine Datei für alle statt eine pro Browser), Zwischenspeicher und vorbereiteten Stimmen. Die App zieht vorhandene Dateien beim ersten Start selbst um und löscht die alten Ordner; Protokoll-Einträge bleiben erhalten. Ist noch irgendwo eine ältere Version offen, legt sie ihre alten Ordner wieder an; sie werden beim nächsten Start wieder eingesammelt. Versionen vor 2.35.0 sehen die umgezogenen Protokoll-Einträge und die Anwesenheit nicht.
+
+- 2.34.0: Sehen, wer das Archiv gerade offen hat: Knopf oben neben ↻ («Nur du», Name oder Anzahl), antippen zeigt die Liste mit dem, was die Personen gerade machen; kurze Meldung, wenn jemand dazukommt. Jeder Browser schreibt dafür eine kleine Datei in den Ordner `_anwesend/` im Archiv (Modul `anwesend.js`). Versionen vor 2.34.0 melden sich nicht.
+
+- 2.33.1: «Neues Stück» wie beim Einsortieren: «Speichern» oder «Speichern und Stimmen erkennen» (sobald PDFs gewählt sind) statt des Häkchens
+
+- 2.33.0: Einsortieren öffnet das ganze Stück-Formular wie bei «Neues Stück» (alle Angaben, «Angaben suchen», Genre, weitere PDFs) mit «Speichern» oder «Speichern und Stimmen erkennen», auch aus der Stücksuche und im Konzert. Gibt es den Titel schon, lässt sich wählen: zum vorhandenen Stück oder eigenes Stück
+
+- 2.32.0: Stimmen-Editor zum Durchgehen: «Alle Seiten durchgehen» öffnet Seite für Seite die Grossansicht (Fortschritt, «Weiter» mit Enter oder →, ← zurück, «angesehen» pro Seite); Werkzeuge dort mit Text (Drehen, In Hälften teilen, Quer teilen, Gerade stellen, Ränder weg); Übersicht rechts nach Besetzung mit gefunden ✓ / unsicher ⚠ / fehlt, Klick öffnet die Seite; «+» statt «Weitere Stimme auf diesem Blatt»; Filter ohne leere Knöpfe; feste Leiste unten mit Stand und «Speichern»; «Aufbau» statt «Vorlage»
+
+- 2.31.1: Editor: Knöpfe ∠ und ⬚ zeigen in der Grossansicht, ob sie eingeschaltet sind (vorher dort ohne Markierung); unter der Seite steht «wird gerade gestellt» bzw. «Ränder werden weggeschnitten»
 
 - 2.31.0: Einzel-PDFs wieder unverändert: jede Seite bzw. jeder Ausschnitt genau wie im Original (gleiche Grösse, kein Massstab, keine Qualitätsänderung). Gerade stellen (∠) und Ränder wegschneiden (⬚) nur noch auf Wunsch, pro Seite im Editor; im Druck zusätzlich für alle Seiten wählbar (Standard aus). Druck passt Seiten ohne Rand und ohne Vergrösserung ein. Partituren: Lage nur aus den Notenlinien, kein Raten mehr per 180°-Drehung
 

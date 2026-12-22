@@ -62,6 +62,7 @@ const mapMenu=c=>mpOf(c)&&c.items.length?`<button role="menuitem" data-a="mgRel"
 // Bereiche in den Einstellungen, Reiter «Mitglieder und Suche»: Mitglieder (mlPan) und GitHub-Zugang (ghPan)
 const mlPan=()=>{const ln=mpLink(),g=mgCfg();return`<div class="pan"><h3>Mitgliederseite ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Die Mitglieder öffnen die Mitgliederseite, wählen Konzert und Stimme und drucken ihre Noten, ohne Anmeldung. Die Links zu den PDFs entstehen, wenn du ein Konzert für die Mitglieder freigibst.</p>
  ${mgLink()}
+ <div class="it"><span>Auf der Vereins-Homepage einbetten<small>Code für einen HTML- oder iframe-Baustein, z. B. im internen Bereich. Die Seite passt ihre Höhe selbst an.</small></span><button class="b sm" data-a="mgEmbCopy">Code kopieren</button></div>
  <div class="it"><span>Linkliste auf GitHub<small>${esc(mgRepo())} · ${g.t?'zuletzt veröffentlicht am '+new Date(g.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}):'noch nie veröffentlicht'}</small></span><button class="b sm" data-a="mgRepoDlg">Ändern</button><button class="b sm" data-a="mgPub"${ghTok()?'':' disabled title="Zuerst den GitHub-Zugang hinterlegen"'}>Jetzt veröffentlichen</button></div>
 </div>`};
 const ghPan=()=>{const t=ghTok();return`<div class="pan"><h3>GitHub-Zugang ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Damit diese App die Linkliste für die Mitgliederseite ins Repository «${esc(mgRepo())}» schreiben kann. Der Schlüssel (Fine-grained Token) wird im Archiv gespeichert und gilt für alle Verwalter und Browser. Die Mitglieder sehen ihn nicht.</p>
@@ -197,6 +198,10 @@ Object.assign(A,{
  mgSetup(){S.stab='mg';A.nav('settings')},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte das Konzert im Menü ⋯ nochmals freigeben.',1)}},
  async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish())){lgE(1,'Mitgliederseite','Neu veröffentlicht');toast('Mitgliederseite aktualisiert')}}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
+ // Einbettungscode: iframe plus kleines Skript, das die Höhe übernimmt und beim Wechsel nach oben springt (ohne Skript feste Höhe)
+ async mgEmbCopy(){const u=mgUrl(),src=u+(u.includes('?')?'&':'?')+'embed=1',base=u.split('?')[0];
+  const code=`<iframe src="${src}" title="Noten für Mitglieder" style="width:100%;height:1100px;border:0;display:block" loading="lazy"></iframe>\n<script>addEventListener('message',function(e){var d=e.data;if(!d||(d.notenHoehe==null&&d.notenScroll==null))return;document.querySelectorAll('iframe[src^="${base}"]').forEach(function(f){if(f.contentWindow!==e.source)return;if(d.notenHoehe)f.style.height=d.notenHoehe+'px';if(d.notenScroll!=null)window.scrollTo({top:f.getBoundingClientRect().top+window.pageYOffset+d.notenScroll-10,behavior:'smooth'})})});<\/script>`;
+  try{await navigator.clipboard.writeText(code);toast('Einbettungscode kopiert. In der Homepage als HTML-Baustein einfügen.')}catch{await ask('Einbettungscode',`Kopieren war nicht möglich. Bitte den Code markieren und kopieren:<textarea readonly rows="8" style="width:100%;font:12px monospace">${esc(code)}</textarea>`,[[true,'Schliessen']])}},
  async mgCopy(){try{await navigator.clipboard.writeText(mgUrl());toast('Link zur Mitgliederseite kopiert')}catch{toast('Kopieren nicht möglich. Link: '+mgUrl(),1)}},
  mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${mgFile()}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
   <label>Repository (besitzer/name)<input id="mg_r" value="${esc(mgRepo())}" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mgRepoSave">Speichern</button></div>`;d.showModal();$('#mg_r').focus()},
@@ -210,4 +215,4 @@ Object.assign(A,{
   mgSet({tk:v});lgE(saveM(),'GitHub-Zugang','Hinterlegt');try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
  async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});lgE(saveM(),'GitHub-Zugang','Entfernt');try{localStorage.removeItem(GHK)}catch{}render()},
 });
-SAFE.add('mgSetup');SAFE.add('mpOpen');SAFE.add('mgCopy');
+SAFE.add('mgSetup');SAFE.add('mpOpen');SAFE.add('mgCopy');SAFE.add('mgEmbCopy');
