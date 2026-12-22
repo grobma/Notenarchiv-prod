@@ -2,6 +2,7 @@
 // Noten (Stimme wählen, ganze Mappe oder einzelne Stücke als PDF in OneDrive öffnen und dort drucken). Ohne Anmeldung.
 // Auf dem Handy zuerst die Liste, dann das Konzert. Liest die Linkliste mitglieder.json, die die Verwalter-App beim Erstellen
 // der Mappen ins GitHub-Repository schreibt (Standard MG_REPO aus config.js, sonst ?r=besitzer/name).
+// In der Testumgebung (DEV) stattdessen mitglieder-dev.json.
 // Aufbau: {v, t, ml, k:[{n, d, p:[{nr, t, k, a, du}], au:[{n, u, du, nr}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
 // og: Stücke ohne Einzelstimmen (ganze Original-PDFs). Die Auswahl steht in der Adresse (#k=Konzert&s=Stimme) für Lesezeichen.
 (()=>{const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -65,6 +66,6 @@
  addEventListener('hashchange',draw);
  // Farbe nur für dieses Gerät wählen (leer = Farbe des Vereins aus der Verwalter-App)
  root.addEventListener('change',e=>{if(e.target.id!=='mgaccsel')return;const k=e.target.value;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});
- fetch(`https://raw.githubusercontent.com/${repo}/HEAD/mitglieder.json?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
+ fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${DEV?MGFD:MGFP}?t=${Date.now()}`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
   .then(j=>{D=j;applyTheme(ls(MA)||D.ac||ACC[0][0]);draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
  draw()})();
