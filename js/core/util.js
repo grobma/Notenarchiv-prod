@@ -33,5 +33,8 @@ const INSTR=/^(partitur|stimmen?|score|direktion|conductor|trompete|trumpet|corn
 const ARR=/^(.*?)\s*\b(?:arranged by|arrangiert von|arrangement|bearbeitet von|bearbeitung|arr\.|arr\b|bearb\.|bearb\b)\s*[:\-]?\s*(.+)$/i;
 function parseName(n){const a=String(n).replace(/\.pdf$/i,'').split('_').map(s=>s.trim()).filter(Boolean);let part='';if(a.length>=3||(a.length===2&&INSTR.test(a[1])))part=a.pop();const r={t:a[0]||'',c:'',a:'',part},rest=a.slice(1).join(' ').trim();if(rest){const q=rest.match(ARR);if(q){r.c=q[1].trim();r.a=q[2].trim()}else r.c=rest}return r}
 
+// Suche: Gross/klein, Akzente und Wortreihenfolge spielen keine Rolle («dvorak», «Kenney Arnhem»). hits(Suchtext) liefert eine Prüffunktion für Texte
+const fold=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/ø/g,'o').replace(/ł/g,'l').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/[’‘´`]/g,"'");
+const hits=q=>{const w=fold(q).split(/\s+/).filter(Boolean);return t=>{const f=fold(t);return w.every(k=>f.includes(k))}};
 // Anzahl mit Einzahl oder Mehrzahl: pl(1,'Stück','Stücke') → «1 Stück», pl(3,…) → «3 Stücke»
 const pl=(n,a,b)=>n+' '+(n===1?a:b);

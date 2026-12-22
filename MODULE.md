@@ -10,7 +10,7 @@ css/app.css                 gesamtes Aussehen, inkl. Handy-Ansicht und Dunkelmod
 js/core/                    Kern, wird von allen Modulen gebraucht
   config.js                 Version (VER, VERD), Client-ID (CFG), Icon, Design-Umschaltung
                             Testumgebung: DEV, eigener Ordner (LOCK) und Zwischenspeicher (IDBN), Balken (devBar)
-  util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work),
+  util.js                   $, esc, toast, Rückfragen (ask, sure), Symbole (IC), Fortschritt (prog, busy, work), Suche (hits, fold),
                             IndexedDB (idb, idbClear), Dateiauswahl, Datum (fmt), Namenserkennung (parseName)
   state.js                  Zustand S, byId, byP, cur, genres, m (Metadaten eines Stücks), bad, fname (Ordnername),
                             base, srcOf/itemOf/inC (welches Stück zu einem Konzert-Eintrag gehört)
@@ -32,7 +32,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   audio.js                  Demoaufnahmen pro Konzert
   mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
                             Freigabelinks pro PDF, Linkliste mitglieder.json auf GitHub (mgPublish, Token im Archiv cfg.mg.tk),
-                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Einstellungen (mlPan, ghPan)
+                            Bereich «Für Mitglieder» in der Konzertansicht (mapPan), Stand und Freigabe (relInfo, mgRelease), Einstellungen (mlPan, ghPan)
 mitglieder.html             Mitgliederseite ohne Anmeldung; lädt nur css/app.css, js/core/config.js und js/mitglieder.js
 js/mitglieder.js            liest mitglieder.json (raw.githubusercontent.com, Repository MG_REPO oder ?r=) und zeigt Konzert › Stimme › PDFs
   vorschlaege.js            «Angaben suchen» im Stück-Formular: Funde aller Quellen sammeln (SG), gewichten (sgGroups), übernehmen
@@ -104,6 +104,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
   - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Stück anlegen», «Konzert anlegen»), beim Bearbeiten «Speichern».
   - **Auswahl:** Reiter (`ptabs`) wechseln Inhalte einer Seite, `seg` wählt eine von zwei bis drei Arten, `chip` sind Filter.
+  - **Suchen** immer mit `hits(Suchtext)(Text)` (util.js), nie mit `includes()`: Akzente und Wortreihenfolge sind dann egal.
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
 - **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen. Änderungen an der Mitgliederseite in `js/mitglieder-hilfe.js` nachführen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
