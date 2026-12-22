@@ -12,7 +12,7 @@ const prSet=a=>{prMem=a;try{a.length?localStorage.setItem(prKey(),JSON.stringify
 // gleiche Änderung kurz hintereinander (z. B. mehrmals ↑ im Programm): nur die Zeit nachführen
 const prSame=(a,b)=>!!(a&&b.z&&a.z&&a.u===b.u&&a.k===b.k&&a.i===b.i&&a.t===b.t&&Date.parse(b.d)-Date.parse(a.d)<6e5);
 function prot(e){if(!S.root)return;const b=prBuf(),n={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),d:new Date().toISOString(),n:acct&&(acct.name||acct.username)||'',u:acct&&acct.username||'',...e};
- const l=b[b.length-1];if(prSame(l,n))l.d=n.d;else b.push(n);prSet(b.slice(-1000));clearTimeout(prot.t);prot.t=setTimeout(prFlush,1500);if(S.view==='protokoll')render()}
+ const l=b[b.length-1];if(prSame(l,n))l.d=n.d;else b.push(n);prSet(b.slice(-1000));clearTimeout(prot.t);prot.t=setTimeout(prFlush,1500);if(prVis())render()}
 const lg=(p,e)=>Promise.resolve(p).then(ok=>{if(ok)prot(e)});
 const lgS=(p,x,t,o)=>lg(p,{k:'s',i:x.id,o:m(x).title,t,...o}),lgK=(p,c,t,o)=>lg(p,{k:'k',i:c.name,o:c.name,t,...o}),lgE=(p,o,t)=>lg(p,{k:'e',i:'',o,t});
 // Unterschiede zweier Angaben als Text: «Komponist: «A» → «B»»
@@ -36,10 +36,11 @@ function prFlush(){const r=S.root;if(!r||!prBuf().length||prFlush.on)return;prFl
 /* ---------- Ansicht ---------- */
 // PR: gelesenes Protokoll {id: Ordner, mon: [Monate, neueste zuerst], ent: Map(Monat → Einträge), busy, err}; S.pf = Verlauf eines Stücks oder Konzerts
 let PR=null;
+const prVis=()=>S.view==='settings'&&S.stab==='prot';
 async function prOpen(){const r=S.root,o=PR={id:r.id,mon:[],ent:new Map(),busy:true,err:''};
  try{prFlush();let dir=null;try{dir=await r.getDirectoryHandle(PRD)}catch(e){if(e.name!=='NotFoundError')throw e}
   if(dir){o.dir=dir;o.mon=(await rest(dir)).map(([n])=>(n.match(/^(\d{4}-\d{2})\.json$/)||[])[1]).filter(Boolean).sort().reverse();await prMore(o,S.pf?24:1)}}
- catch(e){o.err=e.message}o.busy=false;if(PR===o&&S.view==='protokoll')render()}
+ catch(e){o.err=e.message}o.busy=false;if(PR===o&&prVis())render()}
 async function prMore(o,n){const l=o.mon.filter(k=>!o.ent.has(k)).slice(0,n),got=await Promise.all(l.map(k=>prRead(o.dir,k)));l.forEach((k,i)=>o.ent.set(k,got[i].e))}
 // alle geladenen Einträge, neueste zuerst, jeder einmal
 function prAll(){const s=new Map();for(const a of[...(PR?PR.ent.values():[]),prBuf()])for(const e of a)s.set(e.id,e);return[...s.values()].sort((a,b)=>b.d.localeCompare(a.d))}
@@ -53,18 +54,20 @@ function prRows(){let l=prAll();if(S.pf)l=prOf(l,S.pf);else if(S.pk)l=l.filter(e
   const go=e.k==='s'&&byId(e.i)?['sel',e.i]:e.k==='k'&&S.C.some(c=>c.name===e.i)?['csel',e.i]:null;
   h+=`<div class="it prr"><time>${new Date(e.d).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</time><span><b>${go?`<a data-a="${go[0]}" data-v="${esc(go[1])}">${esc(e.o)}</a>`:esc(e.o)}</b><span class="prt">${esc(e.t)}</span><small><b>${esc(e.n||'Unbekannt')}</b>${e.a?' · automatisch':''} · ${PK[e.k]||''}</small></span></div>`}
  return h+'</div>'+(l.length>n?`<p class="mu">Es werden die neuesten ${n} von ${l.length} Einträgen gezeigt. Suche eingrenzen, um ältere zu sehen.</p>`:'')}
-VIEWS.protokoll=()=>{const neu=!String(render.k||'').startsWith('protokoll|');if(!PR||PR.id!==S.root.id||neu&&!PR.busy)prOpen();
+// Reiter «Protokoll» in den Einstellungen; prNew: beim Öffnen frisch lesen und ohne Verlauf-Einschränkung beginnen
+const prNew=()=>{S.pf=null;if(PR&&!PR.busy)PR=null};
+function prPan(){if(!PR||PR.id!==S.root.id)prOpen();
  const us=new Map(prAll().map(e=>[e.u,e.n||e.u])),nx=PR.mon.find(k=>!PR.ent.has(k)),mn=k=>new Date(k+'-15').toLocaleDateString('de-CH',{month:'long',year:'numeric'});
- return`<div class="bar"><h1>${S.pf?'Verlauf':'Protokoll'}${S.pf?`<small>${esc(S.pf.o)}</small>`:''}</h1></div>
- <div class="row mb prf">${S.pf?'<button class="b" data-a="nav" data-v="protokoll">Ganzes Protokoll</button>':seg('prK',S.pk||'',[['','Alles'],['s','Stücke'],['k','Konzerte'],['e','Einstellungen']])}<select id="pru" class="wa" aria-label="Person"><option value="">Alle Personen</option>${[...us].map(([u,n])=>`<option value="${esc(u)}"${S.pu===u?' selected':''}>${esc(n)}</option>`).join('')}</select><input id="prq" class="f1" placeholder="Im Protokoll suchen …" value="${esc(S.pq||'')}" autocomplete="off" aria-label="Im Protokoll suchen"></div>
- ${PR.err?`<div class="warn">Das Protokoll konnte nicht gelesen werden: ${esc(PR.err)}</div>`:''}<div id="prl">${prRows()}</div>${nx?`<button class="b" data-a="prMore">${esc(mn(nx))} laden</button>`:''}`};
-NAV.push({view:'protokoll',label:'Protokoll'});
+ return`<div class="prtop"><div class="row sp mb10"><h3>${S.pf?`Verlauf: ${esc(S.pf.o)}`:'Protokoll'}</h3>${S.pf?'<button class="b sm" data-a="prGo">Ganzes Protokoll</button>':''}</div>
+ <div class="row mb prf">${S.pf?'':seg('prK',S.pk||'',[['','Alles'],['s','Stücke'],['k','Konzerte'],['e','Einstellungen']])}<select id="pru" class="wa" aria-label="Person"><option value="">Alle Personen</option>${[...us].map(([u,n])=>`<option value="${esc(u)}"${S.pu===u?' selected':''}>${esc(n)}</option>`).join('')}</select><input id="prq" class="f1" placeholder="Im Protokoll suchen …" value="${esc(S.pq||'')}" autocomplete="off" aria-label="Im Protokoll suchen"></div>
+ ${PR.err?`<div class="warn">Das Protokoll konnte nicht gelesen werden: ${esc(PR.err)}</div>`:''}<div id="prl">${prRows()}</div>${nx?`<button class="b" data-a="prMore">${esc(mn(nx))} laden</button>`:''}</div>`}
 document.addEventListener('input',e=>{if(e.target.id==='prq'){S.pq=e.target.value;$('#prl').innerHTML=prRows();tabs()}});
 document.addEventListener('change',e=>{if(e.target.id==='pru'){S.pu=e.target.value;render()}});
 Object.assign(A,{
  prK(v){S.pk=v;render()},
  async prMore(){const o=PR;await work('Protokoll wird geladen …',()=>prMore(o,1));render()},
  // Verlauf eines Stücks ('s') oder Konzerts ('k') aus dem Menü ⋯
- prShow(k){const x=k==='s'?byId(S.sel):cur();if(!x)return;S.pm=false;S.pu=S.pq='';S.pf={k,i:k==='s'?x.id:x.name,o:k==='s'?m(x).title:x.name};S.view='protokoll';S.sel=null;PR=null;render()},
+ prShow(k){const x=k==='s'?byId(S.sel):cur();if(!x)return;S.pm=false;S.pu=S.pq='';S.pf={k,i:k==='s'?x.id:x.name,o:k==='s'?m(x).title:x.name};S.view='settings';S.stab='prot';S.sel=null;PR=null;render()},
+ prGo(){prNew();S.view='settings';S.stab='prot';S.sel=null;render()},
 });
-for(const k of['prK','prMore','prShow'])SAFE.add(k);LEAVE.add('prShow');
+for(const k of['prK','prMore','prShow','prGo'])SAFE.add(k);LEAVE.add('prShow');LEAVE.add('prGo');

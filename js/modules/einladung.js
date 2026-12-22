@@ -24,17 +24,19 @@ const invErr=e=>invGet()&&(e.status===403||e.status===404)?`Das Konto ${esc(acct
 /* ---------- Bereich in den Einstellungen ---------- */
 const invSrc=()=>{const v=(S.M.cfg&&S.M.cfg.inv)||'',l=localStorage.getItem(LOCK)||'';return v||(invOk(l)?l:'')};
 const invUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'#archiv='+encodeURIComponent(invSrc());
-// Für wen gilt der Freigabelink? S.invI = {u, s: 'anonymous'|'users'|'organization'|'', t: 'edit'|'view'|''}; '' = unbekannt
-async function invCheck(u){if(invCheck.run===u)return;invCheck.run=u;const o={u,s:'',t:''};try{const j=await gf(`/shares/${shareId(u)}/permission`),l=j&&j.link||{};o.s=l.scope||'';o.t=l.type||''}catch{}
+// Führt der Freigabelink zu diesem Archiv, und für wen gilt er? In einem kopierten Archiv (z. B. als Testordner) zeigt cfg.inv noch
+// auf das Original. S.invI = {u, s: 'anonymous'|'users'|'organization'|'', t: 'edit'|'view'|'', f: Name des falschen Ordners}; '' = unbekannt
+async function invCheck(u){if(invCheck.run===u)return;invCheck.run=u;const o={u,r:S.root.id,s:'',t:'',f:''};try{const r=await rootFrom(u);if(!sameDir(r,S.root))o.f=r.name||'einem anderen Ordner'}catch{}
+ try{const j=await gf(`/shares/${shareId(u)}/permission`),l=j&&j.link||{};o.s=l.scope||'';o.t=l.type||''}catch{}
  invCheck.run='';S.invI=o;if(S.view==='settings')render()}
-function invPan(){const u=invSrc(),i=S.invI&&S.invI.u===u?S.invI:null;if(u&&!i)invCheck(u);
- const w=!i?'':i.t==='view'?'<div class="warn">Mit diesem Freigabelink kann man nur ansehen. Verwalter brauchen «Kann bearbeiten».</div>'
+function invPan(){const u=invSrc(),i=u&&S.invI&&S.invI.u===u&&S.invI.r===S.root.id?S.invI:null;if(u&&!i)invCheck(u);
+ const w=!u?'':!i?'<p class="mu mb10">Freigabelink wird geprüft …</p>':i.f?`<div class="warn"><b>Der hinterlegte Freigabelink führt zu einem anderen Ordner («${esc(i.f)}»).</b> Das passiert, wenn das Archiv kopiert wurde. Bitte den Freigabelink dieses Ordners hinterlegen.</div>`:i.t==='view'?'<div class="warn">Mit diesem Freigabelink kann man nur ansehen. Verwalter brauchen «Kann bearbeiten».</div>'
   :i.s==='anonymous'?'<div class="warn"><b>Dieser Freigabelink ist offen:</b> Wer ihn bekommt, kann das ganze Archiv ändern. Sicherer ist in OneDrive «Nur hinzugefügte Personen».</div>'
   :i.s==='users'?'<p class="mb10"><b class="isok">✓ Geschützt.</b> Nur Personen, die du in OneDrive hinzugefügt hast, kommen hinein.</p>'
   :i.s==='organization'?'<p class="mu mb10">Der Freigabelink gilt für alle in deiner Organisation.</p>'
   :'<p class="mu mb10">Die App konnte nicht feststellen, für wen der Freigabelink gilt. Bitte in OneDrive prüfen, am besten «Nur hinzugefügte Personen».</p>';
  return`<div class="pan"><h3>Verwalter einladen ${scope(1)}</h3><p class="mu mb10">Der Einladungslink öffnet die App und verbindet nach der Anmeldung gleich dieses Archiv. Nur an Verwalter schicken, Mitglieder bekommen den Link zur Mitgliederseite.</p>${w}
- ${u?`<div class="it"><span>Einladungslink<small>Den Ordner vorher in OneDrive für die Adresse der Person freigeben.</small></span><button class="b sm" data-a="invCopy">Link kopieren</button></div>`:''}
+ ${i&&!i.f?`<div class="it"><span>Einladungslink<small>Den Ordner vorher in OneDrive für die Adresse der Person freigeben.</small></span><button class="b sm" data-a="invCopy">Link kopieren</button></div>`:''}
  <div class="it"><span>Freigabelink des Archivordners<small>${u?esc(u.replace(/^https:\/\//,'').slice(0,42))+'…':'Noch nicht hinterlegt'}</small></span><button class="b sm" data-a="invDlg">${u?'Ändern':'Hinterlegen'}</button></div></div>`}
 Object.assign(A,{
  async invCopy(){const i=S.invI;if(i&&i.u===invSrc()&&i.s==='anonymous'&&!await ask('Offenen Link weitergeben?','Wer diesen Einladungslink bekommt, auch durch Weiterleiten, kann das ganze Archiv ändern.',[[false,'Abbrechen'],[true,'Trotzdem kopieren','p']]))return;

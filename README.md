@@ -110,8 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.28.0** (22.12.2026)
+Aktuell: **2.28.1** (22.12.2026)
 
+- 2.28.1: Protokoll als Reiter in den Einstellungen. Mitgliederseite: Noten wieder nur unter dem Programm (kein «Meine Noten» oben). «Verwalter einladen» erkennt, wenn der hinterlegte Freigabelink zu einem anderen Ordner führt (kopiertes Archiv).
 - 2.28.0: Protokoll (Modul `protokoll.js`): wer hat wann was geändert, bei Stücken, Konzerten und Einstellungen, mit Suche und Filter; «Verlauf anzeigen» im Menü ⋯ von Stück und Konzert. Gespeichert pro Monat in `_protokoll/` im Archiv. Änderungen direkt in OneDrive oder mit älteren Versionen erscheinen nicht.
 - 2.27.0: Einladungslink für Verwalter (Einstellungen › Archiv und Konto › «Verwalter einladen», Modul `einladung.js`): öffnet die App und verbindet nach der Anmeldung gleich das Archiv. Die App prüft den Freigabelink und warnt, wenn er für alle offen ist.
 - 2.26.0: Einfachere Bedienung. Konzert: ein Knopf «Für Mitglieder freigeben» statt «Aktualisieren», «Mappen aktualisieren» und «Mitgliederseite aktualisieren»; darüber steht, welchen Stand die Mitglieder sehen und was noch nicht freigegeben ist (`mp.pr`, `relInfo`). Unter jedem Stück im Programm steht, ob die Stimmen bereit sind, mit Link zum Erkennen oder Prüfen. Suche immer im ganzen Archiv, unabhängig von Wortreihenfolge und Akzenten. «Angaben fehlen» zählt den Arrangeur nicht mehr. Übersicht: Kennzahlen anklickbar, «Neues Konzert» direkt dort. Mitgliederseite: «Meine Noten» für die gemerkte Stimme ganz oben, bei «Ganzes Konzert» steht «2 von 3 Stücken» und was nicht dabei ist.

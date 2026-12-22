@@ -52,8 +52,6 @@
   const whole=()=>one?pdf(v.s[0].u,E(v.s[0].t),mis.length?`Deine Stimme als PDF, 1 von ${ntot} Stücken`:'Deine Stimme als PDF','mgp')
    :pdf(v.u,'Ganzes Konzert',mis.length?`${nrs.size} von ${ntot} Stücken, eine PDF`:`Alle ${ntot} Stücke in Programmreihenfolge, eine PDF`,'mgp');
   const misl=()=>mis.length?`<p class="mu mgsm mgmis"><b>Nicht dabei:</b> ${mis.map(x=>`${x.nr}. ${E(x.t)} (${og.some(o=>o.nr===x.nr)?'nur als ganze PDF mit allen Stimmen':'keine Noten für '+E(v.n)})`).join(', ')}</p>`:'';
-  // ganz oben: die gemerkte Stimme gleich öffnen, sonst zur Stimmenwahl springen
-  const my=(c.st||[]).length?`<section class="pan mgsec mgmy"><h3>${SV(IC.note)} Meine Noten${v?': '+E(v.n):''}</h3>${v?whole()+misl():`<p class="mu mgsm">${s?'Deine gemerkte Stimme gibt es in diesem Konzert nicht.':'Wähle einmal deine Stimme, danach stehen deine Noten immer hier oben.'}</p>`}<button class="b" data-go="mgnoten">${v?'Einzelne Stücke oder andere Stimme ↓':'Stimme wählen ↓'}</button></section>`:'';
   let notes;
   if(!(c.st||[]).length)notes=`<p class="mu">Für dieses Konzert gibt es noch keine Einzelstimmen. Hier sind die ganzen PDFs mit allen Stimmen.</p>${og.map(ogl).join('')}${tip}`;
   else{const gs=[];for(const x of c.st){let g=gs.find(q=>q.g===x.g);if(!g)gs.push(g={g:x.g,v:[]});g.v.push(x)}
@@ -61,7 +59,7 @@
    ${v?`<div id="mgsel" class="mgselv"><p class="mgstep"><i>2</i>Noten für ${E(v.n)} öffnen und drucken</p>${whole()}${misl()}
     ${one&&!og.length?'':`<h4 class="mgsub">${one?'Weitere Stücke':'Einzelne Stücke'}</h4>${[...(one?[]:v.s).map(x=>[x.nr,pdf(x.u,`<i>${x.nr}</i> ${E(x.t)}`,'')]),...og.map(o=>[o.nr,ogl(o)])].sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('')}`}
     ${tip}</div>`:'<p class="mu mgsm">Tippe auf deine Stimme. Die App merkt sich deine Wahl auf diesem Gerät.</p>'}`}
-  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}${my}${prog}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section></section>`}
+  return`<section class="mgmain"><a class="mgbk" href="#">← Alle Konzerte</a>${hero}${prog}<section class="pan mgsec mgnot" id="mgnoten"><h3>${SV(IC.note)} Noten</h3>${notes}</section></section>`}
  function view(){if(err)return`<div class="mgone"><header class="mgh"><img src="${E(ICON)}" width="36" height="36" alt=""><h1>Noten</h1></header><div class="pan"><p>${E(err)}</p><button class="b" onclick="location.reload()">Nochmals versuchen</button></div></div>`;
   if(!D)return'<p class="mu mgone">Wird geladen …</p>';
   const ks=D.k,s=st();let c=ks.find(x=>x.n===s.k)||null;
@@ -71,7 +69,6 @@
  let lastK=null;
  const draw=()=>{const s=st();root.innerHTML=view();const el=s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');if(el&&s.k===lastK)el.scrollIntoView({block:'start',behavior:'smooth'});else if(s.k!==lastK)window.scrollTo(0,0);lastK=s.k};
  addEventListener('hashchange',draw);
- root.addEventListener('click',e=>{const b=e.target.closest('[data-go]'),z=b&&document.getElementById(b.dataset.go);if(z)z.scrollIntoView({block:'start',behavior:'smooth'})});
  // Farbe nur für dieses Gerät wählen (leer = Farbe des Vereins aus der Verwalter-App)
  root.addEventListener('change',e=>{if(e.target.id!=='mgaccsel')return;const k=e.target.value;try{k?localStorage.setItem(MA,k):localStorage.removeItem(MA)}catch{}applyTheme(k||(D&&D.ac)||ACC[0][0]);draw()});
  // zuerst über die GitHub-Schnittstelle (sofort aktuell nach dem Veröffentlichen), sonst über raw.githubusercontent.com (bis 5 Minuten verzögert)
