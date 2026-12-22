@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.21.0** (22.12.2026)
+Aktuell: **2.22.0** (22.12.2026)
 
+- 2.22.0: «Angaben suchen» fragt auch Brass-Band-Verlage ab (Obrasso, brassband.co.uk, Lindner, Just Music). Weil deren Seiten im Browser gesperrt sind, läuft die Suche als GitHub-Workflow «Verlagssuche» im Repository der Mitglieder-Linkliste (`werkzeug/verlage.mjs`, Ergebnis unter `verlage/`). Einmalige Einrichtung unter Einstellungen › Mitglieder.
 - 2.21.0: Ein Knopf «Angaben suchen» ersetzt «Vorschlag aus Ordnername» und «Aus PDF lesen». Er durchsucht Namen, Noten, Archiv, Demoaufnahmen und das Internet und schlägt Titel, Komponist, Arrangeur, Genre, Besetzung, Schwierigkeit und Dauer vor, mit Quelle und Sicherheit. Ausgefüllte Felder bleiben, bis man etwas anderes wählt. Online-Quellen im neuen Modul `online.js`.
 - 2.20.0: Testumgebung klar von der Produktion getrennt. Die Testversion (`…/Notenarchiv-dev/`) merkt sich einen eigenen Ordner (`na_dev_loc`) und Zwischenspeicher und fragt beim ersten Start danach; die Produktion behält ihren. Oranger Balken «Testumgebung» mit Ordnername, «TEST» in Symbol und Tab-Titel. Rückfrage und roter Balken, wenn trotzdem der Produktions-Ordner verbunden wird. Eigene Linkliste `mitglieder-dev.json`, damit Tests die echte Mitgliederseite nicht überschreiben; Freigabelinks der Produktion werden aus einem kopierten Testarchiv nicht aufgehoben.
 - 2.19.4: Die Stücksuche im Konzert findet auch noch nicht einsortierte Stücke. «Einsortieren …» öffnet das Formular, «Einsortieren und hinzufügen» legt den Stückordner an und kopiert das Stück gleich ins Konzert.
