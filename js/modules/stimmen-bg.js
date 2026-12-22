@@ -36,7 +36,7 @@ async function bgOne(x){
  try{
   for(const f of x.pdfs){const bytes=new Uint8Array(await(await f.h.getFile()).arrayBuffer());
    docs.push({n:f.n,mod:f.h.mod||0,pdf:await pdfjsLib.getDocument({data:bytes}).promise,layout:'auto',score:/partitur|score|direktion|conductor/i.test(f.n)})}
-  const pages=[];docs.forEach((doc,d)=>{for(let i=1;i<=doc.pdf.numPages;i++)pages.push({d,i,pdf:doc.pdf,cutMode:'auto',regions:[],cuts:[],warn:[]})});
+  const pages=[];docs.forEach((doc,d)=>{for(let i=1;i<=doc.pdf.numPages;i++)pages.push({d,i,pdf:doc.pdf,sc:doc.score,cutMode:'auto',regions:[],cuts:[],warn:[]})});
   BG.cur.total=pages.length;bgChip();if(!BG.w)BG.w=mkOcr();let err=0;
   for(const P of[...pages]){while(BG.fg)await bgSleep(1500);
    try{if(await ntAnalyze(P,BG.w,pages)){BG.cur.total++;bgChip()}}catch(e){err++;const pg=await P.pdf.getPage(P.i),vp=pg.getViewport({scale:1});Object.assign(P,{lines:[],H:0,wh:[],base:0,fix:0,rot:0,probe:null,err:true,w:vp.width,h:vp.height,paper:paper(vp.width,vp.height)})}
