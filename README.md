@@ -110,7 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.30.0** (22.12.2026)
+Aktuell: **2.31.0** (22.12.2026)
+
+- 2.31.0: Einzel-PDFs wieder unverändert: jede Seite bzw. jeder Ausschnitt genau wie im Original (gleiche Grösse, kein Massstab, keine Qualitätsänderung). Gerade stellen (∠) und Ränder wegschneiden (⬚) nur noch auf Wunsch, pro Seite im Editor; im Druck zusätzlich für alle Seiten wählbar (Standard aus). Druck passt Seiten ohne Rand und ohne Vergrösserung ein. Partituren: Lage nur aus den Notenlinien, kein Raten mehr per 180°-Drehung
 
 - 2.30.0: Stimmen im Hintergrund vorbereiten: Für neu angelegte, einsortierte und ins Konzert gelegte Stücke (beim Start auch für Stücke in kommenden Konzerten) läuft die Texterkennung still im Hintergrund und legt eine Vorauswahl `_stimmen_entwurf.json` in den Stückordner. «Stimmen erkennen» zeigt sie sofort; erst «Speichern» erstellt `_stimmen.json` und die Einzel-PDFs. Nicht auf dem Handy. A3-Blätter mit zwei A4-Stimmen nebeneinander werden automatisch in linke und rechte Hälfte geteilt (im Editor mit ⇤⇥ / ⇥⇤ teilen oder als ganze Seite behalten); A3-Seiten bleiben beim Druck «Automatisch» A3
 
