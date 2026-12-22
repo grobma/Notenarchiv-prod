@@ -102,6 +102,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
   - **Ein Hauptknopf pro Ansicht** (`b p`): die wichtigste Aktion der Seite (z. B. «Neues Konzert», «PDF erstellen», «Stimmen erkennen»). Alles andere sind normale Knöpfe (`b`). «Neues Stück» oben ist ein normaler Knopf, damit der Hauptknopf der Seite hervorsticht.
+  - **Knopf oder Link:** Was etwas auslöst oder zu einer Liste führt, ist ein Knopf (`b`, in Zeilen `b sm`), auch neben Hinweisen. Links (`<a>`) sind nur Namen, die sich öffnen lassen (Stück, Konzert, PDF, Stimme, Webseite). Knopftexte ohne «+» davor.
   - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
   - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».

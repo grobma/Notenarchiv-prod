@@ -110,8 +110,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.28.1** (22.12.2026)
+Aktuell: **2.29.0** (22.12.2026)
 
+- 2.29.0: Einheitliche Bedienung: was etwas auslöst, ist überall ein Knopf (z. B. «Stimmen erkennen» im Konzert und im Druck, «Zu pflegen» auf der Übersicht), Links öffnen nur noch Stücke, Konzerte und PDFs. Link zur Mitgliederseite hervorgehoben, daneben «Link kopieren». Konzertseite am Handy nicht mehr seitlich verschoben.
 - 2.28.1: Protokoll als Reiter in den Einstellungen. Mitgliederseite: Noten wieder nur unter dem Programm (kein «Meine Noten» oben). «Verwalter einladen» erkennt, wenn der hinterlegte Freigabelink zu einem anderen Ordner führt (kopiertes Archiv).
 - 2.28.0: Protokoll (Modul `protokoll.js`): wer hat wann was geändert, bei Stücken, Konzerten und Einstellungen, mit Suche und Filter; «Verlauf anzeigen» im Menü ⋯ von Stück und Konzert. Gespeichert pro Monat in `_protokoll/` im Archiv. Änderungen direkt in OneDrive oder mit älteren Versionen erscheinen nicht.
 - 2.27.0: Einladungslink für Verwalter (Einstellungen › Archiv und Konto › «Verwalter einladen», Modul `einladung.js`): öffnet die App und verbindet nach der Anmeldung gleich das Archiv. Die App prüft den Freigabelink und warnt, wenn er für alle offen ist.

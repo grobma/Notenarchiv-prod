@@ -45,22 +45,23 @@ function relInfo(c){const mp=mpOf(c),pub=mgCfg().t,ch=[];if(!mp||!mp.l)return{mp
  if(!ch.length&&mpState(c)==='old')ch.push(mp.pr?'Titel, Konzertname oder Besetzung geändert':'Programm, Konzertname, Besetzung oder Noten geändert');
  return{mp,ch,pub:!!(pub&&pub>=mp.d)}}
 const relDate=d=>new Date(d).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'});
+// Link zur Mitgliederseite, gleich im Konzert und in den Einstellungen: antippen öffnet sie, daneben «Link kopieren»
+const mgLink=()=>`<div class="mglk"><a href="${esc(mgUrl())}" target="_blank" rel="noopener"><b>Mitgliederseite öffnen ↗</b><small>${esc(mgUrl().replace(/^https?:\/\//,''))}</small></a><button class="b" data-a="mgCopy">Link kopieren</button></div>`;
 function mapPan(c){if(!c.items.length)return'';const r=relInfo(c),{org,skip}=mpPieces(c),tk=!!ghTok(),todo=!r.mp||r.ch.length||(tk&&!r.pub);
  const stat=!r.mp?'<p class="mb10">Die Mitglieder sehen dieses Konzert noch nicht.</p>'
   :r.ch.length?`<div class="warn"><b>${r.pub?`Die Mitglieder sehen den Stand vom ${relDate(r.mp.d)}.`:'Noch nicht auf der Mitgliederseite.'}</b><br>Noch nicht freigegeben:<ul class="rlc">${r.ch.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`
   :r.pub?`<p class="mb10"><b class="isok">✓ Freigegeben.</b> Die Mitglieder sehen den aktuellen Stand vom ${relDate(r.mp.d)}.</p>`
   :tk?'<div class="warn">Die Noten sind bereit, aber noch nicht auf der Mitgliederseite.</div>':'';
- return`<div class="pan"><h3>Für Mitglieder</h3>${stat}
+ return`<div class="pan"><h3>Für Mitglieder</h3>${mgLink()}${stat}
  ${tk?'':'<div class="warn row sp"><span>Für die Mitgliederseite fehlt noch der GitHub-Zugang.</span><button class="b sm" data-a="mgSetup">Einrichten</button></div>'}
  ${org.length?`<p class="mu mb10">Ohne erkannte Stimmen, die Mitglieder bekommen die ganzen PDFs: ${esc(org.map(o=>m(o.x).title).join(', '))}</p>`:''}
  ${skip.length?`<p class="mu mb10">Nicht dabei: ${esc(skip.join(', '))}</p>`:''}
- ${todo?`<div class="row"><button class="b p" data-a="mgRel">${r.mp?'Änderungen freigeben':'Für Mitglieder freigeben'}</button></div>`:''}
- <div class="it mt"><span>Mitgliederseite<small>${esc(mgUrl())}</small></span><button class="b sm" data-a="mgCopy">Link kopieren</button><button class="b sm" data-a="mgOpen">Öffnen ↗</button></div></div>`}
+ ${todo?`<div class="row"><button class="b p" data-a="mgRel">${r.mp?'Änderungen freigeben':'Für Mitglieder freigeben'}</button></div>`:''}</div>`}
 // Einträge im Menü ⋯ des Konzerts
 const mapMenu=c=>mpOf(c)&&c.items.length?`<button role="menuitem" data-a="mgRel" data-v="1">Nochmals freigeben</button>${c.dir?'<button role="menuitem" data-a="mpOpen">Mappen in OneDrive öffnen ↗</button>':''}`:'';
 // Bereiche in den Einstellungen, Reiter «Mitglieder und Suche»: Mitglieder (mlPan) und GitHub-Zugang (ghPan)
 const mlPan=()=>{const ln=mpLink(),g=mgCfg();return`<div class="pan"><h3>Mitgliederseite ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Die Mitglieder öffnen die Mitgliederseite, wählen Konzert und Stimme und drucken ihre Noten, ohne Anmeldung. Die Links zu den PDFs entstehen, wenn du ein Konzert für die Mitglieder freigibst.</p>
- <div class="it"><span>Mitgliederseite<small><a href="${esc(mgUrl())}" target="_blank" rel="noopener">${esc(mgUrl())}</a></small></span><button class="b sm" data-a="mgCopy">Link kopieren</button><button class="b sm" data-a="mgOpen">Öffnen ↗</button></div>
+ ${mgLink()}
  <div class="it"><span>Linkliste auf GitHub<small>${esc(mgRepo())} · ${g.t?'zuletzt veröffentlicht am '+new Date(g.t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}):'noch nie veröffentlicht'}</small></span><button class="b sm" data-a="mgRepoDlg">Ändern</button><button class="b sm" data-a="mgPub"${ghTok()?'':' disabled title="Zuerst den GitHub-Zugang hinterlegen"'}>Jetzt veröffentlichen</button></div>
 </div>`};
 const ghPan=()=>{const t=ghTok();return`<div class="pan"><h3>GitHub-Zugang ${typeof scope==='function'?scope(1):''}</h3><p class="mu mb10">Damit diese App die Linkliste für die Mitgliederseite ins Repository «${esc(mgRepo())}» schreiben kann. Der Schlüssel (Fine-grained Token) wird im Archiv gespeichert und gilt für alle Verwalter und Browser. Die Mitglieder sehen ihn nicht.</p>
@@ -196,7 +197,6 @@ Object.assign(A,{
  mgSetup(){S.stab='mg';A.nav('settings')},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte das Konzert im Menü ⋯ nochmals freigeben.',1)}},
  async mgPub(){try{if(await work('Mitgliederseite wird aktualisiert …',()=>mgPublish())){lgE(1,'Mitgliederseite','Neu veröffentlicht');toast('Mitgliederseite aktualisiert')}}catch(e){toast('Mitgliederseite nicht aktualisiert: '+e.message,1)}render()},
- mgOpen(){window.open(mgUrl(),'_blank','noopener')},
  async mgCopy(){try{await navigator.clipboard.writeText(mgUrl());toast('Link zur Mitgliederseite kopiert')}catch{toast('Kopieren nicht möglich. Link: '+mgUrl(),1)}},
  mgRepoDlg(){const d=$('#dlg');d.className='';d.innerHTML=`<h2>Linkliste auf GitHub</h2><p class="mu mb10">Öffentliches Repository, in das die App die Datei «${mgFile()}» schreibt. Die Mitgliederseite liest sie von dort. Standard: ${esc(MG_REPO)}.</p>
   <label>Repository (besitzer/name)<input id="mg_r" value="${esc(mgRepo())}" autocomplete="off"></label><div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="mgRepoSave">Speichern</button></div>`;d.showModal();$('#mg_r').focus()},
@@ -210,4 +210,4 @@ Object.assign(A,{
   mgSet({tk:v});lgE(saveM(),'GitHub-Zugang','Hinterlegt');try{localStorage.removeItem(GHK)}catch{}$('#dlg').close();render();toast('GitHub-Zugang gespeichert')},
  async ghDel(){if(!await sure('GitHub-Zugang entfernen?','Ohne Zugang kann die App die Mitgliederseite nicht mehr aktualisieren.','Entfernen'))return;mgSet({tk:null});lgE(saveM(),'GitHub-Zugang','Entfernt');try{localStorage.removeItem(GHK)}catch{}render()},
 });
-SAFE.add('mgSetup');SAFE.add('mpOpen');SAFE.add('mgCopy');SAFE.add('mgOpen');
+SAFE.add('mgSetup');SAFE.add('mpOpen');SAFE.add('mgCopy');

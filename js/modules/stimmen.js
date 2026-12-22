@@ -86,7 +86,7 @@ function asnHtml(P,y0,R){const sg=sigR(P,y0),items=!R||isCont(R)?[{v:'>'}]:R.ite
  const row=(it,ix)=>`<div class="asn"><select data-str="${esc(sg)}" data-ix="${ix}" aria-label="Stimme">${instOpts(it?it.v:null)}</select>${items.length>1||ix==='n'?`<button class="mini" data-a="stRm" data-v="${esc(sg)}|${ix}" title="Zeile entfernen" aria-label="Zeile entfernen">✕</button>`:''}</div>`;
  let h=items.length?items.map((it,ix)=>row(it,ix)).join(''):row(null,0);
  if(ED.dup===sg)h+=row(null,'n');
- if(items.length&&!one&&ED.dup!==sg)h+=`<button class="lk mini" data-a="stDup" data-v="${esc(sg)}">+ weitere Stimme auf diesem Blatt</button>`;
+ if(items.length&&!one&&ED.dup!==sg)h+=`<button class="b sm" data-a="stDup" data-v="${esc(sg)}">Weitere Stimme auf diesem Blatt</button>`;
  return h}
 function regList(P){
  if(NT.docs[P.d].score)return`<p class="mu">${P.regions.length?'Partitur':'Partitur, Fortsetzung'}</p>`;
@@ -104,7 +104,7 @@ function stEditor(x){const d=m(x),vs=ntVoices(),ms=vMissing(vs.map(v=>v.k)),f=FL
   <div class="pan"><h3>PDFs</h3>${NT.docs.map((doc,i)=>`<div class="it"><span><b>${esc(doc.n)}</b><small>${pl(doc.pdf.numPages,'Seite','Seiten')}</small></span><select data-stl="${i}" aria-label="Vorlage für ${esc(doc.n)}">${LAY.map(([v,l])=>`<option value="${v}"${(doc.score?'score':doc.layout||'auto')===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<p class="mu mt8">Pro Bereich die Stimme prüfen und bei Bedarf wählen. Mit ↻ eine Seite drehen, mit ✂ teilen oder den Schnitt entfernen. Auf eine Seite klicken, um sie gross anzuzeigen.</p></div>
   <div class="row chips">${FL.map(([k,l,fn])=>`<button class="chip ${ED.filt===k?'on':''}" data-a="stFilt" data-v="${k}">${l} (${NT.pages.filter(fn).length})</button>`).join('')}</div>
   <div class="stpages">${show.map(([P,i])=>pageCard(P,i)).join('')||'<p class="mu">Keine Seiten in dieser Auswahl.</p>'}</div>
- </div><aside class="pan edside"><h3>Ergebnis: ${pl(vs.length,'Stimme','Stimmen')}</h3>${vs.map(v=>`<div class="it"><span>${esc(v.n)}<small>${esc(v.src)}</small></span></div>`).join('')||'<p class="mu">Noch keine Stimme zugeteilt.</p>'}${ms.length?`<p class="mu mt8">Fehlt: ${esc(ms.join(', '))}</p>`:''}${(()=>{const n=NT.pages.filter(pNone).length;return n?`<div class="warn mt8">${n===1?'1 Seite gehört':`${n} Seiten gehören`} zu keiner Stimme. <button class="lk mini" data-a="stFilt" data-v="none">Anzeigen</button></div>`:''})()}</aside></div>`}
+ </div><aside class="pan edside"><h3>Ergebnis: ${pl(vs.length,'Stimme','Stimmen')}</h3>${vs.map(v=>`<div class="it"><span>${esc(v.n)}<small>${esc(v.src)}</small></span></div>`).join('')||'<p class="mu">Noch keine Stimme zugeteilt.</p>'}${ms.length?`<p class="mu mt8">Fehlt: ${esc(ms.join(', '))}</p>`:''}${(()=>{const n=NT.pages.filter(pNone).length;return n?`<div class="warn mt8">${n===1?'1 Seite gehört':`${n} Seiten gehören`} zu keiner Stimme. <button class="b sm" data-a="stFilt" data-v="none">Anzeigen</button></div>`:''})()}</aside></div>`}
 // Grossansicht einer Seite im Dialog
 async function stBig(ix){if(!NT)return;ix=(ix+NT.pages.length)%NT.pages.length;ED.big=ix;const P=NT.pages[ix],d=$('#dlg');
  d.className='wide stdlg';d.onclose=()=>{if(ED)ED.big=null};

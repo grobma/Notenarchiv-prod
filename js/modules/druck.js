@@ -33,7 +33,7 @@ const drRaw=()=>DR.mode==='all'&&DR.raw==='pdf'?drPieces().xs.filter(x=>!stOf(x)
 
 /* ---------- Ansicht ---------- */
 const seg=(a,cur,opts)=>`<div class="seg" role="radiogroup">${opts.map(([v,l])=>`<button role="radio" aria-checked="${cur===v}" class="${cur===v?'on':''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
-const stTag=x=>({none:`<a class="tg lkt" data-a="drRec" data-v="${esc(x.id)}" title="Stimmen dieses Stücks jetzt erkennen">Stimmen erkennen</a>`,load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
+const stTag=x=>({none:`<button class="b sm" data-a="drRec" data-v="${esc(x.id)}" title="Stimmen dieses Stücks jetzt erkennen">Stimmen erkennen</button>`,load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
 function druck(){if(!DR)drInit();const{xs,lost}=drPieces();drFetch(xs);
  if(DR.src==='c'&&!DR.cid){const up=[...S.C].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));const t=new Date().toLocaleDateString('sv-SE'),nx=up.find(c=>c.date&&c.date>=t)||up[0];if(nx)DR.cid=nx.name}
  const src=`<div class="pan"><h3>1. Stücke</h3>${seg('drSrc',DR.src,[['c','Konzert'],['p','Einzelne Stücke']])}
@@ -54,7 +54,7 @@ function druck(){if(!DR)drInit();const{xs,lost}=drPieces();drFetch(xs);
 function drSel(xs){const ks=DR.vs.filter(k=>besVoices().some(v=>v.k===k));
  return`<p class="mu mt8 mb6">Zum Beispiel die eigene Stimme für ein ganzes Konzert.</p>
  ${ks.length?`<div class="drvs">${ks.map(k=>`<div class="it"><span><b>${esc(vName(k))}</b></span><label class="row nw drn">Anzahl <input type="number" min="1" max="20" data-drn="${esc(k)}" value="${DR.vn[k]||1}" aria-label="Anzahl ${esc(vName(k))}"></label><button class="mini" data-a="drVr" data-v="${esc(k)}" title="Stimme entfernen" aria-label="${esc(vName(k))} entfernen">${IC.rm}</button></div>`).join('')}</div>`:''}
- <select id="drv" class="wa mt8" aria-label="Stimme hinzufügen"><option value="">${ks.length?'+ Stimme hinzufügen':'Stimme wählen …'}</option>${bes().map(g=>`<optgroup label="${esc(g.g)}">${g.v.filter(v=>!ks.includes(v.k)).map(v=>`<option value="${esc(v.k)}">${esc(v.n)}</option>`).join('')}</optgroup>`).join('')}</select>
+ <select id="drv" class="wa mt8" aria-label="Stimme hinzufügen"><option value="">${ks.length?'Stimme hinzufügen …':'Stimme wählen …'}</option>${bes().map(g=>`<optgroup label="${esc(g.g)}">${g.v.filter(v=>!ks.includes(v.k)).map(v=>`<option value="${esc(v.k)}">${esc(v.n)}</option>`).join('')}</optgroup>`).join('')}</select>
  ${ks.length&&xs.length?`<div class="tw mt8"><table class="drt"><thead><tr><th>Stück</th>${ks.map(k=>`<th>${esc(vName(k))}</th>`).join('')}</tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(m(x).title)}</td>${ks.map(k=>{const s=drState(x);if(s!=='ok')return`<td>${stTag(x)}</td>`;const n=drVoices(x,k).length,key=x.id+'|'+k;
   return`<td>${n?`<label class="ck"><input type="checkbox" data-drc="${esc(key)}"${DR.off.has(key)?'':' checked'}>${n>1?` ${n} Stimmen`:''}</label>`:'<span class="mu">fehlt</span>'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}`}
 function drAll(xs){const c=drCnt(),miss=new Map();

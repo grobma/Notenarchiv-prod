@@ -58,7 +58,7 @@ let HE=null; // {k, name, date, items:[{id,t}]}
 function hDlg(){const d=$('#dlg'),q=(HE.q||'').trim(),hit=hits(q),r=q?S.data.filter(x=>!HE.items.some(i=>i.id===x.id)&&hit(`${m(x).title} ${m(x).composer} ${nice(x.g)}`)).slice(0,8):[];
  d.className='';d.innerHTML=`<h2>${HE.k?'Aufführung bearbeiten':'Aufführung nachtragen'}</h2><label>Name<input id="h_n" value="${esc(HE.name)}" placeholder="z. B. Jahreskonzert 2019"></label><label>Datum<input id="h_d" type="date" value="${esc(HE.date)}"></label>
  <h3>Programm (${HE.items.length})</h3>${HE.items.map((i,k)=>`<div class="it"><b class="nr">${k+1}</b><span>${esc(hTitle(i))}</span><button class="mini del" data-a="hrm" data-v="${k}" title="Entfernen" aria-label="Entfernen">${IC.rm}</button></div>`).join('')}
- <input id="h_q" class="mt" placeholder="Stück suchen und hinzufügen …" value="${esc(HE.q||'')}" autocomplete="off"><div id="h_r">${r.map(x=>`<div class="it"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><button class="b sm" data-a="hadd" data-v="${esc(x.id)}">+ Hinzufügen</button></div>`).join('')}</div>
+ <input id="h_q" class="mt" placeholder="Stück suchen und hinzufügen …" value="${esc(HE.q||'')}" autocomplete="off"><div id="h_r">${r.map(x=>`<div class="it"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><button class="b sm" data-a="hadd" data-v="${esc(x.id)}">Hinzufügen</button></div>`).join('')}</div>
  <div class="row dlgb">${HE.k?'<button class="b dg" data-a="hdel">Löschen</button>':''}<button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="hsave">Speichern</button></div>`;
  if(!d.open)d.showModal()}
 const hKeep=()=>{if($('#h_n')){HE.name=$('#h_n').value;HE.date=$('#h_d').value}};

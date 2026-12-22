@@ -49,8 +49,8 @@ function besPan(){const e=S.be;
  <p class="mu mb10">Für die Brass-Band-Stimmen gibt es eine eingebaute Erkennung (deutsch und englisch). Für eigene Stimmen Suchwörter angeben, wie sie auf den Noten stehen, durch Komma getrennt. Die Zahl ist die Standardanzahl beim Drucken.</p>
  ${e.map((g,gi)=>`<div class="beg"><div class="row nw"><input data-bg="${gi}" value="${esc(g.g)}" class="f2" aria-label="Name des Registers" placeholder="Name des Registers">${mv('g',gi)}<button class="mini del" data-a="beDel" data-v="g,${gi}" title="Register löschen" aria-label="Register löschen">${IC.del}</button></div>
   ${g.v.map((v,vi)=>`<div class="bev"><input data-bn="${gi},${vi}" value="${esc(v.n)}" aria-label="Name der Stimme" placeholder="Name der Stimme"><input data-bw="${gi},${vi}" value="${esc((v.w||[]).join(', '))}" placeholder="${BN[v.k]?'Weitere Suchwörter (optional)':'Suchwörter, z. B. ALPHORN'}" aria-label="Suchwörter für ${esc(v.n)}"><input type="number" min="0" max="30" data-bc="${gi},${vi}" value="${v.c!=null?v.c:1}" title="Standardanzahl beim Drucken" aria-label="Standardanzahl beim Drucken für ${esc(v.n)}"><span class="row nw">${mv('v',gi+','+vi)}<button class="mini del" data-a="beDel" data-v="v,${gi},${vi}" title="Stimme entfernen" aria-label="Stimme entfernen">${IC.rm}</button></span></div>`).join('')}
-  <button class="lk mini mt8" data-a="beAddV" data-v="${gi}">+ Stimme hinzufügen</button></div>`).join('')}
- <div class="row sp mt"><button class="b" data-a="beAddG">+ Register hinzufügen</button><div class="row"><button class="b" data-a="beCancel">Abbrechen</button><button class="b p" data-a="beSave">Speichern</button></div></div></div>`}
+  <button class="b sm mt8" data-a="beAddV" data-v="${gi}">Stimme hinzufügen</button></div>`).join('')}
+ <div class="row sp mt"><button class="b" data-a="beAddG">Register hinzufügen</button><div class="row"><button class="b" data-a="beCancel">Abbrechen</button><button class="b p" data-a="beSave">Speichern</button></div></div></div>`}
 document.addEventListener('input',e=>{const t=e.target,b=S.be;if(!b)return;
  if(t.id==='beTn'&&S.beT)S.beT.n=t.value;
  else if(t.dataset.bg!=null)b[+t.dataset.bg].g=t.value;
