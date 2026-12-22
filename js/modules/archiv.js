@@ -94,7 +94,9 @@ Object.assign(A,{
    const dir=x.dir;enq('Ordner umbenennen',async()=>{let gd=S.gh[gv];if(!gd){gd=await S.root.getDirectoryHandle(gv,{create:true});S.gh[gv]=gd}await dir.move(gd,np);x.gdir=gd});
    if(!S.G.includes(gv))S.G.push(gv);x.g=gv;x.p=np;x.id=id;delete S.M.pieces[v];S.data.sort((a,b)=>a.p.localeCompare(b.p,'de'))}
   S.M.pieces[id]={...old,title:tt,composer:g('e_c'),arranger:g('e_a'),difficulty:g('e_d'),instr:g('e_i'),notes:g('e_n'),dur:parseDur(g('e_du'))};if(id!==v&&typeof histRename==='function')histRename(v,id);saveM();
-  S.edit=false;S.sel=id;render();toast('Gespeichert')},
+  S.edit=false;S.sel=id;render();toast('Gespeichert');
+  // Titel, Komponist oder Dauer erscheinen auf der Mitgliederseite: Liste neu veröffentlichen, wenn das Stück in einem veröffentlichten Konzert ist
+  if(typeof mgPubBg==='function'&&typeof mgShown==='function'&&S.C.some(c=>mgShown(c)&&inC(c,byId(id))))mgPubBg()},
  async pdf(i){const f=byId(S.sel).pdfs[i];return A.showPdf(f.n,f.h)},
  async showPdf(n,h){const u=await work('PDF wird geladen …',async()=>URL.createObjectURL(new Blob([await(await h.getFile()).arrayBuffer()],{type:'application/pdf'})));if(S.pdfU)URL.revokeObjectURL(S.pdfU);S.pdfU=u;const d=$('#dlg'),mob=matchMedia('(max-width:900px)').matches;d.className='wide';d.innerHTML=`<div class="sp mb10 row"><b>${esc(n)}</b><div class="row"><a class="b" href="${u}" target="_blank">In neuem Tab</a><button class="b" data-a="dclose">Schließen</button></div></div>${mob?`<a class="pdfm b p" href="${u}" target="_blank">PDF öffnen</a>`:`<iframe src="${u}" class="pdff"></iframe>`}`;d.showModal()},
  async addpdf(){return A.pdfin(await pickFiles('.pdf,application/pdf',true))},

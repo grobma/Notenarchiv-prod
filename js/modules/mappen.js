@@ -111,6 +111,8 @@ async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{
  // ganze Mappe pro Stimme: nur neu, wenn sich ihre Stücke oder die Reihenfolge geändert haben
  const ks=keys.filter(k=>files.has(k));
  for(let q=0;q<ks.length;q++){const k=ks[q],f=fs(k),fn=`${fname(vName(k))} – ${fname(c.name)}.pdf`,h0=old.get(fn);vh[k]=mpH(JSON.stringify([fn,f.s.map(e=>[e.nr,e.id])]));keep.add(fn);
+  // nur ein Stück für diese Stimme: keine Mappe zusammenstellen, die Stimme selbst ist die ganze Mappe
+  if(f.s.length===1&&f.s[0].h){f.all=f.s[0].h;keep.delete(fn);continue}
   if(h0&&pvh[k]===vh[k]){f.all=h0;keepId.add(h0.id);continue}
   prog(`Mappe ${vName(k)} (${q+1} von ${ks.length})`,(N-2+q/ks.length)/N);await needLib('pdflib');
   const out=await PDFLib.PDFDocument.create();for(const e of f.s){const b=e.b||new Uint8Array(await(await e.h.getFile()).arrayBuffer());const d=await PDFLib.PDFDocument.load(b,{ignoreEncryption:true});for(const pg of await out.copyPages(d,d.getPageIndices()))out.addPage(pg)}

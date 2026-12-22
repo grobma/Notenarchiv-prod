@@ -109,8 +109,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.25.0** (22.12.2026)
+Aktuell: **2.25.1** (22.12.2026)
 
+- 2.25.1: Mitgliederseite sofort aktuell: liest die Linkliste über die GitHub-Schnittstelle (raw.githubusercontent.com hielt bis 5 Minuten eine alte Fassung, bleibt als Ersatz). Stimmen mit nur einem Stück: keine Mappe, die Stimme selbst wird verlinkt; die Mitgliederseite zeigt dann nur dieses Stück. Nach dem Bearbeiten eines Stücks in einem veröffentlichten Konzert (z. B. Dauer) wird die Mitgliederseite automatisch neu veröffentlicht.
 - 2.25.0: PDFs hineinziehen geht auch beim Bearbeiten eines Stücks (Hochladen beim Speichern) und im Reiter «Noten» (sofort).
 - 2.24.0: Bei «Neues Stück» lassen sich PDFs auch ins Fenster ziehen. Gewählte Dateien stehen als Liste und lassen sich einzeln entfernen.
 - 2.23.1: Reiter «Mitglieder» in den Einstellungen heisst neu «Mitglieder und Suche».
