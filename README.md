@@ -117,6 +117,11 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 Aktuell: **2.38.0** (22.12.2026)
 
+- 2.39.0: Umsetzung des Prüfberichts.
+  - **Nichts geht mehr verloren:** Umbenennen und Löschen ändern die Angaben erst, wenn OneDrive mitgemacht hat; ein abgebrochenes Umbenennen bringt die App beim nächsten Einlesen in Ordnung. Ohne Internet versucht sie das Speichern von selbst weiter. Warnung beim Schliessen der Seite und beim Verlassen von Dialogen mit Eingaben. Tägliche Sicherung der Angaben in `_app/sicherung-JJJJ-MM-TT.json` (Modul `sicherung.js`) mit «Zurückholen» in den Einstellungen; fehlt `_notenarchiv.json` oder ist sie beschädigt, wird nichts überschrieben. Bei abgelaufener Anmeldung bleiben Eingaben erhalten.
+  - **Neu** (Modul `pflege.js`): PDF umbenennen oder ersetzen, Genre umbenennen und löschen, zwei Stücke zusammenführen, Liste für Excel und zum Drucken. Im Konzert «Freigabe zurückziehen». Ablaufdatum des GitHub-Tokens mit Erinnerung; misslungenes Veröffentlichen wird nachgeholt.
+  - **Bedienung:** Stücksuche und Programmliste in Konzert, Druck und Aufführung gleich, «←» führt dorthin zurück, woher man kam, verständliche Fehlermeldungen, Suche findet «Maersche».
+  - Mitgliederseite zeigt nur Listen aus demselben GitHub-Konto und nur Links auf OneDrive oder SharePoint. Anmelde-Bibliothek liegt in `lib/` statt bei einem fremden Anbieter. Sortieren nach «Gespielt» viel schneller, mehrere Änderungen werden zusammen gespeichert.
 - 2.38.0: Der Balken der Testumgebung zeigt die Version und hat den Knopf «↻ Neuste Version laden»: holt alle Dateien der App am Browser-Speicher vorbei neu und lädt die Seite neu (fragt bei ungespeicherten Änderungen nach, wartet auf laufendes Speichern).
 - 2.37.0: Mitgliederseite auf der Vereins-Homepage einbetten: Einstellungen › Mitglieder › «Code kopieren» liefert einen iframe mit kleinem Skript (?embed=1). Eingebettet meldet die Seite ihre Höhe (kein zweiter Scrollbalken) und Sprungziele an die Homepage; die Hilfe steht oben rechts.
 - 2.36.1: Solange noch jemand im Archiv ist, fragt die App alle 10 statt 30 Sekunden nach Änderungen. Allein oder mit verstecktem Tab bleibt es bei 30 Sekunden.

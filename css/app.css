@@ -88,7 +88,7 @@ button.ni{width:100%;border:0;background:none;font:inherit;text-align:left;align
 #toast.err.show{pointer-events:auto;cursor:pointer}#toast .tx{margin-left:12px;opacity:.85}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 dialog p.mu{margin:0 0 4px}
-@media(max-width:900px){.prog .mini[data-a=cmove]{display:none}}
+@media(max-width:900px){.prog .mini.mv{display:none}}
 .it>.grip{flex:none}
 /* 1.9.0: frühere Inline-Angaben */
 .f1{flex:1 1 130px}.f2{flex:2 1 200px}.lk{padding:0;cursor:pointer}.p10{padding:10px}.mt8{margin-top:8px}.mb6{margin-bottom:6px}.mb10{margin-bottom:10px}.lead{margin-top:-8px}
@@ -266,9 +266,6 @@ select.wa{width:auto}
 .seg{display:inline-flex;border:1px solid var(--bd);border-radius:10px;padding:3px;background:var(--bg);gap:2px;flex-wrap:wrap}
 .seg button{border:0;background:none;padding:7px 14px;border-radius:8px;cursor:pointer;color:var(--mu);font:inherit;font-weight:600}
 .seg button.on{background:var(--card);color:var(--ac);box-shadow:0 1px 3px #0002}
-.drhits{border:1px solid var(--bd);border-radius:10px;margin-top:6px;max-height:300px;overflow:auto;background:var(--card)}
-.drhits .it{width:100%;border:0;background:none;padding:8px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
-.drhits .it:hover{background:var(--soft)}
 .drn input{width:70px}
 .drt{width:100%;border-collapse:collapse;font-size:14px}
 .drt th,.drt td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:middle}
@@ -436,3 +433,7 @@ dialog.awd p.mt{margin:14px 0 0;font-size:13px}
 .mgemb #hfab{position:absolute;top:10px;bottom:auto;right:10px;width:40px;height:40px;font-size:18px}
 .mgemb #hlp{position:absolute;top:58px;bottom:auto;right:10px;height:min(640px,80vh)}
 @media(max-width:600px){.mgemb #hlp{inset:auto;top:58px;left:6px;right:6px;width:auto;height:600px;border-radius:14px;border:1px solid var(--bd)}}
+/* 2.39.0: Knopfzeile bleibt in langen Dialogen sichtbar; Programmlisten auch in Dialog und Druck */
+#dlg:not(.wide) .dlgb{position:sticky;bottom:-22px;background:var(--card);padding:12px 0 22px;margin-bottom:-22px;z-index:2}
+#dlg .prog,#drr{margin-top:4px}
+#hfab{transition:transform .2s}#hfab.weg{transform:translateY(90px)}

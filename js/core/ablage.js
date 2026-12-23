@@ -3,6 +3,7 @@
 //   protokoll-JJJJ-MM.json     Protokoll (protokoll.js)
 //   anwesend.json              wer das Archiv gerade offen hat, eine Datei für alle (anwesend.js)
 //   entwurf-<Ordner-ID>.json   vorbereitete Stimmen-Erkennung, bis sie gespeichert wird (stimmen-bg.js)
+//   sicherung-JJJJ-MM-TT.json  Kopien der Angaben, sicherung-vorher.json = vor dem letzten Zurückholen (sicherung.js)
 // Neue Funktionen legen KEINE eigenen Ordner oder Dateien im Archiv an, sondern speichern in _notenarchiv.json (gemeinsame Daten) oder hier.
 // _notenarchiv.json bleibt ausserhalb: Eine noch offene ältere App-Version würde sonst mit leeren Angaben weiterarbeiten.
 const APD='_app';

@@ -15,7 +15,7 @@ VIEWS.settings=()=>{const t=localStorage.getItem('na_theme')||'auto',a=localStor
  else if(tab==='bes')body=besPan();
  else if(tab==='prot')body=typeof prPan==='function'?prPan():'';
  else if(tab==='mg')body=(typeof mlPan==='function'?mlPan():'')+(typeof ghPan==='function'?ghPan():'')+(typeof vlPan==='function'?vlPan()+ytPan():'')||'<p class="mu">Nicht verfügbar.</p>';
- else body=`<div class="pan"><h3>Archiv und Konto</h3><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div>${typeof invPan==='function'?invPan():''}`;
+ else body=`<div class="pan"><h3>Archiv und Konto</h3><div class="it"><span>Ordner${folderInfo()}</span><button class="b sm" data-a="choose">Anderen Ordner verbinden</button></div><div class="it"><span>Angemeldet als<small>${esc(acct&&acct.username||'–')}</small></span><button class="b sm" data-a="logout">Abmelden</button></div><div class="it"><span>Version<small>${VER} · Stand ${VERD}</small></span></div></div>${typeof invPan==='function'?invPan():''}${typeof sichPan==='function'?sichPan():''}`;
  return`<div class="bar"><h1>Einstellungen</h1></div><div class="setg"><div class="ptabs" role="tablist">${STABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-a="stab" data-v="${k}">${l}</button>`).join('')}</div>${body}</div>`};
 document.addEventListener('change',e=>{if(e.target.id==='set_dacc')A.setDAcc(e.target.value)});
 // Ort des Archivs im Klartext (rootPath aus onedrive.js), wird einmal pro Verbindung abgefragt
@@ -36,6 +36,7 @@ const beUse=k=>S.data.filter(x=>{const st=m(x).st;return st&&st.v.some(v=>vBase(
 const clone=o=>JSON.parse(JSON.stringify(o));
 const nV=b=>b.reduce((a,g)=>a+g.v.length,0);
 const setCfg=o=>{S.M.cfg={...(S.M.cfg||{}),...o};return saveM()};
+const be0=()=>{S.be0=JSON.stringify([S.be,S.beT])};
 function besPan(){const e=S.be;
  if(!e){const L=learned(),lk=Object.keys(L);
   return`<div class="pan"><h3>Besetzung ${scope(1)}</h3><p class="mu mb10">Stimmen für die Stimmen-Erkennung, den Druck und die Anzeige fehlender Stimmen.</p>${bes().map(g=>`<div class="it"><span><b>${esc(g.g)}</b><small>${esc(g.v.map(v=>v.n).join(', ')||'Keine Stimmen')}</small></span></div>`).join('')||'<p class="mu">Keine Stimmen festgelegt.</p>'}
@@ -61,8 +62,8 @@ document.addEventListener('change',async e=>{if(e.target.id!=='beTpl'||!S.be)ret
  if(!await sure('Vorlage laden?',`Die Stimmen in der Bearbeitung werden durch ${t?`die Vorlage «${esc(t.n)}»`:'eine leere Besetzung'} ersetzt. Gespeichert wird erst mit «Speichern».`,'Vorlage laden'))return;
  S.be=t?clone(t.bes):[];render()});
 Object.assign(A,{
- beEdit(){S.be=clone(bes());S.beT={t:'bes'};render()},
- beCancel(){S.be=S.beT=null;render()},
+ beEdit(){S.be=clone(bes());S.beT={t:'bes'};be0();render()},
+ async beCancel(){if(!await discard())return;S.be=S.beT=null;render()},
  beAddG(){S.be.push({g:'',v:[]});render();const i=document.querySelectorAll('[data-bg]');if(i.length)i[i.length-1].focus()},
  beAddV(gi){const k='u'+Date.now().toString(36);S.be[+gi].v.push({k,n:'',w:[],c:1});render();const i=document.querySelector(`[data-bn="${gi},${S.be[+gi].v.length-1}"]`);if(i)i.focus()},
  beMove(v){const[t,...n]=v.split(','),q=n.map(Number),d=q.pop(),l=t==='g'?S.be:S.be[q[0]].v,i=t==='g'?q[0]:q[1],j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];render()},
@@ -75,9 +76,9 @@ Object.assign(A,{
   if(T.t==='tpl'){const n=(T.n||'').trim();if(!n)return toast('Bitte der Vorlage einen Namen geben',1);const l=clone(tpls());if(l.some((t,i)=>i!==T.i&&t.n.toLowerCase()===n.toLowerCase()))return toast('Eine Vorlage mit diesem Namen gibt es schon',1);
    if(T.i<0)l.push({n,bes:b});else l[T.i]={n,bes:b};lgE(setCfg({tpl:l}),'Vorlagen für die Besetzung',`«${n}» `+(T.i<0?'angelegt':'geändert'));S.be=S.beT=null;render();return toast('Vorlage gespeichert')}
   lgE(setCfg({bes:b}),'Besetzung','Geändert');S.be=S.beT=null;render();toast('Besetzung gespeichert')},
- tplNew(){S.be=[];S.beT={t:'tpl',i:-1,n:''};render();const i=$('#beTn');if(i)i.focus()},
- tplFromBes(){S.be=clone(bes());S.beT={t:'tpl',i:-1,n:''};render();const i=$('#beTn');if(i)i.focus()},
- tplEdit(i){const t=tpls()[+i];S.be=clone(t.bes);S.beT={t:'tpl',i:+i,n:t.n};render()},
+ tplNew(){S.be=[];S.beT={t:'tpl',i:-1,n:''};be0();render();const i=$('#beTn');if(i)i.focus()},
+ tplFromBes(){S.be=clone(bes());S.beT={t:'tpl',i:-1,n:''};be0();render();const i=$('#beTn');if(i)i.focus()},
+ tplEdit(i){const t=tpls()[+i];S.be=clone(t.bes);S.beT={t:'tpl',i:+i,n:t.n};be0();render()},
  async tplDel(i){const t=tpls()[+i];if(!await sure('Vorlage löschen?',`Die Vorlage «${esc(t.n)}» wird für alle gelöscht. Die aktuelle Besetzung bleibt unverändert.`,'Löschen'))return;const l=clone(tpls());l.splice(+i,1);lgE(setCfg({tpl:l}),'Vorlagen für die Besetzung',`«${t.n}» gelöscht`);render();toast('Vorlage gelöscht')},
  async tplUse(i){const t=tpls()[+i];if(!await sure('Vorlage übernehmen?',`Die Besetzung wird durch die Vorlage «${esc(t.n)}» ersetzt (${pl(nV(t.bes),'Stimme','Stimmen')}). Bereits erkannte Stimmen bei den Stücken bleiben erhalten.`,'Übernehmen'))return;lgE(setCfg({bes:clone(t.bes)}),'Besetzung',`Vorlage «${t.n}» übernommen`);render();toast('Besetzung übernommen')},
  lrnDel(k){const L={...learned()};delete L[k];lgE(setCfg({learn:L}),'Stimmen-Erkennung',`Gelernte Beschriftung «${k}» vergessen`);render()},

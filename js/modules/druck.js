@@ -9,7 +9,8 @@ const drKeep=()=>{try{localStorage.setItem(DRK,JSON.stringify({mode:DR.mode,vs:D
 // vn: Anzahl pro gewählte Stimme; cnt: Anzahl pro Stimme (Alle Stimmen); off: abgewählte Zellen «Stück|Stimme»; out: fertiges PDF
 let DR=null;
 function drInit(){const k=drLoad();DR={src:'c',cid:'',ids:[],mode:k.mode||'sel',vs:k.vs||[],vn:k.vn||{},cnt:null,off:new Set(),paper:k.pv===2&&k.paper||'auto',two:!!k.two,fit:!!k.fit,sort:k.sort||'voice',duplex:!!k.duplex,grow:k.grow!==false,raw:k.raw||'skip',q:'',out:null}}
-const drCnt=()=>{if(!DR.cnt)DR.cnt=Object.fromEntries(besVoices().map(v=>[v.k,v.c!=null?v.c:1]));return DR.cnt};
+// Anzahl pro Stimme aus der Besetzung; ändert sie sich in den Einstellungen, gilt die neue
+const drCnt=()=>{const k=JSON.stringify(besVoices().map(v=>[v.k,v.c]));if(!DR.cnt||DR.cntK!==k){DR.cntK=k;DR.cnt=null}if(!DR.cnt)DR.cnt=Object.fromEntries(besVoices().map(v=>[v.k,v.c!=null?v.c:1]));return DR.cnt};
 // Stücke des Auftrags (Konzert: Programmreihenfolge; Einträge ohne Stück im Archiv werden gezählt)
 function drPieces(){if(DR.src==='c'){const c=S.C.find(k=>k.name===DR.cid);if(!c)return{xs:[],lost:0};const xs=[];let lost=0;for(const i of c.items){const x=byId(srcOf(c,i));if(x)xs.push(x);else lost++}return{xs,lost}}
  return{xs:DR.ids.map(byId).filter(Boolean),lost:0}}
@@ -34,14 +35,17 @@ const drRaw=()=>DR.mode==='all'&&DR.raw==='pdf'?drPieces().xs.filter(x=>!stOf(x)
 /* ---------- Ansicht ---------- */
 const seg=(a,cur,opts)=>`<div class="seg" role="radiogroup">${opts.map(([v,l])=>`<button role="radio" aria-checked="${cur===v}" class="${cur===v?'on':''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const stTag=x=>({none:`<button class="b sm" data-a="drRec" data-v="${esc(x.id)}" title="Stimmen dieses Stücks jetzt erkennen">Stimmen erkennen</button>`,load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
-function druck(){if(!DR)drInit();const{xs,lost}=drPieces();drFetch(xs);
- if(DR.src==='c'&&!DR.cid){const up=[...S.C].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));const t=new Date().toLocaleDateString('sv-SE'),nx=up.find(c=>c.date&&c.date>=t)||up[0];if(nx)DR.cid=nx.name}
+const drHits=()=>pkHtml(DR.q,'drAdd',x=>DR.ids.includes(x.id),1);
+PLI.dr={mv:'drMv',rm:'drRm',set(o){DR.ids=drPieces().xs.map(x=>x.id);DR.ids=o.map(i=>DR.ids[i]);DR.out=null;render()}};
+function druck(){if(!DR)drInit();
+ if(DR.src==='c'&&!S.C.some(c=>c.name===DR.cid)){DR.cid='';const up=[...S.C].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));const t=new Date().toLocaleDateString('sv-SE'),nx=up.find(c=>c.date&&c.date>=t)||up[0];if(nx)DR.cid=nx.name}
+ const{xs,lost}=drPieces();drFetch(xs);
  const src=`<div class="pan"><h3>1. Stücke</h3>${seg('drSrc',DR.src,[['c','Konzert'],['p','Einzelne Stücke']])}
   ${DR.src==='c'?(S.C.length?`<select id="drc" class="mt8" aria-label="Konzert">${S.C.map(c=>`<option value="${esc(c.name)}"${c.name===DR.cid?' selected':''}>${esc(c.name)}${c.date?' · '+fmt(c.date):''}</option>`).join('')}</select>
    <p class="mu mt8">${pl(xs.length,'Stück','Stücke')} in Programmreihenfolge${lost?` · ${pl(lost,'Eintrag','Einträge')} ohne Stück im Archiv`:''}</p>`:'<p class="mu mt8">Noch kein Konzert angelegt.</p>')
   :`<div class="sb mt8"><input id="drq" placeholder="Stück suchen und hinzufügen …" value="${esc(DR.q)}" autocomplete="off" aria-label="Stück suchen"></div>
-   ${DR.q?`<div class="drhits">${S.data.filter(x=>!DR.ids.includes(x.id)&&hits(DR.q)(`${m(x).title} ${m(x).composer} ${m(x).arranger}`)).slice(0,8).map(x=>`<button class="it" data-a="drAdd" data-v="${esc(x.id)}"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><b>+</b></button>`).join('')||'<p class="mu">Nichts gefunden.</p>'}</div>`:''}
-   <div class="mt8">${xs.map((x,i)=>`<div class="it"><span>${i+1}. ${esc(m(x).title)} ${stTag(x)}</span><span class="row nw"><button class="mini" data-a="drMv" data-v="${i},-1" aria-label="Nach oben">↑</button><button class="mini" data-a="drMv" data-v="${i},1" aria-label="Nach unten">↓</button><button class="mini" data-a="drRm" data-v="${i}" aria-label="Entfernen">${IC.rm}</button></span></div>`).join('')||'<p class="mu">Noch keine Stücke gewählt.</p>'}</div>`}</div>`;
+   <div id="drr">${drHits()}</div>
+   <div class="mt8">${xs.length?pliHtml('dr',xs.map(x=>({h:`${esc(m(x).title)}<small>${esc(m(x).composer||nice(x.g))}</small>`,b:stTag(x)}))):'<p class="mu">Noch keine Stücke gewählt.</p>'}</div>`}</div>`;
  const what=`<div class="pan"><h3>2. Was drucken</h3>${seg('drMode',DR.mode,[['sel','Bestimmte Stimmen'],['all','Alle Stimmen']])}${DR.mode==='sel'?drSel(xs):drAll(xs)}</div>`;
  const lay=`<div class="pan"><h3>3. Darstellung</h3><div class="two"><label>Papier<select data-drf="paper">${[['auto','Automatisch: A4, Karten A5, A3 bleibt A3'],['A4','A4'],['A5','A5'],['A3','A3']].map(([v,l])=>`<option value="${v}"${DR.paper===v?' selected':''}>${l}</option>`).join('')}</select></label>
   <label>Sortierung<select data-drf="sort"><option value="voice"${DR.sort==='voice'?' selected':''}>nach Stimme (Mappen)</option><option value="piece"${DR.sort==='piece'?' selected':''}>nach Stück</option></select></label></div>
@@ -83,7 +87,7 @@ document.addEventListener('change',e=>{if(S.view!=='druck'||!DR)return;const t=e
  if(t.dataset.drf){const f=t.dataset.drf;DR[f]=t.type==='checkbox'?t.checked:t.value;return drChg()}
  if(t.dataset.drk!=null){drCnt()[t.dataset.drk]=Math.max(0,Math.min(30,+t.value||0));DR.out=null;return render()}
  if(t.dataset.drc!=null){const k=t.dataset.drc;if(t.checked)DR.off.delete(k);else DR.off.add(k);DR.out=null;return render()}});
-document.addEventListener('input',e=>{if(e.target.id!=='drq'||!DR)return;DR.q=e.target.value;render();const i=$('#drq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}});
+document.addEventListener('input',e=>{if(e.target.id!=='drq'||!DR)return;DR.q=e.target.value;$('#drr').innerHTML=drHits()});
 // Dateiname des Druck-PDFs
 function drName(){const c=DR.src==='c'?DR.cid:'Auswahl',w=DR.mode==='sel'?DR.vs.map(vName).join(', '):'Alle Stimmen';return`Druck_${fname(c)||'Auswahl'}_${fname(w)||'Stimmen'}.pdf`}
 
@@ -94,7 +98,7 @@ Object.assign(A,{
  drMode(v){DR.mode=v;drChg()},
  drAdd(id){DR.ids.push(id);DR.q='';DR.out=null;render();const i=$('#drq');if(i)i.focus()},
  drRm(i){DR.ids.splice(+i,1);DR.out=null;render()},
- drMv(v){const[i,d]=v.split(',').map(Number),j=i+d;if(j<0||j>=DR.ids.length)return;[DR.ids[i],DR.ids[j]]=[DR.ids[j],DR.ids[i]];DR.out=null;render()},
+ drMv(v){if(pliSwap(DR.ids,v)){DR.out=null;render()}},
  drVr(k){DR.vs=DR.vs.filter(x=>x!==k);delete DR.vn[k];drChg()},
  // Stimmen eines Stücks direkt erkennen; nach Speichern oder Abbrechen zurück zum Druck
  async drRec(id){const x=byId(id);if(!x)return;S.sel=id;await stStart(x,true);if(ED&&ED.id===id)ED.ret='druck';else{S.sel=null;S.view='druck';render()}},

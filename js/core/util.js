@@ -10,6 +10,7 @@ const IC={filter:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="t
  list:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
 del:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  rm:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 12h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+ edit:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
  grip:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg>'};
 // Einheitliche Rückfrage im Stil der App. ask(Titel, Text als HTML, [[Wert, Beschriftung, Klasse], …]) liefert den Wert oder null (Abbruch/Esc)
 function ask(title,text,btns){return new Promise(ok=>{let d=$('#ask');if(!d){d=document.createElement('dialog');d.id='ask';document.body.appendChild(d)}let val=null;d.innerHTML=`<h2>${esc(title)}</h2><p class="mu">${text}</p><div class="row dlgb">${btns.map(([,l,k],i)=>`<button class="b ${k||''}" data-ask="${i}">${esc(l)}</button>`).join('')}</div>`;d.onclick=e=>{const b=e.target.closest('[data-ask]');if(b){val=btns[+b.dataset.ask][0];d.close()}};d.onclose=()=>ok(val);d.showModal()})}
@@ -21,7 +22,8 @@ const idb=async(k,v)=>{const d=await db();return new Promise(o=>{const s=d.trans
 const pickFiles=(acc,mul)=>new Promise(o=>{const i=document.createElement('input');i.type='file';i.accept=acc;i.multiple=mul;i.onchange=()=>o([...i.files]);i.click()});
 const prog=(t,f)=>{if(S.quiet)return;for(const[a,b]of[['pbt','pbi'],['bt','bi']]){const e=$('#'+a),i=$('#'+b);if(e)e.textContent=t;if(i&&f!=null)i.style.width=Math.round(f*100)+'%'}};
 const busy=t=>{const e=$('#busy');if(e)e.className=t?'on':'';if(t){S.mut++;prog(t,.03)}};
-async function work(t,f){busy(t);try{return await f()}finally{busy()}}
+// ro: liest nur, beim Schliessen der Seite geht nichts verloren
+async function work(t,f,ro){busy(t);if(!ro)work.n=(work.n||0)+1;try{return await f()}finally{if(!ro)work.n--;busy()}}
 const fmt=i=>i?i.split('-').reverse().join('.'):'',toISO=t=>{t=(t||'').trim();if(!t)return'';const r=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(!r)return null;const d=new Date(+r[3],r[2]-1,+r[1]);return d.getDate()==r[1]&&d.getMonth()==r[2]-1?`${r[3]}-${r[2].padStart(2,'0')}-${r[1].padStart(2,'0')}`:null};
 // Dauer: «4:30», «4.30», «4» (Minuten), «1:02:30» → Sekunden; leer → 0; ungültig → NaN
 const parseDur=v=>{v=String(v||'').trim().replace(/\s*(min\.?|minuten|')\s*$/i,'');if(!v)return 0;const p=v.split(/[:.]/).map(Number);if(p.length>3||p.some(n=>!Number.isInteger(n)||n<0))return NaN;if(p.length===1)return p[0]*60;if(p.length===2)return p[1]<60?p[0]*60+p[1]:NaN;return p[1]<60&&p[2]<60?p[0]*3600+p[1]*60+p[2]:NaN};
@@ -35,6 +37,8 @@ function parseName(n){const a=String(n).replace(/\.pdf$/i,'').split('_').map(s=>
 
 // Suche: Gross/klein, Akzente und Wortreihenfolge spielen keine Rolle («dvorak», «Kenney Arnhem»). hits(Suchtext) liefert eine Prüffunktion für Texte
 const fold=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/ø/g,'o').replace(/ł/g,'l').replace(/æ/g,'ae').replace(/œ/g,'oe').replace(/[’‘´`]/g,"'");
-const hits=q=>{const w=fold(q).split(/\s+/).filter(Boolean);return t=>{const f=fold(t);return w.every(k=>f.includes(k))}};
+// «maersche» findet auch «Märsche»: Umlaute zählen auch in der Schreibweise ae, oe, ue
+const UML={ä:'ae',ö:'oe',ü:'ue'};
+const hits=q=>{const w=fold(q).split(/\s+/).filter(Boolean);return t=>{let f=fold(t);if(/[äöü]/i.test(t))f+=' '+fold(String(t).toLowerCase().replace(/[äöü]/g,c=>UML[c]));return w.every(k=>f.includes(k))}};
 // Anzahl mit Einzahl oder Mehrzahl: pl(1,'Stück','Stücke') → «1 Stück», pl(3,…) → «3 Stücke»
 const pl=(n,a,b)=>n+' '+(n===1?a:b);

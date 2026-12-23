@@ -6,7 +6,9 @@
 // Aufbau: {v, t, ml, k:[{n, d, p:[{nr, t, k, a, du}], au:[{n, u, du, nr}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
 // og: Stücke ohne Einzelstimmen (ganze Original-PDFs). Die Auswahl steht in der Adresse (#k=Konzert&s=Stimme) für Lesezeichen.
 (()=>{const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
- const repo=new URLSearchParams(location.search).get('r')||MG_REPO,root=document.getElementById('mg');let D=null,err='';
+ const rq=new URLSearchParams(location.search).get('r')||'',own=MG_REPO.split('/')[0].toLowerCase(),
+  // nur Listen aus dem Konto des Vereins, sonst könnte ein fremder Link unter dieser Adresse beliebige Inhalte zeigen
+  repo=/^[\w.-]+\/[\w.-]+$/.test(rq)&&rq.split('/')[0].toLowerCase()===own?rq:MG_REPO,root=document.getElementById('mg');let D=null,err='';
  const day=d=>d?new Date(d+'T12:00').toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'long',year:'numeric'}):'';
  const today=new Date().toLocaleDateString('sv-SE'),past=c=>!!(c.d&&c.d<today),wide=()=>matchMedia('(min-width:820px)').matches;
  const dur=s=>s?`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`:'';
@@ -66,6 +68,9 @@
   // auf dem breiten Bildschirm (oder mit nur einem Konzert) gleich das nächste Konzert zeigen
   if(!c&&(wide()||ks.length===1))c=ks.filter(x=>!past(x)).sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999'))[0]||ks.filter(past).sort((a,b)=>b.d.localeCompare(a.d))[0]||null;
   return`<div class="mgw${c&&(s.k||ks.length===1)?' mgsel':''}">${side(ks,c)}${c?main(c,s.s):'<section class="mgmain mgempty"></section>'}</div>`}
+ // nur Links auf OneDrive oder SharePoint, alles andere führt nirgends hin
+ const okU=u=>{try{const x=new URL(u);return x.protocol==='https:'&&/(^|\.)(1drv\.ms|onedrive\.live\.com|sharepoint\.com|microsoftpersonalcontent\.com)$/i.test(x.hostname)}catch{return false}};
+ const safe=j=>JSON.parse(JSON.stringify(j),(k,v)=>k==='u'?okU(v)?v:'#':k==='ml'?okU(v)?v:'':v);
  let lastK=null;
  // Eingebettet (iframe auf der Vereins-Homepage, ?embed=1): Höhe und Sprungziele an die Homepage melden, damit dort
  // kein zweiter Scrollbalken entsteht (Skript im Einbettungscode aus den Einstellungen)
@@ -83,5 +88,5 @@
  const mf=DEV?MGFD:MGFP;
  fetch(`https://api.github.com/repos/${repo}/contents/${mf}?t=${Date.now()}`,{cache:'no-store',headers:{Accept:'application/vnd.github.raw'}}).then(r=>r.ok?r:Promise.reject(r))
   .catch(()=>fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${mf}?t=${Date.now()}`,{cache:'no-store'})).then(r=>{if(!r.ok)throw new Error(r.status===404?'Es sind noch keine Noten freigegeben.':'Die Liste konnte nicht geladen werden (Fehler '+r.status+').');return r.json()})
-  .then(j=>{D=j;applyTheme(ls(MA)||D.ac||ACC[0][0]);draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
+  .then(j=>{D=safe(j);applyTheme(ls(MA)||D.ac||ACC[0][0]);draw()}).catch(e=>{err=e.message&&/freigegeben|Fehler/.test(e.message)?e.message:'Die Liste konnte nicht geladen werden. Bitte Internetverbindung prüfen.';draw()});
  draw()})();

@@ -43,7 +43,7 @@ setInterval(lvGo,2000);
 /* ---------- Übernehmen ---------- */
 async function lvPull(a){a.run=true;a.wait=Date.now()+1e4;const r=a.r,gen=S.gen,mut=S.mut,n=a.q.length,ents=a.q.slice();
  try{await msalApp.acquireTokenSilent({scopes:SC,account:acct});   // nur still, siehe awTick
-  const j=await metaGet(r),touch=new Set(),tc=new Set();
+  const j=await metaGet(r);if(!j.tag)return;const touch=new Set(),tc=new Set();
   for(const e of ents)for(const i of[e.i,e.pv])if(i)(e.k==='s'?touch:tc).add(i);
   const N=await lvScan(r,touch);
   // inzwischen hier etwas geändert oder angefangen: später nochmals, mit frischem Stand
@@ -52,7 +52,7 @@ async function lvPull(a){a.run=true;a.wait=Date.now()+1e4;const r=a.r,gen=S.gen,
   metaMerge(j,[],1);lvCommit(N,touch,tc);applyTheme();
   S.sel=x?(S.data.includes(x)?x.id:null):S.sel;S.cid=c?(S.C.includes(c)?c.name:null):S.cid;
   a.q.splice(0,n);a.due=a.q.length>0;a.hit=null;lvRender();snapSave();
-  const k=cur();if(k&&S.view==='concerts'){loadAudio(k);checkC(k)}
+  const k=cur();if(k&&S.view==='concerts'){ensureNum(k);loadAudio(k);checkC(k)}
   // kurze Meldung nur, wenn es das betrifft, was gerade offen ist
   const me=S.view==='pieces'&&xi?'s:'+xi:S.view==='concerts'&&ci?'k:'+ci:'',e=ents.filter(e=>lvHit(e,me)).pop(),t=$('#toast');
   if(e&&!(t&&t.classList.contains('show')&&t.classList.contains('err')))toast(`«${e.o}», geändert von ${lvWho(e)}: ${lvTxt(e)}`)}
@@ -103,7 +103,7 @@ function lvSee(){const a=lvOf(),k=lvKey();if(k!==a.key){a.key=k;a.hit=null;clear
 /* ---------- Vor dem Speichern ---------- */
 // Neusten Stand der Angaben holen und übernehmen, solange das Formular offen ist. x: Stück; wurde sein Ordner umbenannt oder verschoben,
 // wird x nachgeführt. Liefert 'weg', wenn der Ordner gelöscht ist. Ohne Verbindung geht es ohne Prüfung weiter, save() führt dann zusammen.
-async function lvFresh(x){const r=S.root;await Q.p;
+async function lvFresh(x){const r=S.root;if(S.off)throw netE();await Q.p;
  try{const it=await jTag(r.base()+':/_notenarchiv.json');if(!it||it.eTag===S.etag)return'';
   const j=await metaGet(r);if(S.root!==r)return'';metaMerge(j);lvDue();
   try{const a=lvOf();(await lvRead(a,lvNow()))()}catch{}

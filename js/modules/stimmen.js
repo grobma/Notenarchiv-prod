@@ -155,7 +155,6 @@ document.addEventListener('change',async e=>{const t=e.target;if(!NT||!ED)return
   if(v==='+'){const n=await askName();if(!n){render();reBig();return}v='x:'+n.replace(/[#|]/g,'')}
   if(ix==='n'){if(v)cur.push({v})}else if(v)cur[+ix]={v};else cur.splice(+ix,1);
   stSet(sg,cur)}});
-window.addEventListener('beforeunload',e=>{if(stDirty()){e.preventDefault();e.returnValue=''}});
 // aus Korrekturen lernen: gelesene Beschriftung → von Hand gewählte Stimme (gilt für alle, in cfg.learn)
 function stLearn(){const L={...learned()};let n=0;
  for(const P of NT.pages)for(const R of P.regions){if(!R.manual||R.added)continue;const t=R.lab||R.r,q=t&&normLabel(t),its=R.items||[];if(!q)continue;
@@ -195,7 +194,8 @@ Object.assign(A,{
   // hat jemand anderes die Stimmen gespeichert, seit der Editor offen ist?
   if(ED.tag!==null){const t=await work('Wird geprüft …',()=>stVer(x));if(t!==null&&t!==ED.tag){if(typeof lvFresh==='function')await lvFresh();
    const by=typeof lvBy==='function'?lvBy('s:'+x.id):'jemand anderem';if(!await ask('Stimmen gleichzeitig geändert',`Die Stimmen von «${esc(m(x).title)}» wurden von ${esc(by)} gespeichert, während du sie bearbeitet hast. Speicherst du deine Zuteilung, ersetzt sie die andere.`,[[false,'Zurück zur Zuteilung'],[true,'Meine speichern','p']]))return;ED.tag=t}}
-  let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));if(typeof bgDrop==='function')await bgDrop(x);
+  let old=[];await work('Stimmen werden gespeichert …',async()=>{prog('Erkennung wird gespeichert …',.02);x.sj=await put(x.dir,STF,new Blob([JSON.stringify(j)],{type:'application/json'}));if(ED&&ED.tag!==null)ED.tag=await stVer(x);   // eigene Fassung: ein zweiter Versuch darf nicht als fremde Änderung gelten
+   if(typeof bgDrop==='function')await bgDrop(x);
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();lgS(saveM(),x,`Stimmen gespeichert: ${pl(vs.length,'Stimme','Stimmen')}`+(mk?' mit Einzel-PDFs':''));
   ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${pl(vs.length,'Stimme','Stimmen')} gespeichert`);await dropOld(old)},
