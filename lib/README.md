@@ -5,6 +5,7 @@ Diese Dateien stammen unverändert aus dem Werkzeug «Notendruck» und werden er
 | Datei | Inhalt | Lizenz |
 |---|---|---|
 | `pdf.min.js`, `pdf.worker.min.js` | pdf.js 3.11.174 (Mozilla): PDFs lesen und anzeigen | Apache 2.0 |
+| `msal-browser.min.js` | MSAL Browser 2.38.3 (Microsoft): Anmeldung, wird immer geladen | MIT |
 | `pdf-lib.min.js` | pdf-lib (Andrew Dillon): PDFs erzeugen | MIT |
 | `pdf-lib-entschluesseln.min.js` | @cantoo/pdf-lib 2.11.1 (Abspaltung von pdf-lib, kann entschlüsseln): nur geladen, um verschlüsselte PDFs ohne Passwort zu entschlüsseln | MIT |
 | `tesseract.min.js` | Tesseract.js: Texterkennung | Apache 2.0 |

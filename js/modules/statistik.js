@@ -7,15 +7,16 @@ const H=()=>S.M.history||(S.M.history={});
 const hid=()=>'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const hList=()=>Object.entries(H()).map(([k,h])=>({k,...h})).sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name,'de'));
-// Aufführungen eines Stücks, neueste zuerst
-const plays=x=>hList().filter(h=>h.items.some(i=>i.id===x.id));
+// Aufführungen eines Stücks, neueste zuerst. Das Verzeichnis Stück → Aufführungen gilt nur für den laufenden Aufbau der Seite,
+// sonst müsste jede Änderung es nachführen (bei 1500 Stücken würde die Liste sonst 1500-mal alle Aufführungen durchsuchen)
+let plI=null;const plays=x=>{if(!plI){plI=new Map();for(const h of hList())for(const i of new Set(h.items.map(i=>i.id)))plI.has(i)?plI.get(i).push(h):plI.set(i,[h]);queueMicrotask(()=>plI=null)}return plI.get(x.id)||[]};
 const lastPlay=x=>{const p=plays(x);return p.length?p[0].date:''};
 // Titel eines Eintrags: aktueller Titel, sonst der beim Eintragen gespeicherte (für gelöschte Stücke)
 const hTitle=i=>{const x=byId(i.id);return x?m(x).title:i.t};
 
 // Vergangene Konzerte in die Aufführungen übernehmen bzw. nachführen. Liefert true, wenn sich etwas geändert hat.
 function syncHist(){const h=H(),td=today();let ch=false;
- for(const c of S.C){const e=Object.entries(h).find(([,v])=>v.c===c.name),past=c.date&&c.date<td&&c.items.length;
+ for(const c of S.C){if((S.M.concerts[c.name]||{}).mv)continue;const e=Object.entries(h).find(([,v])=>v.c===c.name),past=c.date&&c.date<td&&c.items.length;
   if(!past){if(e){delete h[e[0]];ch=true}continue}
   const v={name:c.name,date:c.date,c:c.name,items:c.items.map(i=>{const id=srcOf(c,i),x=byId(id);return{id,t:x?m(x).title:base(i)}})};
   if(!e||JSON.stringify(e[1])!==JSON.stringify(v)){h[e?e[0]:hid()]=v;ch=true}}
@@ -55,14 +56,16 @@ NAV.push({view:'statistik',label:'Statistik',count:()=>Object.keys(H()).length||
 
 // Dialog für eine Aufführung: anzeigen, nachtragen, bearbeiten
 let HE=null; // {k, name, date, items:[{id,t}]}
-function hDlg(){const d=$('#dlg'),q=(HE.q||'').trim(),hit=hits(q),r=q?S.data.filter(x=>!HE.items.some(i=>i.id===x.id)&&hit(`${m(x).title} ${m(x).composer} ${nice(x.g)}`)).slice(0,8):[];
- d.className='';d.innerHTML=`<h2>${HE.k?'Aufführung bearbeiten':'Aufführung nachtragen'}</h2><label>Name<input id="h_n" value="${esc(HE.name)}" placeholder="z. B. Jahreskonzert 2019"></label><label>Datum<input id="h_d" type="date" value="${esc(HE.date)}"></label>
- <h3>Programm (${HE.items.length})</h3>${HE.items.map((i,k)=>`<div class="it"><b class="nr">${k+1}</b><span>${esc(hTitle(i))}</span><button class="mini del" data-a="hrm" data-v="${k}" title="Entfernen" aria-label="Entfernen">${IC.rm}</button></div>`).join('')}
- <input id="h_q" class="mt" placeholder="Stück suchen und hinzufügen …" value="${esc(HE.q||'')}" autocomplete="off"><div id="h_r">${r.map(x=>`<div class="it"><span>${esc(m(x).title)}<small>${esc(nice(x.g))}</small></span><button class="b sm" data-a="hadd" data-v="${esc(x.id)}">Hinzufügen</button></div>`).join('')}</div>
+const hHits=()=>pkHtml(HE.q,'hadd',x=>HE.items.some(i=>i.id===x.id));
+PLI.h={mv:'hmv',rm:'hrm',set(o){hKeep();HE.items=o.map(i=>HE.items[i]);hDlg()}};
+function hDlg(){const d=$('#dlg');
+ d.className='';d.innerHTML=`<h2>${HE.k?'Aufführung bearbeiten':'Aufführung nachtragen'}</h2><label>Name<input id="h_n" value="${esc(HE.name)}" placeholder="z. B. Jahreskonzert 2019"></label><label>Datum<input id="h_d" type="date" max="${today()}" value="${esc(HE.date)}"></label>
+ <h3>Programm (${HE.items.length})</h3>${pliHtml('h',HE.items.map(i=>({h:esc(hTitle(i))})))}
+ <input id="h_q" class="mt" placeholder="Stück suchen und hinzufügen …" aria-label="Stück suchen und hinzufügen" value="${esc(HE.q||'')}" autocomplete="off"><div id="h_r">${hHits()}</div>
  <div class="row dlgb">${HE.k?'<button class="b dg" data-a="hdel">Löschen</button>':''}<button class="b" data-a="dclose">Abbrechen</button><button class="b p" data-a="hsave">Speichern</button></div>`;
  if(!d.open)d.showModal()}
 const hKeep=()=>{if($('#h_n')){HE.name=$('#h_n').value;HE.date=$('#h_d').value}};
-document.addEventListener('input',e=>{if(e.target.id==='h_q'&&HE){HE.q=e.target.value;hKeep();const p=e.target.selectionStart;hDlg();const i=$('#h_q');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{if(e.target.id==='h_q'&&HE){HE.q=e.target.value;$('#h_r').innerHTML=hHits()}});
 
 Object.assign(A,{
  hper(v){S.hp=v;render()},
@@ -70,8 +73,11 @@ Object.assign(A,{
  hnew(){HE={k:'',name:'',date:'',items:[],q:''};hDlg();$('#h_n').focus()},
  hshow(k){const h=H()[k];if(!h)return;if(h.c&&S.C.some(c=>c.name===h.c))return A.csel(h.c);HE={k,name:h.name,date:h.date,items:h.items.map(i=>({...i})),q:''};hDlg()},
  hadd(id){hKeep();const x=byId(id);HE.items.push({id,t:m(x).title});HE.q='';hDlg();$('#h_q').focus()},
+ hmv(v){hKeep();if(pliSwap(HE.items,v))hDlg()},
  hrm(k){hKeep();HE.items.splice(+k,1);hDlg()},
- hsave(){hKeep();const name=HE.name.trim();if(!name)return toast('Bitte einen Namen eingeben',1);if(!/^\d{4}-\d{2}-\d{2}$/.test(HE.date))return toast('Bitte ein Datum wählen',1);if(!HE.items.length)return toast('Bitte mindestens ein Stück hinzufügen',1);
+ async hsave(){hKeep();const name=HE.name.trim();if(!name)return toast('Bitte einen Namen eingeben',1);if(!/^\d{4}-\d{2}-\d{2}$/.test(HE.date))return toast('Bitte ein Datum wählen',1);if(HE.date>today())return toast('Das Datum liegt in der Zukunft. Geplante Konzerte bitte unter «Konzerte» anlegen, sie erscheinen nach dem Konzert von selbst in der Statistik.',1);if(!HE.items.length)return toast('Bitte mindestens ein Stück hinzufügen',1);
+  const zw=hList().find(h=>h.k!==HE.k&&h.date===HE.date);
+  if(zw&&!await ask('Schon erfasst?',`Am ${fmt(HE.date)} ist schon die Aufführung «${esc(zw.name)}» mit ${pl(zw.items.length,'Stück','Stücken')} eingetragen. Ein zweiter Eintrag zählt die Stücke doppelt.`,[[false,'Abbrechen'],[true,'Trotzdem speichern','p']]))return;
   const old=HE.k&&H()[HE.k];H()[HE.k||hid()]={name,date:HE.date,c:old?old.c:'',items:HE.items.map(i=>({id:i.id,t:hTitle(i)}))};lg(saveM(),{k:'e',i:'',o:'Statistik',t:`Aufführung «${name}» (${fmt(HE.date)}) `+(old?'geändert':'nachgetragen'),x:HE.items.map(i=>i.id)});$('#dlg').close();HE=null;S.view='statistik';render();toast('Aufführung gespeichert')},
  async hdel(){if(!await sure('Aufführung löschen?',`«${esc(HE.name)}» wird aus der Statistik entfernt.`))return;delete H()[HE.k];lgE(saveM(),'Statistik',`Aufführung «${HE.name}» gelöscht`);$('#dlg').close();HE=null;render();toast('Aufführung gelöscht')},
  // Dauer aus einer Demoaufnahme eines Konzerts übernehmen, in dem das Stück vorkommt
