@@ -46,14 +46,23 @@ const OFF=(()=>{
   await load()}
  const errT=e=>e&&e.name==='QuotaExceededError'?'Auf diesem Gerät ist zu wenig Speicherplatz frei.':'Das Speichern auf diesem Gerät hat nicht geklappt.';
  async function ready(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}await shell()}
- async function save(c,v,quiet){const id=sid(c,v);if(run[id])return;const x=setOf(c,v),todo=x&&!x.man?lack(c,v,x):want(c,v),n=todo.length;let done=0,bad=0,why='';run[id]={i:0,n};delete msg[id];if(!quiet)redraw();
-  const q=[...todo];await Promise.all([0,1,2].map(async()=>{for(let w;(w=q.shift());){try{const b=await offLoad(w.u);if(!isPdf(b))throw new Error('kein PDF');await store(c,v,false,[[w,b]]);done++}catch(e){bad++;if(e&&e.name==='QuotaExceededError')why=errT(e);if(!done&&bad>=2)q.length=0}
-   if(run[id]){run[id].i=done;const p=document.getElementById('mgoffp');if(p&&p.dataset.id===id){p.value=done;p.nextElementSibling.textContent=`${done} von ${n}`}}}}));
+ // Eine PDF laden, bei Störungen (OneDrive überlastet, kurz keine Verbindung) bis zu dreimal versuchen
+ const pause=ms=>new Promise(y=>setTimeout(y,ms));
+ async function grab(u){for(let t=0;;t++)try{const b=await offLoad(u);if(!isPdf(b))throw new Error('keine PDF');return b}catch(e){if(t>=2||e.fest||[400,403,404,410].includes(e.status))throw e;await pause(Math.min((e.wait||0)*1000||[800,2500][t],2e4))}}
+ async function save(c,v,quiet){const id=sid(c,v);if(run[id])return;const x=setOf(c,v),todo=x&&!x.man?lack(c,v,x):want(c,v),n=todo.length;let done=0,why='',last=null,bad=[];run[id]={i:0,n};delete msg[id];if(!quiet)redraw();
+  const one=async w=>{try{const b=await grab(w.u);await store(c,v,false,[[w,b]]);done++}catch(e){console.warn('Speichern',w.t,e);last=e;bad.push(w);if(e&&e.name==='QuotaExceededError')why=errT(e)}
+   if(run[id]){run[id].i=done;const p=document.getElementById('mgoffp');if(p&&p.dataset.id===id){p.value=done;p.nextElementSibling.textContent=`${done} von ${n}`}}};
+  // die erste PDF allein: holt den Schlüssel und zeigt, ob das direkte Laden überhaupt geht; dann drei gleichzeitig
+  const q=[...todo];while(q.length&&!done&&bad.length<2&&!why)await one(q.shift());
+  if(done)await Promise.all([0,1,2].map(async()=>{while(q.length&&!why)await one(q.shift())}));
+  // was trotzdem fehlt, zum Schluss nochmals einzeln
+  if(done&&bad.length&&!why){const b=bad;bad=[];await pause(1500);for(const w of b)if(!why)await one(w)}
+  const code=last&&last.status?` (Fehler ${last.status})`:'';
   if(n&&!done&&!quiet){if(navigator.onLine&&!why)man[id]=1;else msg[id]=why||'Keine Internetverbindung. Bitte später nochmals versuchen.'}
-  else if(bad&&!quiet)msg[id]=why||`${bad===1?'Ein Stück liess':bad+' Stücke liessen'} sich nicht laden. Bitte nochmals versuchen.`;
+  else if((bad.length||why)&&!quiet)msg[id]=why||`${bad.length===1?`«${bad[0].t}» liess`:bad.length+' Stücke liessen'} sich nicht laden${code}. Tippe nochmals auf «Aktualisieren», der Rest ist gespeichert.`;
   if(done||!n)await fin(id);
   delete run[id];redraw()}
- async function fin(id){try{await ready()}catch{msg[id]='Die Noten sind gespeichert, aber die Seite ist noch nicht für den Start ohne Internet bereit. Bitte die Seite mit Internet neu laden.'}}
+ async function fin(id){try{await ready().catch(async()=>{await pause(2000);await shell()})}catch(e){console.warn('Seite ohne Internet',e);msg[id]='Die Noten sind gespeichert, aber die Seite ist noch nicht für den Start ohne Internet bereit. Bitte die Seite mit Internet neu laden.'}}
  async function pick(c,v,w,file){const id=sid(c,v);delete msg[id];try{const b=await file.arrayBuffer();if(!isPdf(b))msg[id]=`«${file.name}» ist keine PDF.`;else{await store(c,v,true,[[w,b]]);await fin(id)}}catch(e){msg[id]=errT(e)}redraw()}
  async function drop(id){await tx(['s','f'],'readwrite',(s,f)=>{const q=s.get(id);q.onsuccess=()=>{for(const o of q.result?q.result.files:[])f.delete(o.id);s.delete(id)}});delete man[id];delete msg[id];await load();
   // nichts mehr gespeichert: auch die Seite nicht länger bereithalten
@@ -151,9 +160,9 @@ const OFF=(()=>{
 // Microsoft dokumentiert diesen Weg nicht, er kann jederzeit wegfallen (Marcel hat ihn am 27.12.2026 trotzdem gewählt). Dann und bei
 // SharePoint-Links meldet die Funktion einen Fehler, und die Seite zeigt den Weg über «Herunterladen» und «Datei wählen».
 const offLoad=(()=>{let tk=null,at=0;
- const req=async(u,o,ms)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),ms),{buf,...p}=o;try{const r=await fetch(u,{cache:'no-store',referrerPolicy:'no-referrer',signal:a.signal,...p});if(!r.ok)throw Object.assign(new Error('OneDrive '+r.status),{status:r.status});return await(buf?r.arrayBuffer():r.json())}finally{clearTimeout(t)}};
+ const req=async(u,o,ms)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),ms),{buf,...p}=o;try{const r=await fetch(u,{cache:'no-store',referrerPolicy:'no-referrer',signal:a.signal,...p});if(!r.ok)throw Object.assign(new Error('OneDrive '+r.status),{status:r.status,wait:+r.headers.get('Retry-After')||0});return await(buf?r.arrayBuffer():r.json())}finally{clearTimeout(t)}};
  const token=()=>{if(!tk||Date.now()-at>18e5){at=Date.now();const p=tk=req('https://api-badgerp.svc.ms/v1.0/token',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"appId":"5cbed6ac-a083-4e14-b191-b4ba07653de2"}'},2e4).then(j=>j.token);p.catch(()=>{if(tk===p)tk=null})}return tk};
- return async u=>{if(!/^(1drv\.ms|onedrive\.live\.com)$/i.test(new URL(u).hostname))throw new Error('kein persönliches OneDrive');
+ return async u=>{if(!/^(1drv\.ms|onedrive\.live\.com)$/i.test(new URL(u).hostname))throw Object.assign(new Error('kein persönliches OneDrive'),{fest:1});
   const id='u!'+btoa(unescape(encodeURIComponent(u))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
   const item=async t=>req('https://my.microsoftpersonalcontent.com/_api/v2.0/shares/'+id+'/driveitem',{headers:{Authorization:'Badger '+t,Prefer:'autoredeem'}},3e4);
   const p=token();let j;try{j=await item(await p)}catch(e){if(e.status!==401)throw e;if(tk===p)tk=null;j=await item(await token())}

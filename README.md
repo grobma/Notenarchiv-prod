@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.1.2** (27.12.2026)
+Aktuell: **3.1.3** (27.12.2026)
+
+- 3.1.3: Mitgliederseite, Noten auf dem Gerät speichern: Lässt sich eine PDF nicht gleich laden (OneDrive überlastet, kurzer Unterbruch), versucht es die Seite von selbst nochmals, bevor sie einen Fehler meldet. Die Meldung nennt das Stück und den Fehlercode.
 
 - 3.1.2: Mitgliederseite, Ansicht der gespeicherten Noten: Pfeile links und rechts zeigen, wo man blättert (das ganze Randdrittel ist ein Knopf). Die Leiste verschwindet nur noch über «Vollbild», dabei bleiben «Schliessen» und ☰ (Leiste einblenden) sichtbar.
 
