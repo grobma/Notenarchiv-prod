@@ -183,22 +183,26 @@ async function analyzePage(P,wi,fix){
  else T=await run(fix);
  for(const k of['base','fix','rot','w','h','paper','lines','H','wh','th','mid','probe'])P[k]=T[k];P.err=false;P.big=null;
  P.sx=fix===undefined&&!P.hx&&P.split!==false?await gutter(page,P.rot):null}
-// Zwei Stimmen nebeneinander auf einem Querblatt (z. B. 2× A4 auf A3)? Liefert die Lage der weissen Mittelspalte
-// (Anteil der Breite) oder null. Bedingung: Querformat, leere Spalte bei 38–62 %, Notensysteme links und rechts,
-// aber keine, die über die ganze Breite gehen (sonst ist es eine Partitur im Querformat).
+// Zwei Stimmen nebeneinander auf einem Querblatt (z. B. 2× A4 auf A3)? Liefert die Lage der Mittelspalte (Anteil der
+// Breite) oder null. Bedingung: Querformat, links und rechts je mehrere Notenlinien, und zwischen 35 und 65 % eine Spalte,
+// in der die Notenlinien unterbrochen sind. Ein Falz oder Schatten in der Mitte (schmale dunkle Linie) stört nicht.
+// Eine Partitur im Querformat, deren Notenlinien über die ganze Breite gehen, wird nicht geteilt.
 async function gutter(page,rot){const v1=page.getViewport({scale:1,rotation:rot});if(v1.width<v1.height*1.2)return null;
- const c=await renderTo(page,rot,900/v1.width),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,col=new Uint32Array(W);
- let both=0,full=0;
- for(let y=0;y<H;y++){let l=0,r=0;for(let x=0;x<W;x++){if(d[(y*W+x)*4]<160){col[x]++;if(x<W/2)l++;else r++}}
-  if(l>W*.5*.4&&r>W*.5*.4)both++;if(l>W*.5*.97&&r>W*.5*.97)full++}
- if(both<5)return null;
- let best=-1,bn=1e9;for(let x=Math.round(W*.38);x<=Math.round(W*.62);x++){if(col[x]<bn){bn=col[x];best=x}}
- if(bn>H*.004)return null;
- let a=best,b=best;while(a>0&&col[a-1]<=H*.004)a--;while(b<W-1&&col[b+1]<=H*.004)b++;
- if(b-a<W*.008)return null;
- // durchgehende Systeme: Zeilen, die links und rechts fast ganz schwarz sind und über die Lücke gehen
- if(full>=5)return null;
- return +((a+b)/2/W).toFixed(4)}
+ const c=await renderTo(page,rot,1600/v1.width),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,g=new Uint8Array(W*H),h=W>>1;
+ for(let p=0;p<W*H;p++)g[p]=(d[p*4]+d[p*4+1]+d[p*4+2])<600?1:0;
+ // Notenlinien-Zeilen je Hälfte (dünne Linien liegen oft auf zwei Pixelzeilen: Zeile y oder y+1 zählt)
+ const rows=[];let nl=0,nr=0;
+ for(let y=0;y<H-1;y++){let l=0,r=0;const o=y*W;for(let x=0;x<W;x++){if(g[o+x]||g[o+W+x]){if(x<h)l++;else r++}}
+  const L=l>h*.3&&l<h*.97,R=r>h*.3&&r<h*.97;if(L)nl++;if(R)nr++;if(L||R)rows.push(y)}
+ if(nl<5||nr<5)return null;
+ // pro Spalte: wie viele dieser Zeilen sind dort dunkel? In der Mittelspalte fast keine.
+ const x0=Math.round(W*.35),x1=Math.round(W*.65),lim=rows.length*.1,hit=[];
+ for(let x=x0;x<=x1;x++){let n=0;for(const y of rows)if(g[y*W+x]||g[y*W+W+x])n++;hit.push(n<=lim)}
+ // längste freie Strecke, schmale dunkle Stellen (Falz) bis 1 % der Breite überbrücken
+ const gap=Math.max(3,Math.round(W*.01));let best=null,a=-1,last=-1;
+ for(let k=0;k<=hit.length;k++){if(k<hit.length&&hit[k]){if(a<0||k-last>gap+1)a=k;last=k;const w=last-a+1;if(!best||w>best.w)best={a,b:last,w}}}
+ if(!best||best.w<W*.012)return null;
+ return +((x0+(best.a+best.b)/2)/W).toFixed(4)}
 // Seite analysieren und, falls nötig, in zwei Hälften teilen (list: Seitenliste, in die die rechte Hälfte kommt);
 // liefert die zusätzlich entstandene Seite oder null
 async function ntAnalyze(P,wi,list){await analyzePage(P,wi);if(!P.sx)return null;const s=P.sx;P.sx=null;return ntHalve(P,s,wi,list)}

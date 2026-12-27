@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.0.1** (27.12.2026)
+Aktuell: **3.0.2** (27.12.2026)
+
+- 3.0.2: Stimmenerkennung: A3-Querblätter mit zwei Stimmen nebeneinander werden zuverlässiger erkannt und geteilt (feinere Auflösung, auch dünne Notenlinien, Falz oder Schatten in der Mitte, Stimmen links und rechts auf unterschiedlicher Höhe); bereits erkannte Stücke mit «Neu erkennen» neu lesen. Grossansicht im Editor zeigt die ganze Seite (Partituren wurden unten abgeschnitten)
 
 - 3.0.1: Programm nach Motto vorschlagen kennt viel mehr Stichwörter: 110 statt 57 Themen, rund 16 000 Einträge (Mottowörter, Titel, Komponisten, Interpreten). Neu sind z. B. Frankreich, Skandinavien, Asien, Neunzigerjahre, Aktuelle Hits, Zwanzigerjahre, Country, Gospel, Beatles, Elvis, Harry Potter, Brass-Band-Originalwerke, Gegensätze, Heimat, Neujahr und Ostern. Wörter, die nur im Motto zählen, stehen neu im Feld `k`; Namen wie «Tom Jones» gelten auch im Titel.
 - 3.0.0:
