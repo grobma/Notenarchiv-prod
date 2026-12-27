@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.3.0** (27.12.2026)
+Aktuell: **3.3.1** (27.12.2026)
+
+- 3.3.1: Mitgliederseite, Ansicht der gespeicherten Noten: «1 Seite» zeigt immer die ganze Seite. Vergrössern mit zwei Fingern, Doppeltippen, «+» und «−» oder Ctrl und Mausrad (bis 4×, wird scharf nachgezeichnet); Blättern zeigt wieder alles.
 
 - 3.3.0: Aufgefrischtes Aussehen für App und Mitgliederseite: nächstes Konzert als Banner auf der Übersicht, Symbole und Genre-Farbpunkte in der Seitenleiste, Datumskachel im Konzert, Notenlinien im Banner, Karten mit weichem Schatten, Hintergrund mit einem Hauch der gewählten Farbe. Mitgliederseite: Dauer im Programm steht auch bei Stücken ohne Demoaufnahme bündig rechts.
 
