@@ -145,6 +145,16 @@ const OFF=(()=>{
   show()}
  return{init,list,keep,sync,card,orphans,ok:ok&&!emb,saved:n=>sets.some(x=>x.k===n),any:()=>sets.length>0,has:u=>!!fileOf(u)||!!(cc&&cv&&(x=>x&&x.man&&x.files.some(f=>!f.nr)&&cv.s.some(s=>s.u===u))(setOf(cc,cv))),
   set net(v){net=v},get net(){return net},set redraw(f){redraw=f}}})();
-// Eine PDF direkt aus OneDrive laden. OneDrive bietet dafür keinen offiziellen Weg ohne Anmeldung (die Schnittstelle antwortet mit 401),
-// darum meldet die Funktion einen Fehler, und die Seite zeigt den Weg über Herunterladen und Datei wählen.
-let offLoad=async()=>{throw new Error('nicht möglich')};
+// Eine PDF direkt aus OneDrive laden, mit dem Freigabelink «Jeder mit dem Link». So macht es auch die OneDrive-Webseite für Besucher
+// ohne Anmeldung: Besucher-Token holen, Freigabe damit abfragen, Datei über die kurz gültige Download-Adresse laden.
+// Microsoft dokumentiert diesen Weg nicht, er kann jederzeit wegfallen (Marcel hat ihn am 27.12.2026 trotzdem gewählt). Dann und bei
+// SharePoint-Links meldet die Funktion einen Fehler, und die Seite zeigt den Weg über «Herunterladen» und «Datei wählen».
+const offLoad=(()=>{let tk=null,at=0;
+ const req=async(u,o,ms)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),ms),{buf,...p}=o;try{const r=await fetch(u,{cache:'no-store',referrerPolicy:'no-referrer',signal:a.signal,...p});if(!r.ok)throw Object.assign(new Error('OneDrive '+r.status),{status:r.status});return await(buf?r.arrayBuffer():r.json())}finally{clearTimeout(t)}};
+ const token=()=>{if(!tk||Date.now()-at>18e5){at=Date.now();const p=tk=req('https://api-badgerp.svc.ms/v1.0/token',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"appId":"5cbed6ac-a083-4e14-b191-b4ba07653de2"}'},2e4).then(j=>j.token);p.catch(()=>{if(tk===p)tk=null})}return tk};
+ return async u=>{if(!/^(1drv\.ms|onedrive\.live\.com)$/i.test(new URL(u).hostname))throw new Error('kein persönliches OneDrive');
+  const id='u!'+btoa(unescape(encodeURIComponent(u))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+  const item=async t=>req('https://my.microsoftpersonalcontent.com/_api/v2.0/shares/'+id+'/driveitem',{headers:{Authorization:'Badger '+t,Prefer:'autoredeem'}},3e4);
+  const p=token();let j;try{j=await item(await p)}catch(e){if(e.status!==401)throw e;if(tk===p)tk=null;j=await item(await token())}
+  const d=j['@content.downloadUrl']||j['@microsoft.graph.downloadUrl'];if(!d||!/^https:/.test(d))throw new Error('keine Download-Adresse');
+  return req(d,{buf:1},18e4)}})();
