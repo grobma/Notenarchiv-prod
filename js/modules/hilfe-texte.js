@@ -78,7 +78,7 @@ HELP.push(
 /* ---------- Übersicht ---------- */
 {id:'home',g:'Allgemein',v:['home'],t:'Was zeigt die Übersicht?',k:'übersicht startseite start kennzahlen nächstes konzert zuletzt geändert meistgespielt',at:['.bar h1','Übersicht'],
  tip:'Kennzahlen, das nächste Konzert, Meistgespielt, offene Arbeiten und zuletzt geänderte Stücke.',
- txt:`<p>Die Übersicht ist die Startseite. Sie zeigt die Anzahl Stücke, Genres, PDFs und Konzerte, das <b>nächste Konzert</b> mit Programmdauer, die <b>meistgespielten</b> Stücke, was <b>zu pflegen</b> ist und die <b>zuletzt geänderten</b> Stücke. Die Kennzahlen und alles Blaue lassen sich antippen.</p>`},
+ txt:`<p>Die Übersicht ist die Startseite. Sie zeigt die Anzahl Stücke, Genres, PDFs und Konzerte, das <b>nächste Konzert</b> mit Programmdauer, die <b>meistgespielten</b> Stücke, was <b>zu pflegen</b> ist und die <b>zuletzt geänderten</b> Stücke. Das Banner, die Kennzahlen und alles Farbige lassen sich antippen.</p>`},
 {id:'home.pflegen',g:'Allgemein',v:['home'],t:'Was bedeutet «Zu pflegen»?',k:'pflegen zu pflegen fehlende angaben ohne pdf ohne stimmen offen aufgaben todo',at:['h3','Zu pflegen'],
  tip:'Stücke, bei denen noch etwas fehlt. Antippen zeigt die betroffenen Stücke.',
  txt:`<p>Hier listet die App auf, was noch Arbeit braucht:</p><ul><li><b>Fehlende Angaben</b>: Komponist, Schwierigkeit oder Besetzung sind leer. Der Arrangeur zählt nicht, weil Originalwerke keinen haben.</li><li><b>Ohne erkannte Stimmen</b>: die PDFs wurden noch nicht in Stimmen aufgeteilt.</li><li><b>Ohne PDF</b>: der Stückordner ist leer.</li><li><b>PDFs einsortieren</b>: lose Dateien ohne Stückordner.</li></ul><p>Ein Tipp auf eine Zeile öffnet die passend gefilterte Stückliste.</p>`},

@@ -83,7 +83,7 @@ Ein neues Modul hängt sich über vier Stellen in die App ein, alle in `js/core/
 | Was | Wie |
 |---|---|
 | Eigene Ansicht im Hauptbereich | `VIEWS.meineansicht = () => '<div class="bar"><h1>…</h1></div>…'` |
-| Eintrag in der Seitenleiste | `NAV.push({view:'meineansicht', label:'Mein Modul', count:()=>S.data.length})` (`count` ist optional) |
+| Eintrag in der Seitenleiste | `NAV.push({view:'meineansicht', label:'Mein Modul', count:()=>S.data.length, icon:'<path d="…"/>'})` (`count` und `icon` sind optional) |
 | Aktionen für Knöpfe | `Object.assign(A, { meineAktion(v){ … render() } })`, im HTML `<button data-a="meineAktion" data-v="…">` |
 | Reiter auf der Stückseite | `DETAIL.push({id:'meinreiter', label:'Mein Reiter', html:x=>'…', count:x=>3})` (`count` optional). Eine einfache Funktion `x=>html` erscheint im Reiter «Angaben». |
 | Hilfethema (?-Zeichen und Assistent) | `HELP.push({id:'mein.thema', g:'Bereich', v:['meineansicht'], t:'Frage?', k:'stichwörter', tip:'kurz', txt:'<p>…</p>', at:['h3','Überschrift'], sel:'[data-a="meineAktion"]'})`, Aufbau siehe `hilfe-texte.js` |
@@ -122,7 +122,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - Dialoge in `#dlg`: Knöpfe unten rechts in `<div class="row dlgb">`, zuerst «Abbrechen» (`data-a="dclose"`), dann der Hauptknopf mit Klasse `b p`. Enter löst den Hauptknopf aus.
   - Meldungen mit `toast('Text')`, Fehler mit `toast('Text', 1)`; Fehler bleiben stehen, bis man sie antippt.
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
-  - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`.
+  - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`. Rundungen und Schatten über `--r`, `--rs`, `--sh`, `--sh2` (Abschnitt 3.3.0 am Schluss der Datei).
   - **Ein Hauptknopf pro Ansicht** (`b p`): die wichtigste Aktion der Seite (z. B. «Neues Konzert», «PDF erstellen», «Stimmen erkennen»). Alles andere sind normale Knöpfe (`b`). «Neues Stück» oben ist ein normaler Knopf, damit der Hauptknopf der Seite hervorsticht.
   - **Knopf oder Link:** Was etwas auslöst oder zu einer Liste führt, ist ein Knopf (`b`, in Zeilen `b sm`), auch neben Hinweisen. Links (`<a>`) sind nur Namen, die sich öffnen lassen (Stück, Konzert, PDF, Stimme, Webseite). Knopftexte ohne «+» davor.
   - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
