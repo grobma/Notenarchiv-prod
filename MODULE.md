@@ -55,6 +55,9 @@ mitglieder.webmanifest      Name und Symbol (bilder/) für den Home-Bildschirm
   anwesend.js               wer das Archiv gerade offen hat (_app/anwesend.json, ein Eintrag pro Browser), Knopf #aw in der Kopfzeile; awWo() beschreibt, wo man arbeitet
   gleichzeitig.js           Änderungen anderer übernehmen (lvTick fragt ab, lvPull liest ein, lvFree: stört es gerade?), Warnungen (lvWarn),
                             Prüfung vor dem Speichern (lvFresh, lvAsk); erkennt Änderungen an _notenarchiv.json und am Protokoll
+  motto.js                  «Programm vorschlagen» im Konzert: Motto → Themen (moThemes) → passende Stücke (moHit, moRate) → Programm in der
+                            gewünschten Dauer (moPick, moOrder); Dialog mit Zustand MO, Motto in concerts[name].mo (cmeta behält es)
+  motto-themen.js           die Themen dafür (MOTTO): Wörter im Motto, passende Titel, Komponisten, Genres; hier ergänzen, was nicht gefunden wird
   statistik.js              Aufführungen (history), Ansicht Statistik, Dauer aus Demoaufnahme, Programmdauer
   druck.js                  Druckzentrale (Ansicht druck): Auftrag DR, Stimmen pro Stück aus _stimmen.json (PJ),
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
