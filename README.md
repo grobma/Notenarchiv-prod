@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.2.0** (27.12.2026)
+Aktuell: **3.2.1** (27.12.2026)
+
+- 3.2.1: Mitgliederseite, Noten im Vollbild: oben rechts «Vollbild beenden» an der Stelle von «Vollbild», «Schliessen» (✕) immer oben links. Esc beendet zuerst das Vollbild.
 
 - 3.2.0: Mitgliederseite, Ansicht der gespeicherten Noten: Auswahl «1 Seite» (gross, im Querformat etwa zwei Bildschirme hoch) oder «2 Seiten» nebeneinander, gemerkt pro Hoch- und Querformat (`na_mg_seiten_hoch`, `na_mg_seiten_quer`). Zurückblättern zeigt dieselben Seitenpaare wie Vorblättern.
 

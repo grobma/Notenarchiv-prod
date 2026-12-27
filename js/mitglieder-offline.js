@@ -7,7 +7,7 @@
 const OFF=(()=>{
  const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const SV=(d,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
- const I={tab:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',ok:'<path d="M20 6 9 17l-5-5"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',full:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'};
+ const I={tab:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',ok:'<path d="M20 6 9 17l-5-5"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',full:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',klein:'<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>'};
  const emb=(()=>{try{return /[?&]embed=1/.test(location.search)||window.top!==window.self}catch{return true}})();
  const ok=!!(window.indexedDB&&navigator.serviceWorker&&window.isSecureContext);
  const ios=/iP(ad|hone|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
@@ -108,7 +108,7 @@ const OFF=(()=>{
  async function view(files,at){if(V||!files.length)return;const back=document.activeElement;const el=document.createElement('div');el.id='mgv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Noten');
   el.innerHTML=`<div class="mgvb"><button class="b" data-v="x">✕ Schliessen</button><select aria-label="Stück wählen"${files.length<2?' hidden':''}>${files.map((f,i)=>`<option value="${i}">${f.nr?f.nr+'. ':''}${E(f.t)}</option>`).join('')}</select><span class="f1"></span><span class="mgvn" aria-live="polite"></span><div class="mgvg" role="group" aria-label="Seiten auf dem Bildschirm"><button data-v="1" title="Eine Seite, so gross wie möglich">1 Seite</button><button data-v="2" title="Zwei Seiten nebeneinander">2 Seiten</button></div><button class="b" data-v="f" title="Leiste ausblenden, mehr Platz für die Noten">${SV(I.full,16)}<i>Vollbild</i></button></div>
    <div class="mgvs"><div class="mgvp"><p>Wird geöffnet …</p></div><button class="mgvz mgvl" data-v="p" aria-label="Zurückblättern" title="Zurückblättern" disabled><i>${SV(I.l,26)}</i></button><button class="mgvz mgvr" data-v="n" aria-label="Weiterblättern" title="Weiterblättern" disabled><i>${SV(I.r,26)}</i></button></div>
-   <div class="mgvm"><button data-v="f" aria-label="Leiste einblenden" title="Leiste einblenden">${SV(I.menu,20)}</button><button data-v="x">✕ Schliessen</button></div>`;
+   <div class="mgvm"><button class="mgvx" data-v="x" aria-label="Noten schliessen" title="Noten schliessen">✕</button><button data-v="f" title="Leiste wieder einblenden">${SV(I.klein,16)} Vollbild beenden</button></div>`;
   el.tabIndex=-1;document.body.appendChild(el);document.documentElement.classList.add('mgvo');
   V={el,files,f:at,p:1,docs:new Map(),pages:new Map(),go:0,back,shown:[]};const st=el.querySelector('.mgvs'),selc=el.querySelector('select');
   history.pushState({mgv:1},'',location.href);el.focus({preventScroll:true});
@@ -135,7 +135,7 @@ const OFF=(()=>{
  addEventListener('popstate',close);
  // Tasten; Blätterpedale melden sich als Pfeil- oder Bild-Tasten
  addEventListener('keydown',e=>{if(!V||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
-  if(['ArrowRight','ArrowDown','PageDown'].includes(k)||(k===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();turn(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();turn(-1)}else if(k==='Escape'){e.preventDefault();history.back()}});
+  if(['ArrowRight','ArrowDown','PageDown'].includes(k)||(k===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();turn(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();turn(-1)}else if(k==='Escape'){e.preventDefault();V.el.classList.contains('mgvf')?V.el.querySelector('.mgvm [data-v=f]').click():history.back()}});
  let rz=0;addEventListener('resize',()=>{if(!V||zoomed())return;clearTimeout(rz);rz=setTimeout(()=>{if(V){V.p=V.shown[0]||V.p;V.pages.clear();show()}},200)});
  // höchstens drei PDFs gleichzeitig offen halten
  function doc(i){const v=V;let p=v.docs.get(i);if(p)v.docs.delete(i);else p=(async()=>{await lib();const b=await tx(['f'],'readonly',s=>s.get(v.files[i].id));if(!b)throw new Error('fehlt');return pdfjsLib.getDocument({data:new Uint8Array(b),isEvalSupported:false}).promise})();
