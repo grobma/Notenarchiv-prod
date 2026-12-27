@@ -80,7 +80,7 @@ const docShort=P=>NT.docs[P.d].n.replace(/\.pdf$/i,'');
 const pUns=P=>P.regions.some(r=>(r.unsure||!(r.items||[]).length)&&!r.manual&&!isCont(r));
 // Seite gehört zu keiner Stimme (Fortsetzung ohne vorherige Stimme oder Bereich ohne Stimme)
 const pNone=P=>{const i=NT.pages.indexOf(P);return!NT.docs[P.d].score&&NT.segs.some(s=>!s.items.length&&s.parts.some(a=>a.p===i))};
-const regHtml=(P,src)=>`<img src="${src||P.th||''}" alt="Seite ${pgName(P)}">${P.regions.map((r,j)=>`<div class="reg${r.unsure&&!r.manual?' uns':''}${(r.items||[]).length?'':' none'}" style="top:${r.y0*100+.6}%;height:${(r.y1-r.y0)*100-1.2}%"><i>${j+1}</i></div>`).join('')}${P.cuts.map(c=>`<div class="cutl" style="top:${c*100}%"></div>`).join('')}`;
+const regHtml=(P,src)=>`<img src="${src||P.th||''}" alt="Seite ${pgName(P)}">${P.trun?'<div class="stturn">wird neu gelesen …</div>':P.regions.map((r,j)=>`<div class="reg${r.unsure&&!r.manual?' uns':''}${(r.items||[]).length?'':' none'}" style="top:${r.y0*100+.6}%;height:${(r.y1-r.y0)*100-1.2}%"><i>${j+1}</i></div>`).join('')}${P.trun?'':P.cuts.map(c=>`<div class="cutl" style="top:${c*100}%"></div>`).join('')}`;
 // eigene Namen, die in der Zuteilung vorkommen
 const xNames=()=>{const s=new Set();NT.segs.forEach(g=>g.items.forEach(i=>{if(i.v.startsWith('x:'))s.add(i.v)}));for(const o of NT.ovr.values())o.items.forEach(i=>{if(i.v.startsWith('x:'))s.add(i.v)});return[...s].sort()};
 // Auswahl der Stimme: «>» = Fortsetzung der vorherigen Stimme, leer = keine Stimme
@@ -119,12 +119,13 @@ function stOver(){const ks=Object.keys(NT.asg),seg=k=>NT.segs[NT.asg[k]],uns=k=>
 function stEditor(x){const d=m(x),f=FL.find(q=>q[0]===ED.filt)||FL[0],show=NT.pages.map((P,i)=>[P,i]).filter(([P])=>f[2](P)),N=NT.pages.length,seen=ED.seen?ED.seen.size:0,todo=NT.pages.filter(P=>pUns(P)||pNone(P)).length;
  return`<div class="ptop"><button class="b" data-a="stCancel">← Abbrechen</button><button class="b" data-a="stGo" data-v="${seen&&seen<N?ED.next||0:0}">${!seen?'Alle Seiten durchgehen':seen<N?'Weiter durchgehen':'Nochmals durchgehen'}</button></div>
  <div class="bar"><h1>Stimmen zuteilen<small>${esc(d.title)}</small></h1></div>
+ <div class="stbar"><span class="mu">${seen} von ${pl(N,'Seite','Seiten')} angesehen${todo?` · <b>${pl(todo,'Seite','Seiten')} zu prüfen</b>`:''}</span><div class="row"><label class="ck"><input type="checkbox" id="stmk"${ED.mk?' checked':''}> Einzel-PDFs im Ordner «Stimmen» erstellen</label><button class="b p" data-a="stSave">Speichern</button></div></div>
  <div class="edg"><div class="f1">
   <div class="pan"><h3>PDFs und Aufbau</h3>${NT.docs.map((doc,i)=>`<div class="it"><span><b>${esc(doc.n)}</b><small>${pl(doc.pdf.numPages,'Seite','Seiten')}</small></span><select data-stl="${i}" aria-label="Aufbau von ${esc(doc.n)}">${LAY.map(([v,l])=>`<option value="${v}"${(doc.score?'score':doc.layout||'auto')===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<p class="mu mt8">Aufbau: wie die Stimmen auf den Seiten liegen; «Automatisch» passt meistens. Mit «Alle Seiten durchgehen» prüfst du Seite für Seite in der Grossansicht, weiter mit Enter oder →.</p></div>
   <div class="row chips">${FL.filter(([k,l,fn])=>k==='all'||k===ED.filt||NT.pages.some(fn)).map(([k,l,fn])=>`<button class="chip ${ED.filt===k?'on':''}" data-a="stFilt" data-v="${k}">${l} (${NT.pages.filter(fn).length})</button>`).join('')}</div>
   <div class="stpages">${show.map(([P,i])=>pageCard(P,i)).join('')||'<p class="mu">Keine Seiten in dieser Auswahl.</p>'}</div>
  </div><aside class="pan edside">${stOver()}</aside></div>
- <div class="stbar"><span class="mu">${seen} von ${pl(N,'Seite','Seiten')} angesehen${todo?` · <b>${pl(todo,'Seite','Seiten')} zu prüfen</b>`:''}</span><div class="row"><label class="ck"><input type="checkbox" id="stmk"${ED.mk?' checked':''}> Einzel-PDFs im Ordner «Stimmen» erstellen</label><button class="b p" data-a="stSave">Speichern</button></div></div>`}
+`}
 // Grossansicht einer Seite im Dialog
 // Seiten durchgehen: Grossansicht mit Zuteilung und Werkzeugen, weiter mit «Weiter», Enter oder →, zurück mit ←
 async function stBig(ix){if(!NT)return;const N=NT.pages.length;ix=Math.max(0,Math.min(N-1,ix));ED.big=ix;(ED.seen=ED.seen||new Set()).add(ix);ED.next=Math.min(N-1,ix+1);const P=NT.pages[ix],d=$('#dlg'),last=ix===N-1;
@@ -133,8 +134,8 @@ async function stBig(ix){if(!NT)return;const N=NT.pages.length;ix=Math.max(0,Mat
   if(e.key==='ArrowRight'||(e.key==='Enter'&&!e.target.matches('button'))){e.preventDefault();A.stNext()}else if(e.key==='ArrowLeft'){e.preventDefault();if(ED.big>0)stBig(ED.big-1)}};
  d.innerHTML=`<div class="row sp mb10"><b>${esc(docShort(P))} · S. ${pgName(P)} <span class="mu">· Seite ${ix+1} von ${N}${pUns(P)?' · <span class="wl">unsicher</span>':''}${pNone(P)?' · <span class="wl">ohne Stimme</span>':''}</span></b><button class="b" data-a="dclose">Schliessen</button></div>
  <div class="stprog" aria-hidden="true"><i style="width:${(ix+1)/N*100}%"></i></div>
- <div class="stbig"><div class="sheet" style="aspect-ratio:${P.w}/${P.h}">${regHtml(P,P.big||P.mid)}</div><div><div class="row wrap mb10">${pgTools(P,ix,true)}</div><p class="mu mb10">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.dk?' · <b>wird gerade gestellt</b>':''}${P.cr?' · <b>Ränder werden weggeschnitten</b>':''}</p>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>
- <div class="row dlgb"><button class="b" data-a="stBigN" data-v="-1"${ix?'':' disabled'}>‹ Zurück</button><button class="b p" data-a="stNext">${last?'Fertig':'Weiter ›'}</button></div>`;
+ <div class="stbig"><div class="sheet" style="aspect-ratio:${P.w}/${P.h};--ar:${(P.w/P.h).toFixed(4)}">${regHtml(P,P.big||P.mid)}</div><div><div class="row sp mb10 stnav"><button class="b" data-a="stBigN" data-v="-1"${ix?'':' disabled'}>‹ Zurück</button><button class="b p" data-a="stNext">${last?'Fertig':'Weiter ›'}</button></div><div class="row wrap mb10">${pgTools(P,ix,true)}</div><p class="mu mb10">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.dk?' · <b>wird gerade gestellt</b>':''}${P.cr?' · <b>Ränder werden weggeschnitten</b>':''}</p>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>
+`;
  if(!d.open)d.showModal();d.focus();const src=await ntBig(P);if(ED&&ED.big===ix){const im=d.querySelector('.stbig img');if(im)im.src=src}}
 const reBig=()=>{if(ED&&ED.big!=null&&$('#dlg').open)stBig(ED.big)};
 // Stimmen eines Bereichs setzen (items: [{v}], mehrere = gleiche Seite für mehrere Stimmen)
@@ -167,7 +168,22 @@ async function stSplit(ix){let P=NT.pages[ix];if(!P)return;const join=!!P.hx;if(
   if(join){stJoin(P);P.split=false;await analyzePage(P,0,P.fix||0)}
   else{const page=await NT.docs[P.d].pdf.getPage(P.i);delete P.split;await ntHalve(P,await gutter(page,P.rot)||.5,0,NT.pages)}
   P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
-async function stTurn(ix){const P=NT.pages[ix];if(P.hx)stJoin(P);await work(`Seite ${P.i} wird gedreht und neu gelesen …`,async()=>{await needLib('ocr');await analyzePage(P,0,((P.fix||0)+90)%360);P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
+// Drehen: Bild sofort drehen, Texterkennung erst, wenn nicht mehr weitergedreht wird (mehrmals tippen = 180°, 270°)
+const rotUrl=(src,deg)=>new Promise(ok=>{if(!src)return ok(src);const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),q=deg%180;c.width=q?im.height:im.width;c.height=q?im.width:im.height;
+ const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(deg*Math.PI/180);g.drawImage(im,-im.width/2,-im.height/2);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>ok(src);im.src=src});
+async function stTurn(ix){const P=NT.pages[ix];if(P.hx)return stTurnNow(ix);
+ P.vfix=((P.vfix??P.fix??0)+90)%360;P.trun=P.trun||1;
+ for(const k of['th','mid','big'])if(P[k])P[k]=await rotUrl(P[k],90);[P.w,P.h]=[P.h,P.w];render();reBig();
+ clearTimeout(P.tt);P.tt=setTimeout(()=>{P.tp=turnRun(P)},600)}
+async function turnRun(P){if(P.tbusy)return P.tp;P.tbusy=true;
+ try{await needLib('ocr');while((P.fix||0)!==P.vfix){const f=P.vfix;await analyzePage(P,0,f);
+   // während des Lesens weitergedreht: neue Bilder gleich nachdrehen
+   if(P.vfix!==f){const d=(P.vfix-f+360)%360;for(const k of['th','mid'])if(P[k])P[k]=await rotUrl(P[k],d);if(d%180)[P.w,P.h]=[P.h,P.w]}}
+  P.cutMode='auto';resolveDoc(P.d);rebuild();ED.dirty=true}
+ catch(e){toast('Seite konnte nicht neu gelesen werden',1)}
+ finally{P.tbusy=false;P.trun=0;P.tp=null;delete P.vfix}
+ if(ED){render();reBig()}}
+async function stTurnNow(ix){const P=NT.pages[ix];if(P.hx)stJoin(P);await work(`Seite ${P.i} wird gedreht und neu gelesen …`,async()=>{await needLib('ocr');await analyzePage(P,0,((P.fix||0)+90)%360);P.cutMode='auto';resolveDoc(P.d);rebuild()});ED.dirty=true;render();reBig()}
 
 // Ansicht «stimmen» = Editor; ohne laufende Bearbeitung zurück zur Stückseite
 VIEWS.stimmen=()=>{const x=S.sel&&byId(S.sel);if(x&&S.st==='edit'&&ED&&NT&&ED.id===x.id)return stEditor(x);S.view='pieces';S.st=null;S.tab='noten';return VIEWS.pieces()};
@@ -186,7 +202,8 @@ Object.assign(A,{
  stBigN(v){return stBig(ED.big+ +v)},
  stNext(){if(ED.big==null)return;if(ED.big>=NT.pages.length-1){$('#dlg').close();const n=NT.pages.filter(P=>pNone(P)).length;toast(n?`Alle Seiten angesehen, ${pl(n,'Seite','Seiten')} ohne Stimme`:'Alle Seiten angesehen. Jetzt speichern.',!!n);return}return stBig(ED.big+1)},
  stGo(v){return stBig(+v)},
- async stSave(){const x=byId(ED.id),mk=$('#stmk')?$('#stmk').checked:ED.mk,j=ntSerialize(),vs=j.voices;if(!x)return;
+ async stSave(){const pend=NT.pages.filter(P=>P.trun);if(pend.length){await work('Gedrehte Seiten werden gelesen …',async()=>{for(const P of pend){clearTimeout(P.tt);await(P.tp||(P.tp=turnRun(P)))}});if(!ED)return}
+  const x=byId(ED.id),mk=$('#stmk')?$('#stmk').checked:ED.mk,j=ntSerialize(),vs=j.voices;if(!x)return;
   if(!vs.length)return toast('Es ist noch keine Stimme zugeteilt',1);
   // alle Seiten zugeordnet? Seiten ohne Stimme kommen in kein Stimmen-PDF
   const nx=NT.pages.filter(pNone);
@@ -207,3 +224,19 @@ Object.assign(A,{
  nstf(v){S.nst=S.nst===v?'':v;render()},
 });
 SAFE.add('nstf');SAFE.add('stFilt');SAFE.add('stGo');SAFE.add('stNext');SAFE.add('stBigN');
+
+// Stimmen-Auswahl: statt der kurzen Liste des Browsers eine grosse Auswahl in Spalten, so gross wie der Bildschirm erlaubt
+// (Tastatur bleibt wie gewohnt; auf kleinen Bildschirmen die normale Liste)
+document.addEventListener('mousedown',e=>{const sel=e.target.closest&&e.target.closest('select[data-str]');if(!sel||e.button||innerWidth<700)return;e.preventDefault();sel.focus();stPick(sel)});
+function stPick(sel){document.querySelector('.stpick')?.remove();const box=document.createElement('div');box.className='stpick';box.setAttribute('role','listbox');
+ const opt=o=>`<button type="button" class="${o.selected?'on':''}" data-pv="${esc(o.value)}" role="option" aria-selected="${o.selected}">${esc(o.textContent)}</button>`;
+ const top=[],groups=[];for(const c of sel.children){if(c.tagName==='OPTGROUP')groups.push(`<div class="grp"><h5>${esc(c.label)}</h5>${[...c.children].map(opt).join('')}</div>`);else top.push(opt(c))}
+ box.innerHTML=`<div class="top">${top.join('')}</div><div class="cols">${groups.join('')}</div>`;
+ (sel.closest('dialog')||document.body).appendChild(box);
+ const r=sel.getBoundingClientRect(),W=innerWidth,H=innerHeight;box.style.maxWidth=Math.min(W-24,1100)+'px';box.style.maxHeight=(H-24)+'px';
+ const bw=box.offsetWidth,bh=box.offsetHeight;box.style.left=Math.max(12,Math.min(r.left,W-bw-12))+'px';box.style.top=Math.max(12,Math.min(r.bottom+4,H-bh-12))+'px';
+ box.querySelector('.on')?.focus();
+ const close=()=>{box.remove();document.removeEventListener('mousedown',out,true);document.removeEventListener('keydown',key,true)};
+ const out=ev=>{if(!box.contains(ev.target)){close()}};const key=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();close();sel.focus()}};
+ setTimeout(()=>{document.addEventListener('mousedown',out,true);document.addEventListener('keydown',key,true)});
+ box.onclick=ev=>{const b=ev.target.closest('[data-pv]');if(!b)return;close();if(sel.value!==b.dataset.pv){sel.value=b.dataset.pv;sel.dispatchEvent(new Event('change',{bubbles:true}))}}}

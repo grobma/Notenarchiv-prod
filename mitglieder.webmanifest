@@ -1,0 +1,13 @@
+{
+  "name": "Noten für Mitglieder",
+  "short_name": "Noten",
+  "lang": "de",
+  "display": "standalone",
+  "scope": "./mitglieder.html",
+  "background_color": "#faf6f3",
+  "theme_color": "#3322e8",
+  "icons": [
+    { "src": "bilder/noten-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "bilder/noten-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

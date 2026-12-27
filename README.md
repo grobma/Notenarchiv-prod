@@ -14,7 +14,9 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Unter jedem Stück steht, ob die Stimmen bereit sind.
+- **Programm vorschlagen:** zu einem Motto (z. B. «Eine Nacht im Weltall») passende Stücke aus dem Archiv in der gewünschten Konzertlänge
 - **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
+- **Noten ohne Internet:** Mitglieder speichern die Noten ihrer Stimme auf dem Tablet und blättern sie in einer Vollbild-Ansicht, auch ohne Verbindung.
 - **Für Mitglieder freigeben:** ein Knopf pro Konzert kopiert geänderte Noten, erstellt die Mappen und aktualisiert die Mitgliederseite. Dabei entsteht der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Das Konzert zeigt, welchen Stand die Mitglieder sehen und welche Änderungen noch nicht freigegeben sind. Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
@@ -106,6 +108,7 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Bekannte Grenzen
 
+- «Programm vorschlagen» erkennt den Bezug zum Motto nur an Titel, Komponist, Genre und Bemerkungen. Sagt davon nichts etwas über das Thema aus, hilft ein Stichwort in den Bemerkungen des Stücks.
 - «Angaben suchen»: Schwierigkeit und Dauer findet die Online-Suche vor allem bei bekannten Blasorchester-Werken, bei Brass-Band-Arrangements oft nicht. Die Dauer aus einer Aufnahme kann vom eigenen Arrangement abweichen.
 - Die Vorschläge aus Datei- und Ordnernamen erwarten ein Muster wie `Titel_Komponist arr. Arrangeur_Stimme.pdf` (Erkennung in `parseName`, `js/core/util.js`).
 - Auf dem iPhone verhindern manchmal Cookie-Einstellungen oder In-App-Browser die Anmeldung. Dann den Link direkt in Safari öffnen.
@@ -115,8 +118,26 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.38.0** (22.12.2026)
+Aktuell: **3.2.1** (27.12.2026)
 
+- 3.2.1: Mitgliederseite, Noten im Vollbild: oben rechts «Vollbild beenden» an der Stelle von «Vollbild», «Schliessen» (✕) immer oben links. Esc beendet zuerst das Vollbild.
+
+- 3.2.0: Mitgliederseite, Ansicht der gespeicherten Noten: Auswahl «1 Seite» (gross, im Querformat etwa zwei Bildschirme hoch) oder «2 Seiten» nebeneinander, gemerkt pro Hoch- und Querformat (`na_mg_seiten_hoch`, `na_mg_seiten_quer`). Zurückblättern zeigt dieselben Seitenpaare wie Vorblättern.
+
+- 3.1.3: Mitgliederseite, Noten auf dem Gerät speichern: Lässt sich eine PDF nicht gleich laden (OneDrive überlastet, kurzer Unterbruch), versucht es die Seite von selbst nochmals, bevor sie einen Fehler meldet. Die Meldung nennt das Stück und den Fehlercode.
+
+- 3.1.2: Mitgliederseite, Ansicht der gespeicherten Noten: Pfeile links und rechts zeigen, wo man blättert (das ganze Randdrittel ist ein Knopf). Die Leiste verschwindet nur noch über «Vollbild», dabei bleiben «Schliessen» und ☰ (Leiste einblenden) sichtbar.
+
+- 3.1.1: «Programm vorschlagen»: Bei jedem Stück legt «Ins Konzert» nur dieses Stück ins Programm. Der Vorschlag bleibt dabei offen, mehrere Stücke werden nacheinander kopiert. Der Knopf für den ganzen Vorschlag heisst jetzt «Alle … Stücke ins Konzert».
+
+- 3.1.0: Stimmenerkennung und Editor (getestet mit dem Marsch «Arsenal», 20 A3-Seiten, jetzt alle 20 Stimmen richtig): «Eb Cornet» = Es-Sopran, römische Ziffern aus «|», «Il», «I1» gelesen (Bariton/Posaune I/II), «Bass»-Lesefehler, «Timp» = Percussion, schwach gelesene kurze Instrumentennamen links oben zählen (als unsicher). Fortsetzung über Seiten nur noch bei passender Beschriftung: Percussion I und II oder Timp und Percussion werden nicht mehr zusammengehängt. Editor: Speichern-Leiste oben, «Zurück»/«Weiter» oben bei den Werkzeugen der Grossansicht, Drehen sofort sichtbar (mehrmals tippen geht, gelesen wird erst danach), Stimmen-Auswahl als grosse Liste in Spalten (ohne Scrollen, auf kleinen Bildschirmen die normale Liste). Bereits erkannte Stücke mit «Neu erkennen» neu lesen
+
+- 3.0.2: Stimmenerkennung: A3-Querblätter mit zwei Stimmen nebeneinander werden zuverlässiger erkannt und geteilt (feinere Auflösung, auch dünne Notenlinien, Falz oder Schatten in der Mitte, Stimmen links und rechts auf unterschiedlicher Höhe); bereits erkannte Stücke mit «Neu erkennen» neu lesen. Grossansicht im Editor zeigt die ganze Seite (Partituren wurden unten abgeschnitten)
+
+- 3.0.1: Programm nach Motto vorschlagen kennt viel mehr Stichwörter: 110 statt 57 Themen, rund 16 000 Einträge (Mottowörter, Titel, Komponisten, Interpreten). Neu sind z. B. Frankreich, Skandinavien, Asien, Neunzigerjahre, Aktuelle Hits, Zwanzigerjahre, Country, Gospel, Beatles, Elvis, Harry Potter, Brass-Band-Originalwerke, Gegensätze, Heimat, Neujahr und Ostern. Wörter, die nur im Motto zählen, stehen neu im Feld `k`; Namen wie «Tom Jones» gelten auch im Titel.
+- 3.0.0:
+  - **Programm nach Motto vorschlagen** (Module `motto.js` und `motto-themen.js`): im Konzert Motto und Dauer eingeben, die App stellt aus dem eigenen Archiv ein Programm zusammen und sagt bei jedem Stück, weshalb es passt. Auf Wunsch nach Schwierigkeit und Genre; kürzlich gespielte oder anderswo eingeplante Stücke bleiben weg. Stücke lassen sich ersetzen, verschieben und ergänzen, bevor sie ins Konzert kommen. Ohne KI und ohne Internet: 57 hinterlegte Themen mit bekannten Titeln und Komponisten, dazu die Wörter des Mottos in Titel, Komponist, Genre und Bemerkungen. Das Motto wird beim Konzert gespeichert (`concerts[Name].mo`).
+  - **Noten ohne Internet:** Mitglieder speichern auf der Mitgliederseite die Noten ihrer Stimme auf dem Tablet oder Handy (`js/mitglieder-offline.js`) und öffnen sie ohne Verbindung in einer Vollbild-Ansicht: Blättern durch Tippen, Wischen oder Pedal, zwei Seiten im Querformat, Stück direkt wählen, Bildschirm bleibt an. `mitglieder-sw.js` hält dafür die Seite selbst bereit, aber erst, wenn jemand etwas speichert, und nur für `mitglieder.html`. Die Linkliste enthält neu pro PDF ein Kennzeichen der Fassung (`h`), damit die Seite geänderte Noten erkennt; dafür ein Konzert einmal neu freigeben. Die PDFs lädt die Seite über den Besucher-Zugang der OneDrive-Webseite, den Microsoft nicht dokumentiert; fällt er weg oder liegt das Archiv in SharePoint, führt die Seite über «Herunterladen» und «Datei wählen».
 - 2.39.0: Umsetzung des Prüfberichts.
   - **Nichts geht mehr verloren:** Umbenennen und Löschen ändern die Angaben erst, wenn OneDrive mitgemacht hat; ein abgebrochenes Umbenennen bringt die App beim nächsten Einlesen in Ordnung. Ohne Internet versucht sie das Speichern von selbst weiter. Warnung beim Schliessen der Seite und beim Verlassen von Dialogen mit Eingaben. Tägliche Sicherung der Angaben in `_app/sicherung-JJJJ-MM-TT.json` (Modul `sicherung.js`) mit «Zurückholen» in den Einstellungen; fehlt `_notenarchiv.json` oder ist sie beschädigt, wird nichts überschrieben. Bei abgelaufener Anmeldung bleiben Eingaben erhalten.
   - **Neu** (Modul `pflege.js`): PDF umbenennen oder ersetzen, Genre umbenennen und löschen, zwei Stücke zusammenführen, Liste für Excel und zum Drucken. Im Konzert «Freigabe zurückziehen». Ablaufdatum des GitHub-Tokens mit Erinnerung; misslungenes Veröffentlichen wird nachgeholt.

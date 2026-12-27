@@ -46,9 +46,11 @@ function fuzzyFix(raw){
   return w});
 }
 // eingebaute Erkennung für Brass Band; liefert einen Schlüssel aus BES_BB oder null
+// römische Nummern, wie die Texterkennung sie liest: «|», «l», «1» und Mischungen davon als I, II, III (z. B. «Il», «I1» = II)
+const romanTok=s=>String(s).replace(/(^|\s)([|Il1!]{1,3})(?=\s|$)/g,(m,a,b)=>a+'I'.repeat(b.length));
 function matchVoice(raw){
- raw=fuzzyFix(String(raw).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Seitenzahl «- 2 -» ist keine Stimmennummer
- const t=' '+raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/Ü/g,'U').replace(/COMET/g,'CORNET').replace(/TROMP/g,'CORNET TROMP').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
+ raw=fuzzyFix(romanTok(raw).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Seitenzahl «- 2 -» ist keine Stimmennummer
+ const t=' '+raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/Ü/g,'U').replace(/COMET/g,'CORNET').replace(/TROMP/g,'CORNET TROMP').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').replace(/ BASE /g,' BASS ').replace(/ B0 /g,' BB ')+' ';
  const has=w=>t.includes(' '+w);
  const ord=()=>/ (2|2ND|ND|2D|ZND|IND|II|SECOND|ZWEITE)/.test(t)?2:/ (3|3RD|RD|III|THIRD|DRITTE)/.test(t)?3:/ (1|1ST|IST|LST|ST|I|FIRST|ERSTE)/.test(t)?1:0;
  if(/ (FULL )?SCORE|PARTITUR|DIREKTION|CONDUCTOR/.test(t))return'sc';
@@ -59,18 +61,18 @@ function matchVoice(raw){
  if(has('PISTON'))return/ IN (ES|EB) /.test(t)?'sop':ord()===2?'c2':ord()===3?'c3':'solo';
  if(has('TUBA'))return/ IN (B|BB) /.test(t)?'bb':'eb';
  if(has('EUPHON'))return'eu';
- if(has('TIMPAN')||has('PAUKE')||has('PERCUS')||has('SCHLAG')||has('DRUM')||has('GLOCKEN')||has('XYLO')||has('MARIMBA')||has('VIBRA'))return'pc';
+ if(has('TIMP')||has('PAUKE')||has('PERCUS')||has('SCHLAG')||has('DRUM')||has('GLOCKEN')||has('XYLO')||has('MARIMBA')||has('VIBRA'))return'pc';
  if(/BASS ?TROM|BASS ?POSAUN/.test(t))return'bt';
  if(has('TROMB')||has('POSAUN'))return ord()===2?'t2':'t1';
  if(has('BARIT'))return ord()===2?'b2':'b1';
- if(has('CORNET')||has('KORNET')){if(has('SOLO'))return'solo';if(/ IN (ES|EB) /.test(t))return'sop';const o=ord();return o===2?'c2':o===3?'c3':'solo'}
+ if(has('CORNET')||has('KORNET')){if(/ (E|EB|ES|E FLAT|EFLAT|SOP) CORNET/.test(t)||has('SOP '))return'sop';if(has('SOLO'))return'solo';if(/ IN (ES|EB) /.test(t))return'sop';const o=ord();return o===2?'c2':o===3?'c3':'solo'}
  if(/HORN|HOM |HORM/.test(t)){if(has('SOLO'))return'hs';return ord()===2?'h2':'h1'}
  if(/BASS|BAS5/.test(t)){if(/ IN (B|BB) /.test(t))return'bb';if(/ IN (ES|EB) /.test(t))return'eb';const q=t.match(/ (\S+) BAS/);const c=q?q[1][0]:'';return c==='B'||c==='8'?'bb':'eb'}
  return null;
 }
 // musste die Erkennung raten? (Nummer oder Stimmung fehlt)
 function isUnsure(raw,v){
- const t=' '+raw.toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
+ const t=' '+romanTok(raw).toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
  if(v==='solo')return!/ SOLO /.test(t)&&!/ (1|1ST|IST|FIRST) /.test(t);
  if(['h1','t1','b1'].includes(v))return!/ (1|1ST|IST|LST|FIRST|ERSTE|I) /.test(t);
  if(v==='eb')return!/ (E|EB|ES|E FLAT|EFLAT|EP)( |-)?BAS| IN (ES|EB) /.test(t);
@@ -183,22 +185,26 @@ async function analyzePage(P,wi,fix){
  else T=await run(fix);
  for(const k of['base','fix','rot','w','h','paper','lines','H','wh','th','mid','probe'])P[k]=T[k];P.err=false;P.big=null;
  P.sx=fix===undefined&&!P.hx&&P.split!==false?await gutter(page,P.rot):null}
-// Zwei Stimmen nebeneinander auf einem Querblatt (z. B. 2× A4 auf A3)? Liefert die Lage der weissen Mittelspalte
-// (Anteil der Breite) oder null. Bedingung: Querformat, leere Spalte bei 38–62 %, Notensysteme links und rechts,
-// aber keine, die über die ganze Breite gehen (sonst ist es eine Partitur im Querformat).
+// Zwei Stimmen nebeneinander auf einem Querblatt (z. B. 2× A4 auf A3)? Liefert die Lage der Mittelspalte (Anteil der
+// Breite) oder null. Bedingung: Querformat, links und rechts je mehrere Notenlinien, und zwischen 35 und 65 % eine Spalte,
+// in der die Notenlinien unterbrochen sind. Ein Falz oder Schatten in der Mitte (schmale dunkle Linie) stört nicht.
+// Eine Partitur im Querformat, deren Notenlinien über die ganze Breite gehen, wird nicht geteilt.
 async function gutter(page,rot){const v1=page.getViewport({scale:1,rotation:rot});if(v1.width<v1.height*1.2)return null;
- const c=await renderTo(page,rot,900/v1.width),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,col=new Uint32Array(W);
- let both=0,full=0;
- for(let y=0;y<H;y++){let l=0,r=0;for(let x=0;x<W;x++){if(d[(y*W+x)*4]<160){col[x]++;if(x<W/2)l++;else r++}}
-  if(l>W*.5*.4&&r>W*.5*.4)both++;if(l>W*.5*.97&&r>W*.5*.97)full++}
- if(both<5)return null;
- let best=-1,bn=1e9;for(let x=Math.round(W*.38);x<=Math.round(W*.62);x++){if(col[x]<bn){bn=col[x];best=x}}
- if(bn>H*.004)return null;
- let a=best,b=best;while(a>0&&col[a-1]<=H*.004)a--;while(b<W-1&&col[b+1]<=H*.004)b++;
- if(b-a<W*.008)return null;
- // durchgehende Systeme: Zeilen, die links und rechts fast ganz schwarz sind und über die Lücke gehen
- if(full>=5)return null;
- return +((a+b)/2/W).toFixed(4)}
+ const c=await renderTo(page,rot,1600/v1.width),W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data,g=new Uint8Array(W*H),h=W>>1;
+ for(let p=0;p<W*H;p++)g[p]=(d[p*4]+d[p*4+1]+d[p*4+2])<600?1:0;
+ // Notenlinien-Zeilen je Hälfte (dünne Linien liegen oft auf zwei Pixelzeilen: Zeile y oder y+1 zählt)
+ const rows=[];let nl=0,nr=0;
+ for(let y=0;y<H-1;y++){let l=0,r=0;const o=y*W;for(let x=0;x<W;x++){if(g[o+x]||g[o+W+x]){if(x<h)l++;else r++}}
+  const L=l>h*.3&&l<h*.97,R=r>h*.3&&r<h*.97;if(L)nl++;if(R)nr++;if(L||R)rows.push(y)}
+ if(nl<5||nr<5)return null;
+ // pro Spalte: wie viele dieser Zeilen sind dort dunkel? In der Mittelspalte fast keine.
+ const x0=Math.round(W*.35),x1=Math.round(W*.65),lim=rows.length*.1,hit=[];
+ for(let x=x0;x<=x1;x++){let n=0;for(const y of rows)if(g[y*W+x]||g[y*W+W+x])n++;hit.push(n<=lim)}
+ // längste freie Strecke, schmale dunkle Stellen (Falz) bis 1 % der Breite überbrücken
+ const gap=Math.max(3,Math.round(W*.01));let best=null,a=-1,last=-1;
+ for(let k=0;k<=hit.length;k++){if(k<hit.length&&hit[k]){if(a<0||k-last>gap+1)a=k;last=k;const w=last-a+1;if(!best||w>best.w)best={a,b:last,w}}}
+ if(!best||best.w<W*.012)return null;
+ return +((x0+(best.a+best.b)/2)/W).toFixed(4)}
 // Seite analysieren und, falls nötig, in zwei Hälften teilen (list: Seitenliste, in die die rechte Hälfte kommt);
 // liefert die zusätzlich entstandene Seite oder null
 async function ntAnalyze(P,wi,list){await analyzePage(P,wi);if(!P.sx)return null;const s=P.sx;P.sx=null;return ntHalve(P,s,wi,list)}
@@ -213,9 +219,12 @@ async function ntBig(P){if(P.big)return P.big;const page=await NT.docs[P.d].pdf.
 function labelsOf(P){
  const labs=[],raws=[];
  for(const l of P.lines||[]){
-  if(l.conf<50||TITLE_RX.test(l.t))continue;
+  if(TITLE_RX.test(l.t))continue;
+  // schwach gelesen: nur ein kurzes Instrumentenwort links oben (z. B. «Timp») zählt, als unsicher
+  const weak=l.conf<50;if(weak&&!(l.conf>=10&&l.n<=2&&l.x0<.15&&l.y0<.2&&/^\p{L}{4,}\.?$/u.test(l.t.replace(/\s/g,''))))continue;
   const y=(l.y0+l.y1)/2,h=l.y1-l.y0,v=l.n<=6?voiceOf(l.t):null;
   if(v)labs.push({v,items:[{v}],t:l.t,y,x:l.x0,h,unsure:l.conf<70||isUnsure(l.t,v)});
+  else if(weak)continue;
   else{const ch=l.t.replace(/\s/g,''),le=(ch.match(/\p{L}/gu)||[]).length;
    if(l.x0<.15&&l.n<=4&&le>=4&&le/ch.length>=.8&&l.conf>=60&&!/andante|allegro|moderato|tempo|march|marsch|mute|straight|harmon|cup|open|muted|solo$|rit|rall|accel|cresc|dim|tutti|maestoso|lento|vivace|presto|largo|fine|coda|trio|segno|divisi|unis|sempre|poco|molto|legato|staccato|marcato|espress|dolce|swing|fill|break/i.test(l.t))raws.push({t:l.t,y,x:l.x0,h})}
  }
@@ -289,7 +298,11 @@ function resolveDoc(d){
 // Stimmen-Einheiten über Seiten. Seite ohne Beschriftung = Fortsetzung der vorherigen Stimme.
 // Bereich mit Stimme «>» (von Hand) = Fortsetzung. Automatisch Fortsetzung: einziger Bereich oben auf der Seite, gleiche
 // Stimme wie die vorherige, die bis zum Seitenende ging, und gleiche Beschriftung oder kleine Kopfzeile (z. B. «2nd Cornet – 2»).
-const labKey=t=>normLabel(String(t).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Beschriftung ohne Seitenzahl «- 2 -»
+const labKey=t=>normLabel(romanTok(String(t).replace(/[-–]\s*\d+\s*[-–]/g,' ')));   // Beschriftung ohne Seitenzahl «- 2 -»
+// Stimmennummer am Ende der Beschriftung (Percussion I / II, Horn 1 / 2): verschieden = andere Stimme
+const partNo=t=>{const m=labKey(t).match(/ (I{1,3}|IV|[1-4])$/);return m?({I:1,II:2,III:3,IV:4}[m[1]]||+m[1]):0};
+// gleiche Beschriftung, evtl. mit Seitenzahl oder Lesefehler
+const labNear=(a,b)=>{a=labKey(a);b=labKey(b);return a===b||a.includes(b)||b.includes(a)||lev(a,b)<=2};
 const isCont=R=>!!R&&((R.items||[]).length===1&&R.items[0].v==='>'||(!R.manual&&R.cont));
 function buildSegs(){
  const out=[],same=(a,b)=>a.length&&a.length===b.length&&a.every(i=>b.some(j=>j.v===i.v));
@@ -298,7 +311,7 @@ function buildSegs(){
    for(const R of P.regions)R.cont=false;
    if(!P.regions.length){if(cur)cur.parts.push({p:pi,y0:0,y1:1});else{cur={parts:[{p:pi,y0:0,y1:1}],items:[],lab:null,r:null};out.push(cur)}continue}
    for(const R of P.regions){const part={p:pi,y0:R.y0,y1:R.y1},last=cur&&cur.parts[cur.parts.length-1];
-    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&(R.small||(R.lab&&cur.lab&&labKey(R.lab)===labKey(cur.lab))))R.cont=true;
+    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&!(R.lab&&cur.lab&&partNo(R.lab)&&partNo(cur.lab)&&partNo(R.lab)!==partNo(cur.lab))&&(R.lab&&cur.lab?labNear(R.lab,cur.lab)&&(R.small||labKey(R.lab)===labKey(cur.lab)):R.small))R.cont=true;
     if(isCont(R)){if(cur)cur.parts.push(part);else{cur={parts:[part],items:[],lab:null,r:null};out.push(cur)}continue}
     cur={parts:[part],items:R.items||[],lab:R.lab,r:R.r};out.push(cur)}}});
  return out}
