@@ -445,3 +445,4 @@ dialog.modlg{width:min(720px,94vw)}
 .modlg .fch{margin-top:8px}.modlg .warn{margin:10px 0}
 .moth{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}.moth select{padding:4px 8px;font-size:13px}
 .it small.mowhy{color:var(--ac)}
+@media(max-width:600px){.modlg .prog .it{flex-wrap:nowrap;gap:6px}.modlg .prog .it>span:not(.grip){flex:1 1 0}}
