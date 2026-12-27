@@ -466,8 +466,8 @@ dialog.modlg{width:min(720px,94vw)}
 .modlg summary{cursor:pointer;color:var(--mu);margin-bottom:8px}.modlg details[open]{margin-bottom:14px}
 .modlg .fch{margin-top:8px}.modlg .warn{margin:10px 0}
 .moth{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}.moth select{padding:4px 8px;font-size:13px}
-.it small.mowhy{color:var(--ac)}
-@media(max-width:600px){.modlg .prog .it{flex-wrap:nowrap;gap:6px}.modlg .prog .it>span:not(.grip){flex:1 1 0}}
+.it small.mowhy{color:var(--ac)}.modlg #busy{bottom:110px;pointer-events:none}
+@media(max-width:600px){.modlg .prog .it{flex-wrap:wrap;gap:6px}.modlg .prog .it>span:not(.grip){flex:1 1 calc(100% - 150px)}.modlg .prog .b{order:9;margin-left:54px}.modlg #busy{bottom:170px}.modlg .it{flex-wrap:wrap}.modlg .moli>span{flex:1 0 100%}}
 
 .stpick{position:fixed;z-index:1000;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 36px rgb(0 0 0 / .18);padding:10px;width:max-content}
 .stpick .top{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}

@@ -61,7 +61,7 @@ function moOrder(l){if(l.length<3)return l;const r=[...l],nimm=f=>{const i=r.fin
 
 /* ---------- Dialog ---------- */
 // MO: {c: Konzert, q: Motto, kw: weitere Stichwörter, min, dif, ns, gen: gewählte Genres, th: Themen, thA: davon selbst erkannt, thN: von Hand entfernt,
-//      pick: vorgeschlagene Stück-IDs (null = noch nicht gesucht), no: abgelehnte IDs, jit: Zufallszuschlag für «Anderer Vorschlag», all: ganze Trefferliste, opt: weitere Wünsche offen}
+//      pick: vorgeschlagene Stück-IDs (null = noch nicht gesucht), no: abgelehnte IDs, jit: Zufallszuschlag für «Anderer Vorschlag», cp: werden gerade einzeln kopiert, all: ganze Trefferliste, opt: weitere Wünsche offen}
 let MO=null;
 const moC=()=>S.C.find(c=>c.name===MO.c);
 const MONS=[['0','Egal'],['1','1 Jahr'],['2','2 Jahre'],['3','3 Jahre'],['5','5 Jahre'],['10','10 Jahre']];
@@ -71,36 +71,41 @@ const moKeep=()=>{for(const[k,i]of[['q','mo_q'],['kw','mo_kw'],['min','mo_min'],
 function moErk(){const n=moThemes(MO.q+' '+MO.kw);for(const t of MO.thA)if(!n.includes(t))MO.th.delete(t);for(const t of n)if(!MO.thN.has(t))MO.th.add(t);MO.thA=new Set(n)}
 const moInfo=r=>{const x=r.x,d=m(x);return[d.composer||nice(x.g),d.dur?fmtDur(d.dur):'ohne Dauer',d.difficulty,r.la?'zuletzt '+r.la.slice(0,4):'nie gespielt'].filter(Boolean).map(esc).join(' · ')};
 const moRow=r=>`${esc(m(r.x).title)}<small>${moInfo(r)}</small>${r.why.length?`<small class="mowhy">Passt zu ${esc(r.why.join(', '))}</small>`:''}`;
-const moLi=r=>`<div class="it"><span>${moRow(r)}</span><button class="b sm" data-a="moAdd" data-v="${esc(r.x.id)}">Hinzufügen</button></div>`;
+const moB1=r=>`<button class="b sm" data-a="moPut" data-v="${esc(r.x.id)}" title="Nur dieses Stück sofort ins Konzert kopieren"${MO.cp.has(r.x.id)?' disabled>Wird kopiert …':'>Ins Konzert'}</button>`;
+const moLi=r=>`<div class="it moli"><span>${moRow(r)}</span><button class="b sm" data-a="moAdd" data-v="${esc(r.x.id)}">In den Vorschlag</button>${moB1(r)}</div>`;
 function moRes(R){const c=moC(),all=new Map([...R.l,...R.f].map(r=>[r.x.id,r]));MO.pick=MO.pick.filter(id=>all.has(id));
  const ps=MO.pick.map(id=>all.get(id)),xs=ps.map(r=>r.x),hat=moHat(c),sum=moSum(xs)+hat,ziel=moZiel(),ohne=xs.filter(x=>!m(x).dur).length,
   more=R.l.filter(r=>!MO.pick.includes(r.x.id)),kurz=ziel&&sum<ziel*.9,o=R.out,
   aus=[[o.neu,'erst kürzlich gespielt oder schon eingeplant'],[o.dif,'zu schwierig'],[o.gen,'anderes Genre'],[o.pdf,'keine PDFs'],[o.sai,'Weihnachten']].filter(e=>e[0]).map(([n,t])=>`${n} (${t})`),
   sm=[...R.l,...R.f].length;
  return`<div class="row sp mt mohd"><h3>Vorschlag</h3>${xs.length?'<button class="b sm" data-a="moMix">Anderer Vorschlag</button>':''}</div>
- ${xs.length?`<p class="mu">${pl(xs.length,'Stück','Stücke')} · ${ohne||hat?'etwa ':''}${fmtTotal(sum)}${ziel?` von ${ziel/60} Min.`:''}${c.items.length?`, mit den ${pl(c.items.length,'Stück','Stücken')} im Programm`:''}${ohne?` (${ohne} ohne Dauer, mit 4 Min. gerechnet)`:''}</p>${pliHtml('m',ps.map(r=>({h:moRow(r),b:'<button class="mini" data-a="moSw" data-v="'+esc(r.x.id)+'" title="Durch ein anderes Stück ersetzen" aria-label="Durch ein anderes Stück ersetzen">⇄</button>',t:'Aus dem Vorschlag entfernen'})))}`
+ ${xs.length?`<p class="mu">${pl(xs.length,'Stück','Stücke')} · ${ohne||hat?'etwa ':''}${fmtTotal(sum)}${ziel?` von ${ziel/60} Min.`:''}${c.items.length?`, mit den ${pl(c.items.length,'Stück','Stücken')} im Programm`:''}${ohne?` (${ohne} ohne Dauer, mit 4 Min. gerechnet)`:''}</p>${pliHtml('m',ps.map(r=>({h:moRow(r),b:moB1(r)+'<button class="mini" data-a="moSw" data-v="'+esc(r.x.id)+'" title="Durch ein anderes Stück ersetzen" aria-label="Durch ein anderes Stück ersetzen">⇄</button>',t:'Aus dem Vorschlag entfernen'})))}`
   :`<p class="mu">${!sm?'Kein Stück im Archiv erfüllt deine Wünsche.':R.l.length?'Der Vorschlag ist leer.':'Kein Stück im Archiv passt erkennbar zu diesem Motto.'}</p>`}
  ${kurz&&!R.free&&xs.length?`<div class="warn"><b>Zu wenig passende Stücke für die gewünschte Dauer.</b> Nimm weitere Themen oder Stichwörter dazu, oder fülle mit den Stücken unten auf.</div>`:''}
  ${aus.length?`<p class="mu">Passend, aber ausgelassen: ${aus.join(', ')}.</p>`:''}
  ${more.length?`<h6>${R.free?'Weitere Stücke':'Passt auch'}</h6>${more.slice(0,MO.all?60:6).map(moLi).join('')}${more.length>6&&!MO.all?`<div class="mt"><button class="b sm" data-a="moAll">Mehr anzeigen (${more.length})</button></div>`:''}`:''}
  ${kurz&&!R.free&&R.f.length?`<h6>Zum Auffüllen, ohne Bezug zum Motto</h6>${R.f.filter(r=>!MO.pick.includes(r.x.id)).slice(0,6).map(moLi).join('')}`:''}`}
 function moDraw(){const d=$('#dlg'),c=moC(),top=d.open?d.scrollTop:0,done=!!MO.pick,R=done?moRate():null,res=done?moRes(R):'',n=done?MO.pick.length:0,rest=MOTTO.filter(e=>!MO.th.has(e.n)).map(e=>e.n).sort(deC.compare);
- d.className='modlg';d.innerHTML=`<h2>Programm vorschlagen</h2><label>Motto<input id="mo_q" value="${esc(MO.q)}" placeholder="z. B. Eine Nacht im Weltall" autocomplete="off"></label>
+ const oben=[...d.children].filter(e=>e.id==='busy'||e.id==='toast');d.className='modlg';d.innerHTML=`<h2>Programm vorschlagen</h2><label>Motto<input id="mo_q" value="${esc(MO.q)}" placeholder="z. B. Eine Nacht im Weltall" autocomplete="off"></label>
  <div class="row al"><label class="f1">Dauer in Minuten<input id="mo_min" type="number" min="1" max="300" inputmode="numeric" value="${esc(MO.min)}"></label><label class="f1">Schwierigkeit${moSel('mo_dif',[['','Alle'],['Leicht','Nur leicht'],['Mittel','Höchstens mittel']],MO.dif)}</label><label class="f1">Nicht gespielt seit${moSel('mo_ns',MONS,MO.ns)}</label></div>
  <details id="mo_opt"${MO.opt?' open':''}><summary>Weitere Wünsche${MO.gen.size||MO.kw?' (aktiv)':''}</summary><label class="mt">Weitere Stichwörter<input id="mo_kw" value="${esc(MO.kw)}" placeholder="z. B. Rakete, Holst" autocomplete="off"></label><span class="mu">Nur diese Genres (nichts gewählt = alle)</span><div class="row fch mt8">${genres().map(g=>`<button type="button" class="chip ${MO.gen.has(g)?'on':''}" aria-pressed="${MO.gen.has(g)}" data-a="moGen" data-v="${esc(g)}">${esc(nice(g))}</button>`).join('')}</div></details>
  ${done?`<div class="moth"><span class="mu">${MO.th.size?'Themen, nach denen gesucht wird:':MO.q.trim()||MO.kw.trim()?'Zu diesem Motto kennt die App kein Thema. Wähle passende dazu:':'Ohne Motto. Du kannst auch nur Themen wählen:'}</span><div class="row fch mt8">${[...MO.th].map(t=>`<button type="button" class="chip on" data-a="moTh" data-v="${esc(t)}" title="Thema entfernen">${esc(t)} <span aria-hidden="true">✕</span></button>`).join('')}<select id="mo_th" class="wa" aria-label="Thema hinzufügen"><option value="">Thema hinzufügen …</option>${rest.map(t=>`<option>${esc(t)}</option>`).join('')}</select></div></div>${res}`:''}
- <div class="row dlgb"><button class="b" data-a="dclose">${done?'Schliessen':'Abbrechen'}</button><button class="b${n?'':' p'}" data-a="moGo">${done?'Neu suchen':'Vorschlagen'}</button>${n?`<button class="b p" data-a="moTake">${pl(n,'Stück','Stücke')} ins Konzert</button>`:''}</div>`;
- if(!d.open)d.showModal();d.scrollTop=top;
+ <div class="row dlgb"><button class="b" data-a="dclose">${done?'Schliessen':'Abbrechen'}</button><button class="b${n?'':' p'}" data-a="moGo">${done?'Neu suchen':'Vorschlagen'}</button>${n?`<button class="b p" data-a="moTake">${n>1?`Alle ${n} Stücke`:'1 Stück'} ins Konzert</button>`:''}</div>`;
+ d.append(...oben);if(!d.open)d.showModal();d.scrollTop=top;
  // Der Vorschlag bleibt in MO, beim nächsten Öffnen ist er wieder da: Schliessen muss nicht nachfragen
  d.v0=null}
 const moNeu=()=>{MO.pick=moPick(moRate());MO.all=false};
 PLI.m={mv:'moMv',rm:'moRm',set(o){moKeep();MO.pick=o.map(i=>MO.pick[i]);moDraw()}};
+// Kopien ins Konzert nacheinander, sonst bekämen zwei Stücke dieselbe Nummer
+const moQ=f=>{const p=(moQ.p||Promise.resolve()).then(f);moQ.p=p.catch(()=>{});return p};
+// Motto beim Konzert merken, sobald etwas daraus übernommen wird
+function moMerk(c){const q=MO.q.trim(),o=S.M.concerts[c.name]||(S.M.concerts[c.name]={});if((o.mo||'')===q)return;if(q)o.mo=q;else delete o.mo;c.mo=q;lgK(saveM(),c,q?`Motto: «${q}»`:'Motto entfernt')}
 // Enter sucht, statt den Vorschlag ins Konzert zu übernehmen
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&/^mo_(q|kw|min)$/.test(e.target.id||'')){e.preventDefault();e.stopPropagation();run('moGo')}},true);
 document.addEventListener('input',e=>{if(MO&&/^mo_/.test(e.target.id||''))moKeep()});
 document.addEventListener('change',e=>{if(e.target.id==='mo_th'&&e.target.value){const t=e.target.value;moKeep();MO.th.add(t);MO.thN.delete(t);moNeu();moDraw()}});
 Object.assign(A,{
- moDlg(){const c=cur();if(!c)return;if(!MO||MO.c!==c.name){const ds=c.items.length?Math.ceil(moHat(c)/60):0;MO={c:c.name,q:(S.M.concerts[c.name]||{}).mo||'',kw:'',min:String(Math.max(60,ds)),dif:'',ns:'2',gen:new Set(),th:new Set(),thA:new Set(),thN:new Set(),pick:null,no:new Set(),jit:new Map(),all:false,opt:false}}moDraw();$('#mo_q').focus()},
+ moDlg(){const c=cur();if(!c)return;if(!MO||MO.c!==c.name){const ds=c.items.length?Math.ceil(moHat(c)/60):0;MO={c:c.name,q:(S.M.concerts[c.name]||{}).mo||'',kw:'',min:String(Math.max(60,ds)),dif:'',ns:'2',gen:new Set(),th:new Set(),thA:new Set(),thN:new Set(),pick:null,no:new Set(),jit:new Map(),cp:new Set(),all:false,opt:false}}moDraw();$('#mo_q').focus()},
  moGo(){moKeep();if(MO.min.trim()&&!moZiel())return toast('Bitte die Dauer in ganzen Minuten eingeben, z. B. 60',1);MO.thN=new Set([...MO.thN].filter(t=>MO.thA.has(t)));MO.no=new Set();MO.jit=new Map();moErk();moNeu();moDraw();if(matchMedia('(max-width:900px)').matches){document.activeElement.blur();$('.moth').scrollIntoView()}},
  moTh(t){moKeep();MO.th.delete(t);MO.thN.add(t);moNeu();moDraw()},
  moGen(g){moKeep();if(!MO.gen.delete(g))MO.gen.add(g);if(MO.pick)moNeu();moDraw()},
@@ -112,12 +117,18 @@ Object.assign(A,{
  // nächstbestes passendes Stück mit ähnlicher Dauer an dieselbe Stelle
  moSw(id){moKeep();const R=moRate(),i=MO.pick.indexOf(id),d=moDur(byId(id)),l=R.l.filter(r=>!MO.pick.includes(r.x.id)&&!MO.no.has(r.x.id));if(!l.length)return toast('Es gibt kein weiteres passendes Stück. Nimm Themen oder Stichwörter dazu.',1);
   const v=r=>r.s-Math.abs(moDur(r.x)-d)/90;MO.no.add(id);MO.pick[i]=l.reduce((a,r)=>v(r)>v(a)?r:a).x.id;moDraw()},
- async moTake(){moKeep();const c=moC(),xs=MO.pick.map(byId).filter(Boolean),q=MO.q.trim(),o=S.M.concerts[c.name]||(S.M.concerts[c.name]={});if(!xs.length)return;
-  if((o.mo||'')!==q){if(q)o.mo=q;else delete o.mo;c.mo=q;lgK(saveM(),c,q?`Motto: «${q}»`:'Motto entfernt')}
+ // Nur ein Stück kopieren; der Dialog bleibt offen, damit man weiter auswählen kann
+ moPut(id){moKeep();const M=MO,c=moC(),x=byId(id);if(!c||!x||M.cp.has(id))return;moMerk(c);M.cp.add(id);moDraw();
+  return moQ(async()=>{const d=$('#dlg'),b=$('#busy'),p=b.parentElement,zu=()=>p.append(b),da=()=>d.open&&d.className==='modlg'&&MO===M;
+   // Die Fortschrittsanzeige liegt so lange im Dialog, sonst wäre sie verdeckt
+   if(da()){d.append(b);d.addEventListener('close',zu,{once:true})}
+   try{await addToC(c.name,x);M.pick=(M.pick||[]).filter(i=>i!==id)}
+   finally{M.cp.delete(id);d.removeEventListener('close',zu);zu();if(da()){moKeep();moDraw()}}})},
+ async moTake(){moKeep();const c=moC(),xs=MO.pick.map(byId).filter(Boolean);if(!xs.length)return;moMerk(c);
   $('#dlg').close();
   // bricht das Kopieren ab, bleibt MO stehen: beim nächsten Öffnen fehlen nur noch die übrigen Stücke
-  await addToC(c.name,xs);MO=null}
+  const M=MO;await moQ(()=>addToC(c.name,xs));if(MO===M)MO=null}
 });
 HELP.push({id:'konzert.motto',g:'Konzerte',v:['concerts'],t:'Wie schlägt die App ein Programm vor?',k:'motto thema programm vorschlagen vorschlag zusammenstellen ideen stücke finden passend planen konzertprogramm konzertmotto stichwörter',at:['dialog h2','Programm vorschlagen'],sel:'[data-a="moDlg"]',
  tip:'Motto und Dauer eingeben. Die App sucht im Archiv passende Stücke.',
- txt:`<p>Im Konzert auf <b>Programm vorschlagen</b> tippen, <b>Motto</b> und <b>Dauer</b> eingeben und <b>Vorschlagen</b> wählen. Die App sucht nur im eigenen Archiv.</p><p>Sie erkennt im Motto <b>Themen</b> (z. B. Weltraum, Italien, Film) und sucht sie in Titel, Komponist, Genre und Bemerkungen der Stücke. Unter jedem Stück steht, weshalb es passt. Themen kannst du antippen, um sie zu entfernen, oder weitere hinzufügen.</p><ul><li><b>⇄</b> ersetzt ein Stück, <b>Anderer Vorschlag</b> stellt alles neu zusammen.</li><li>Was in der gewählten Zeit gespielt wurde oder in einem anderen Konzert eingeplant ist, lässt die App weg.</li><li>Erst <b>… ins Konzert</b> kopiert die Stücke ins Programm.</li></ul><p><b>Ein Stück wird nicht gefunden?</b> Schreib beim Stück ein Stichwort in die <b>Bemerkungen</b>, z. B. «Weltraum». Dann passt es künftig zu diesem Thema.</p>`});
+ txt:`<p>Im Konzert auf <b>Programm vorschlagen</b> tippen, <b>Motto</b> und <b>Dauer</b> eingeben und <b>Vorschlagen</b> wählen. Die App sucht nur im eigenen Archiv.</p><p>Sie erkennt im Motto <b>Themen</b> (z. B. Weltraum, Italien, Film) und sucht sie in Titel, Komponist, Genre und Bemerkungen der Stücke. Unter jedem Stück steht, weshalb es passt. Themen kannst du antippen, um sie zu entfernen, oder weitere hinzufügen.</p><ul><li><b>⇄</b> ersetzt ein Stück, <b>Anderer Vorschlag</b> stellt alles neu zusammen.</li><li>Was in der gewählten Zeit gespielt wurde oder in einem anderen Konzert eingeplant ist, lässt die App weg.</li><li><b>Ins Konzert</b> bei einem Stück kopiert nur dieses Stück ins Programm. Der Vorschlag bleibt offen, und du kannst weitere auswählen.</li><li><b>Alle … Stücke ins Konzert</b> kopiert den ganzen Vorschlag.</li></ul><p><b>Ein Stück wird nicht gefunden?</b> Schreib beim Stück ein Stichwort in die <b>Bemerkungen</b>, z. B. «Weltraum». Dann passt es künftig zu diesem Thema.</p>`});

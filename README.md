@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.1.0** (27.12.2026)
+Aktuell: **3.1.1** (27.12.2026)
+
+- 3.1.1: «Programm vorschlagen»: Bei jedem Stück legt «Ins Konzert» nur dieses Stück ins Programm. Der Vorschlag bleibt dabei offen, mehrere Stücke werden nacheinander kopiert. Der Knopf für den ganzen Vorschlag heisst jetzt «Alle … Stücke ins Konzert».
 
 - 3.1.0: Stimmenerkennung und Editor (getestet mit dem Marsch «Arsenal», 20 A3-Seiten, jetzt alle 20 Stimmen richtig): «Eb Cornet» = Es-Sopran, römische Ziffern aus «|», «Il», «I1» gelesen (Bariton/Posaune I/II), «Bass»-Lesefehler, «Timp» = Percussion, schwach gelesene kurze Instrumentennamen links oben zählen (als unsicher). Fortsetzung über Seiten nur noch bei passender Beschriftung: Percussion I und II oder Timp und Percussion werden nicht mehr zusammengehängt. Editor: Speichern-Leiste oben, «Zurück»/«Weiter» oben bei den Werkzeugen der Grossansicht, Drehen sofort sichtbar (mehrmals tippen geht, gelesen wird erst danach), Stimmen-Auswahl als grosse Liste in Spalten (ohne Scrollen, auf kleinen Bildschirmen die normale Liste). Bereits erkannte Stücke mit «Neu erkennen» neu lesen
 
