@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.1.3** (27.12.2026)
+Aktuell: **3.2.0** (27.12.2026)
+
+- 3.2.0: Mitgliederseite, Ansicht der gespeicherten Noten: Auswahl «1 Seite» (gross, im Querformat etwa zwei Bildschirme hoch) oder «2 Seiten» nebeneinander, gemerkt pro Hoch- und Querformat (`na_mg_seiten_hoch`, `na_mg_seiten_quer`). Zurückblättern zeigt dieselben Seitenpaare wie Vorblättern.
 
 - 3.1.3: Mitgliederseite, Noten auf dem Gerät speichern: Lässt sich eine PDF nicht gleich laden (OneDrive überlastet, kurzer Unterbruch), versucht es die Seite von selbst nochmals, bevor sie einen Fehler meldet. Die Meldung nennt das Stück und den Fehlercode.
 

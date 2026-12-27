@@ -106,19 +106,27 @@ const OFF=(()=>{
  const lib=()=>window.pdfjsLib?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';y()};s.onerror=()=>{s.remove();n(new Error('pdf.js'))};document.head.appendChild(s)});
  let V=null;
  async function view(files,at){if(V||!files.length)return;const back=document.activeElement;const el=document.createElement('div');el.id='mgv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Noten');
-  el.innerHTML=`<div class="mgvb"><button class="b" data-v="x">✕ Schliessen</button><select aria-label="Stück wählen"${files.length<2?' hidden':''}>${files.map((f,i)=>`<option value="${i}">${f.nr?f.nr+'. ':''}${E(f.t)}</option>`).join('')}</select><span class="f1"></span><span class="mgvn" aria-live="polite"></span><button class="b" data-v="f" title="Leiste ausblenden, mehr Platz für die Noten">${SV(I.full,16)}<i>Vollbild</i></button></div>
+  el.innerHTML=`<div class="mgvb"><button class="b" data-v="x">✕ Schliessen</button><select aria-label="Stück wählen"${files.length<2?' hidden':''}>${files.map((f,i)=>`<option value="${i}">${f.nr?f.nr+'. ':''}${E(f.t)}</option>`).join('')}</select><span class="f1"></span><span class="mgvn" aria-live="polite"></span><div class="mgvg" role="group" aria-label="Seiten auf dem Bildschirm"><button data-v="1" title="Eine Seite, so gross wie möglich">1 Seite</button><button data-v="2" title="Zwei Seiten nebeneinander">2 Seiten</button></div><button class="b" data-v="f" title="Leiste ausblenden, mehr Platz für die Noten">${SV(I.full,16)}<i>Vollbild</i></button></div>
    <div class="mgvs"><div class="mgvp"><p>Wird geöffnet …</p></div><button class="mgvz mgvl" data-v="p" aria-label="Zurückblättern" title="Zurückblättern" disabled><i>${SV(I.l,26)}</i></button><button class="mgvz mgvr" data-v="n" aria-label="Weiterblättern" title="Weiterblättern" disabled><i>${SV(I.r,26)}</i></button></div>
    <div class="mgvm"><button data-v="f" aria-label="Leiste einblenden" title="Leiste einblenden">${SV(I.menu,20)}</button><button data-v="x">✕ Schliessen</button></div>`;
   el.tabIndex=-1;document.body.appendChild(el);document.documentElement.classList.add('mgvo');
   V={el,files,f:at,p:1,docs:new Map(),pages:new Map(),go:0,back,shown:[]};const st=el.querySelector('.mgvs'),selc=el.querySelector('select');
   history.pushState({mgv:1},'',location.href);el.focus({preventScroll:true});
-  selc.onchange=()=>{V.f=+selc.value;V.p=1;show();selc.blur()};
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){const k=b.dataset.v;if(k==='x')return history.back();if(k==='f'){el.classList.toggle('mgvf');V.pages.clear();el.focus({preventScroll:true});return show()}
-    if(V.sw||zoomed())return;if(e.detail)el.focus({preventScroll:true});return turn(k==='n'?1:-1)}});
+  selc.onchange=()=>{V.f=+selc.value;V.p=1;V.end=0;show();selc.blur()};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){const k=b.dataset.v;if(k==='x')return history.back();if(k==='1'||k==='2'){setTwo(k);V.p=V.shown[0]||1;V.pages.clear();el.focus({preventScroll:true});return show()}if(k==='f'){V.p=V.shown[0]||V.p;el.classList.toggle('mgvf');V.pages.clear();el.focus({preventScroll:true});return show()}
+    if(V.sw||zoomed())return;if(e.detail)el.focus({preventScroll:true});return turn(k==='n'?1:-1)}
+   // auch neben dem Pfeil: das äussere Drittel blättert
+   const h=!V.sw&&!zoomed()&&e.target.closest('.mgvs')?side(e.clientX):0;if(h)turn(h)});
+  st.addEventListener('mousemove',e=>{const h=side(e.clientX);st.classList.toggle('mgvhl',h<0);st.classList.toggle('mgvhr',h>0)});st.addEventListener('mouseleave',()=>st.classList.remove('mgvhl','mgvhr'));
+  st.querySelector('.mgvp').addEventListener('scroll',ends,{passive:true});
   let t0=null;st.addEventListener('touchstart',e=>{t0=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;V.sw=0},{passive:true});
   st.addEventListener('touchmove',e=>{if(e.touches.length>1)t0=null},{passive:true});
   st.addEventListener('touchend',e=>{if(!t0||zoomed())return;const t=e.changedTouches[0],dx=t.clientX-t0[0],dy=t.clientY-t0[1];t0=null;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){V.sw=1;setTimeout(()=>{if(V)V.sw=0},400);turn(dx<0?1:-1)}},{passive:true});
   awake();show()}
+ const side=x=>x>innerWidth*.67?1:x<innerWidth*.33?-1:0;
+ // Eine oder zwei Seiten nebeneinander: gemerkt pro Lage des Geräts (quer: ohne Wahl zwei, hoch: eine)
+ const wideV=()=>{const[w,h]=box();return w>h*1.15},twoK=()=>'na_mg_seiten_'+(wideV()?'quer':'hoch');
+ const two=()=>{let v='';try{v=localStorage.getItem(twoK())||''}catch{}v=v||V[twoK()]||'';return v?v==='2':wideV()},setTwo=k=>{V[twoK()]=k;try{localStorage.setItem(twoK(),k)}catch{}};
  const zoomed=()=>!!(window.visualViewport&&visualViewport.scale>1.05);
  // Bildschirm bleibt an, solange die Noten offen sind
  async function awake(){try{if(V&&navigator.wakeLock&&document.visibilityState==='visible'){const w=await navigator.wakeLock.request('screen');if(V)V.wake=w;else w.release()}}catch{}}
@@ -128,30 +136,39 @@ const OFF=(()=>{
  // Tasten; Blätterpedale melden sich als Pfeil- oder Bild-Tasten
  addEventListener('keydown',e=>{if(!V||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   if(['ArrowRight','ArrowDown','PageDown'].includes(k)||(k===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();turn(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();turn(-1)}else if(k==='Escape'){e.preventDefault();history.back()}});
- let rz=0;addEventListener('resize',()=>{if(!V||zoomed())return;clearTimeout(rz);rz=setTimeout(()=>{if(V){V.pages.clear();show()}},200)});
+ let rz=0;addEventListener('resize',()=>{if(!V||zoomed())return;clearTimeout(rz);rz=setTimeout(()=>{if(V){V.p=V.shown[0]||V.p;V.pages.clear();show()}},200)});
  // höchstens drei PDFs gleichzeitig offen halten
  function doc(i){const v=V;let p=v.docs.get(i);if(p)v.docs.delete(i);else p=(async()=>{await lib();const b=await tx(['f'],'readonly',s=>s.get(v.files[i].id));if(!b)throw new Error('fehlt');return pdfjsLib.getDocument({data:new Uint8Array(b),isEvalSupported:false}).promise})();
   v.docs.set(i,p);p.catch(()=>v.docs.delete(i));
   if(v.docs.size>3){const k=v.docs.keys().next().value;const o=v.docs.get(k);v.docs.delete(k);for(const q of[...v.pages.keys()])if(q.startsWith(k+':'))v.pages.delete(q);o.then(x=>x.destroy()).catch(()=>{})}
   return p}
  const box=()=>{const s=V.el.querySelector('.mgvs');return[s.clientWidth,s.clientHeight]};
- // Seiten, die ab p nebeneinander stehen: im Querformat zwei Hochformat-Seiten desselben Stücks
- async function spread(d,p){const[w,h]=box(),a=(await d.getPage(p)).getViewport({scale:1});if(w<h*1.15||a.width>a.height||p>=d.numPages)return[p];const b=(await d.getPage(p+1)).getViewport({scale:1});return b.width>b.height?[p]:[p,p+1]}
+ // Aufteilung eines PDFs auf Bildschirme, immer ab Seite 1 gezählt, damit vor- und zurückblättern dieselben Paare zeigt:
+ // [[1,2],[3,4],[5]]; Querformat-Seiten stehen allein
+ async function layout(d){if(!d.mgw)d.mgw=await Promise.all(Array.from({length:d.numPages},async(_,i)=>{const a=(await d.getPage(i+1)).getViewport({scale:1});return a.width>a.height}));
+  const o=[],t=two();for(let p=1;p<=d.numPages;p++)if(t&&p<d.numPages&&!d.mgw[p-1]&&!d.mgw[p])o.push([p,++p]);else o.push([p]);return o}
+ // n: Seiten nebeneinander. Eine Hochformat-Seite allein im Querformat: gross, etwa zwei Bildschirme hoch, blättert zuerst in der Seite nach unten
  function draw(i,d,p,n){const key=`${i}:${p}:${n}`,v=V;let c=v.pages.get(key);if(c)return c;
-  c=(async()=>{const pg=await d.getPage(p),a=pg.getViewport({scale:1}),[w,h]=box(),z=Math.min(w/n/a.width,h/a.height),q=Math.min((devicePixelRatio||1)*1.5,Math.sqrt(8e6/(a.width*a.height*z*z))),vp=pg.getViewport({scale:z*q}),cv=document.createElement('canvas');
+  c=(async()=>{const pg=await d.getPage(p),a=pg.getViewport({scale:1}),[w,h]=box(),tall=!two()&&wideV()&&a.width<=a.height,z=tall?Math.min((w-16)/a.width,h*1.9/a.height):Math.min(w/n/a.width,h/a.height),q=Math.min((devicePixelRatio||1)*1.5,Math.sqrt(8e6/(a.width*a.height*z*z))),vp=pg.getViewport({scale:z*q}),cv=document.createElement('canvas');
    cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);cv.style.width=Math.floor(a.width*z)+'px';cv.style.height=Math.floor(a.height*z)+'px';await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;return cv})();
   v.pages.set(key,c);c.catch(()=>v.pages.delete(key));while(v.pages.size>6)v.pages.delete(v.pages.keys().next().value);return c}
+ // Pfeile nur, wo es weitergeht
+ function ends(){const v=V;if(!v||!v.shown.length)return;const s=v.el.querySelector('.mgvp'),up=s.scrollTop>4,dn=s.scrollTop<s.scrollHeight-s.clientHeight-4;
+  v.el.querySelector('.mgvl').disabled=!v.f&&v.shown[0]===1&&!up;v.el.querySelector('.mgvr').disabled=v.f===v.files.length-1&&v.shown[v.shown.length-1]===v.n&&!dn}
  async function show(){const v=V,go=++v.go,i=v.f,st=v.el.querySelector('.mgvp');
-  try{const d=await doc(i);if(V!==v||go!==v.go)return;if(v.p<0||v.p>d.numPages)v.p=d.numPages;const ps=await spread(d,v.p),cs=await Promise.all(ps.map(p=>draw(i,d,p,ps.length)));if(V!==v||go!==v.go)return;
-   v.shown=ps;v.n=d.numPages;st.replaceChildren(...cs);v.el.querySelector('select').value=i;v.el.querySelector('.mgvn').textContent=`${ps.join('–')} / ${d.numPages}`;
-   v.el.querySelector('.mgvl').disabled=!i&&ps[0]===1;v.el.querySelector('.mgvr').disabled=i===v.files.length-1&&ps[ps.length-1]===d.numPages;
+  try{const d=await doc(i);if(V!==v||go!==v.go)return;if(v.p<0||v.p>d.numPages)v.p=d.numPages;const ls=await layout(d),ps=ls.find(x=>x.includes(v.p))||ls[0],cs=await Promise.all(ps.map(p=>draw(i,d,p,ps.length)));if(V!==v||go!==v.go)return;
+   v.shown=ps;v.p=ps[0];v.n=d.numPages;st.replaceChildren(...cs);v.y=null;st.scrollTop=v.end?st.scrollHeight:0;v.end=0;const t2=two();for(const b of v.el.querySelectorAll('.mgvg button'))b.setAttribute('aria-pressed',String((b.dataset.v==='2')===t2));v.el.querySelector('select').value=i;v.el.querySelector('.mgvn').textContent=`${ps.join('–')} / ${d.numPages}`;
+   ends();
    // nächste Seite schon zeichnen, damit das Umblättern sofort geht
-   const nx=ps[ps.length-1]+1;if(nx<=d.numPages){const a=await spread(d,nx);if(V===v&&go===v.go)a.forEach(p=>draw(i,d,p,a.length))}else if(i+1<v.files.length){const e=await doc(i+1);if(V!==v||go!==v.go)return;const a=await spread(e,1);if(V===v&&go===v.go)a.forEach(p=>draw(i+1,e,p,a.length))}}
+   const nx=ps[ps.length-1]+1;if(nx<=d.numPages){const a=ls.find(x=>x.includes(nx));if(V===v&&go===v.go)a.forEach(p=>draw(i,d,p,a.length))}else if(i+1<v.files.length){const e=await doc(i+1);if(V!==v||go!==v.go)return;const a=(await layout(e))[0];if(V===v&&go===v.go)a.forEach(p=>draw(i+1,e,p,a.length))}}
   catch(e){console.warn(e);if(V===v&&go===v.go&&!v.shown.length)st.innerHTML='<p>Diese PDF lässt sich nicht öffnen. Bitte die Noten vom Gerät löschen und neu speichern.</p>';else if(V===v&&go===v.go&&v.f!==v.sf){v.shown=[1];v.n=1;st.innerHTML='<p>Diese PDF lässt sich nicht öffnen.</p>'}}
   if(V===v&&go===v.go)v.sf=v.f}
  function turn(d){const v=V;if(!v||!v.shown.length)return;const a=v.shown[0],b=v.shown[v.shown.length-1];
-  if(d>0){if(b<v.n)v.p=b+1;else if(v.f<v.files.length-1){v.f++;v.p=1}else return}
-  else if(a>1)v.p=Math.max(1,a-v.shown.length);else if(v.f){v.f--;v.p=-1}else return;
+  // grosse Seite: zuerst innerhalb der Seite weiter
+  const s=v.el.querySelector('.mgvp'),max=s.scrollHeight-s.clientHeight,y=v.y!=null&&Date.now()-v.yt<500?v.y:s.scrollTop;
+  if(max>4&&(d>0?y<max-4:y>4)){v.y=Math.max(0,Math.min(max,y+d*s.clientHeight*.9));v.yt=Date.now();s.scrollTo({top:v.y,behavior:'smooth'});return}
+  if(d>0){if(b<v.n)v.p=b+1;else if(v.f<v.files.length-1){v.f++;v.p=1}else return;v.end=0}
+  else{if(a>1)v.p=a-1;else if(v.f){v.f--;v.p=-1}else return;v.end=1}
   show()}
  return{init,list,keep,sync,card,orphans,ok:ok&&!emb,saved:n=>sets.some(x=>x.k===n),any:()=>sets.length>0,has:u=>!!fileOf(u)||!!(cc&&cv&&(x=>x&&x.man&&x.files.some(f=>!f.nr)&&cv.s.some(s=>s.u===u))(setOf(cc,cv))),
   set net(v){net=v},get net(){return net},set redraw(f){redraw=f}}})();
