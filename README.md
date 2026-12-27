@@ -14,6 +14,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Unter jedem Stück steht, ob die Stimmen bereit sind.
+- **Programm vorschlagen:** zu einem Motto (z. B. «Eine Nacht im Weltall») passende Stücke aus dem Archiv in der gewünschten Konzertlänge
 - **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
 - **Für Mitglieder freigeben:** ein Knopf pro Konzert kopiert geänderte Noten, erstellt die Mappen und aktualisiert die Mitgliederseite. Dabei entsteht der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Das Konzert zeigt, welchen Stand die Mitglieder sehen und welche Änderungen noch nicht freigegeben sind. Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
@@ -106,6 +107,7 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Bekannte Grenzen
 
+- «Programm vorschlagen» erkennt den Bezug zum Motto nur an Titel, Komponist, Genre und Bemerkungen. Sagt davon nichts etwas über das Thema aus, hilft ein Stichwort in den Bemerkungen des Stücks.
 - «Angaben suchen»: Schwierigkeit und Dauer findet die Online-Suche vor allem bei bekannten Blasorchester-Werken, bei Brass-Band-Arrangements oft nicht. Die Dauer aus einer Aufnahme kann vom eigenen Arrangement abweichen.
 - Die Vorschläge aus Datei- und Ordnernamen erwarten ein Muster wie `Titel_Komponist arr. Arrangeur_Stimme.pdf` (Erkennung in `parseName`, `js/core/util.js`).
 - Auf dem iPhone verhindern manchmal Cookie-Einstellungen oder In-App-Browser die Anmeldung. Dann den Link direkt in Safari öffnen.
@@ -115,8 +117,10 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.38.0** (22.12.2026)
+Aktuell: **3.0.0** (27.12.2026)
 
+- 3.0.0:
+  - **Programm nach Motto vorschlagen** (Module `motto.js` und `motto-themen.js`): im Konzert Motto und Dauer eingeben, die App stellt aus dem eigenen Archiv ein Programm zusammen und sagt bei jedem Stück, weshalb es passt. Auf Wunsch nach Schwierigkeit und Genre; kürzlich gespielte oder anderswo eingeplante Stücke bleiben weg. Stücke lassen sich ersetzen, verschieben und ergänzen, bevor sie ins Konzert kommen. Ohne KI und ohne Internet: 57 hinterlegte Themen mit bekannten Titeln und Komponisten, dazu die Wörter des Mottos in Titel, Komponist, Genre und Bemerkungen. Das Motto wird beim Konzert gespeichert (`concerts[Name].mo`).
 - 2.39.0: Umsetzung des Prüfberichts.
   - **Nichts geht mehr verloren:** Umbenennen und Löschen ändern die Angaben erst, wenn OneDrive mitgemacht hat; ein abgebrochenes Umbenennen bringt die App beim nächsten Einlesen in Ordnung. Ohne Internet versucht sie das Speichern von selbst weiter. Warnung beim Schliessen der Seite und beim Verlassen von Dialogen mit Eingaben. Tägliche Sicherung der Angaben in `_app/sicherung-JJJJ-MM-TT.json` (Modul `sicherung.js`) mit «Zurückholen» in den Einstellungen; fehlt `_notenarchiv.json` oder ist sie beschädigt, wird nichts überschrieben. Bei abgelaufener Anmeldung bleiben Eingaben erhalten.
   - **Neu** (Modul `pflege.js`): PDF umbenennen oder ersetzen, Genre umbenennen und löschen, zwei Stücke zusammenführen, Liste für Excel und zum Drucken. Im Konzert «Freigabe zurückziehen». Ablaufdatum des GitHub-Tokens mit Erinnerung; misslungenes Veröffentlichen wird nachgeholt.

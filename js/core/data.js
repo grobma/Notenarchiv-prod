@@ -27,7 +27,7 @@ function mergeM(mine,base,theirs,cf=[]){const o={};for(const k of['pieces','conc
    const w=k==='pieces'?q=>({title:id.slice(id.indexOf('/')+1),...q}):q=>q||{};
    r[id]=mergeO(w(x),w(y),w(z),same0,k==='concerts'?['src','am']:[],(f,m,n)=>cf.push({k,id,f,m,n}))}}
  return o}
-const CFN={title:'Titel',composer:'Komponist',arranger:'Arrangeur',instr:'Besetzung',difficulty:'Schwierigkeit',dur:'Dauer',notes:'Bemerkungen',st:'Stimmen',date:'Datum',order:'Reihenfolge',bes:'Besetzung',tpl:'Vorlagen',acc:'Standardfarbe',inv:'Einladungslink'};
+const CFN={title:'Titel',composer:'Komponist',arranger:'Arrangeur',instr:'Besetzung',difficulty:'Schwierigkeit',dur:'Dauer',notes:'Bemerkungen',st:'Stimmen',date:'Datum',order:'Reihenfolge',mo:'Motto',bes:'Besetzung',tpl:'Vorlagen',acc:'Standardfarbe',inv:'Einladungslink'};
 // Meldung, was beim Zusammenführen überschrieben wurde; Felder ohne Namen (z. B. Favorit, Stand der Mappen) zählen nicht
 const cfText=cf=>cf.filter(c=>CFN[c.f]).map(c=>{const v=c.f==='date'?fmt(c.n):c.f==='dur'?fmtDur(c.n):typeof c.n==='string'?c.n:'',n=c.k==='cfg'?'Einstellungen':`«${c.k==='pieces'?(S.M.pieces[c.id]||{}).title||c.id:c.id}»`;return`${n}, ${CFN[c.f]}${v?` (überschrieben: «${v.length>60?v.slice(0,60)+'…':v}»)`:''}`}).join('; ');
 // Vor dem Schreiben gesperrt, solange die Angaben-Datei fehlt oder beschädigt ist (S.noM, siehe sicherung.js); ohne Kennung nur anlegen, nie überschreiben

@@ -437,3 +437,11 @@ dialog.awd p.mt{margin:14px 0 0;font-size:13px}
 #dlg:not(.wide) .dlgb{position:sticky;bottom:-22px;background:var(--card);padding:12px 0 22px;margin-bottom:-22px;z-index:2}
 #dlg .prog,#drr{margin-top:4px}
 #hfab{transition:transform .2s}#hfab.weg{transform:translateY(90px)}
+/* 3.0.0: Programm nach Motto vorschlagen */
+dialog.modlg{width:min(720px,94vw)}
+.mohd h3{margin:0}.mohd{margin-bottom:8px}
+.modlg h6{margin:16px 0 2px;font-size:12px;color:var(--mu)}
+.modlg summary{cursor:pointer;color:var(--mu);margin-bottom:8px}.modlg details[open]{margin-bottom:14px}
+.modlg .fch{margin-top:8px}.modlg .warn{margin:10px 0}
+.moth{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}.moth select{padding:4px 8px;font-size:13px}
+.it small.mowhy{color:var(--ac)}
