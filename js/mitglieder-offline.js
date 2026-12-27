@@ -7,7 +7,7 @@
 const OFF=(()=>{
  const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const SV=(d,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
- const I={tab:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',ok:'<path d="M20 6 9 17l-5-5"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>'};
+ const I={tab:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',ok:'<path d="M20 6 9 17l-5-5"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>',full:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'};
  const emb=(()=>{try{return /[?&]embed=1/.test(location.search)||window.top!==window.self}catch{return true}})();
  const ok=!!(window.indexedDB&&navigator.serviceWorker&&window.isSecureContext);
  const ios=/iP(ad|hone|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
@@ -96,15 +96,16 @@ const OFF=(()=>{
  /* ---------- Betrachter ---------- */
  const lib=()=>window.pdfjsLib?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';y()};s.onerror=()=>{s.remove();n(new Error('pdf.js'))};document.head.appendChild(s)});
  let V=null;
- async function view(files,at){if(V||!files.length)return;const el=document.createElement('div');el.id='mgv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Noten');
-  el.innerHTML=`<div class="mgvb"><button class="b" data-v="x">✕ Schliessen</button><select aria-label="Stück wählen"${files.length<2?' hidden':''}>${files.map((f,i)=>`<option value="${i}">${f.nr?f.nr+'. ':''}${E(f.t)}</option>`).join('')}</select><span class="f1"></span><span class="mgvn" aria-live="polite"></span><button class="b" data-v="p" aria-label="Zurückblättern">${SV(I.l)}</button><button class="b" data-v="n" aria-label="Weiterblättern">${SV(I.r)}</button></div><div class="mgvs"><p>Wird geöffnet …</p></div>`;
-  document.body.appendChild(el);document.documentElement.classList.add('mgvo');const back=document.activeElement;
+ async function view(files,at){if(V||!files.length)return;const back=document.activeElement;const el=document.createElement('div');el.id='mgv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Noten');
+  el.innerHTML=`<div class="mgvb"><button class="b" data-v="x">✕ Schliessen</button><select aria-label="Stück wählen"${files.length<2?' hidden':''}>${files.map((f,i)=>`<option value="${i}">${f.nr?f.nr+'. ':''}${E(f.t)}</option>`).join('')}</select><span class="f1"></span><span class="mgvn" aria-live="polite"></span><button class="b" data-v="f" title="Leiste ausblenden, mehr Platz für die Noten">${SV(I.full,16)}<i>Vollbild</i></button></div>
+   <div class="mgvs"><div class="mgvp"><p>Wird geöffnet …</p></div><button class="mgvz mgvl" data-v="p" aria-label="Zurückblättern" title="Zurückblättern" disabled><i>${SV(I.l,26)}</i></button><button class="mgvz mgvr" data-v="n" aria-label="Weiterblättern" title="Weiterblättern" disabled><i>${SV(I.r,26)}</i></button></div>
+   <div class="mgvm"><button data-v="f" aria-label="Leiste einblenden" title="Leiste einblenden">${SV(I.menu,20)}</button><button data-v="x">✕ Schliessen</button></div>`;
+  el.tabIndex=-1;document.body.appendChild(el);document.documentElement.classList.add('mgvo');
   V={el,files,f:at,p:1,docs:new Map(),pages:new Map(),go:0,back,shown:[]};const st=el.querySelector('.mgvs'),selc=el.querySelector('select');
-  history.pushState({mgv:1},'',location.href);el.querySelector('[data-v=n]').focus({preventScroll:true});
+  history.pushState({mgv:1},'',location.href);el.focus({preventScroll:true});
   selc.onchange=()=>{V.f=+selc.value;V.p=1;show();selc.blur()};
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){const k=b.dataset.v;return k==='x'?history.back():turn(k==='n'?1:-1)}
-   if(!e.target.closest('.mgvs')||V.sw||zoomed())return;const x=e.clientX/innerWidth;
-   if(x>.6)turn(1);else if(x<.4)turn(-1);else el.classList.toggle('mgvf')});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){const k=b.dataset.v;if(k==='x')return history.back();if(k==='f'){el.classList.toggle('mgvf');V.pages.clear();el.focus({preventScroll:true});return show()}
+    if(V.sw||zoomed())return;if(e.detail)el.focus({preventScroll:true});return turn(k==='n'?1:-1)}});
   let t0=null;st.addEventListener('touchstart',e=>{t0=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;V.sw=0},{passive:true});
   st.addEventListener('touchmove',e=>{if(e.touches.length>1)t0=null},{passive:true});
   st.addEventListener('touchend',e=>{if(!t0||zoomed())return;const t=e.changedTouches[0],dx=t.clientX-t0[0],dy=t.clientY-t0[1];t0=null;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){V.sw=1;setTimeout(()=>{if(V)V.sw=0},400);turn(dx<0?1:-1)}},{passive:true});
@@ -131,10 +132,10 @@ const OFF=(()=>{
   c=(async()=>{const pg=await d.getPage(p),a=pg.getViewport({scale:1}),[w,h]=box(),z=Math.min(w/n/a.width,h/a.height),q=Math.min((devicePixelRatio||1)*1.5,Math.sqrt(8e6/(a.width*a.height*z*z))),vp=pg.getViewport({scale:z*q}),cv=document.createElement('canvas');
    cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);cv.style.width=Math.floor(a.width*z)+'px';cv.style.height=Math.floor(a.height*z)+'px';await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;return cv})();
   v.pages.set(key,c);c.catch(()=>v.pages.delete(key));while(v.pages.size>6)v.pages.delete(v.pages.keys().next().value);return c}
- async function show(){const v=V,go=++v.go,i=v.f,st=v.el.querySelector('.mgvs');
+ async function show(){const v=V,go=++v.go,i=v.f,st=v.el.querySelector('.mgvp');
   try{const d=await doc(i);if(V!==v||go!==v.go)return;if(v.p<0||v.p>d.numPages)v.p=d.numPages;const ps=await spread(d,v.p),cs=await Promise.all(ps.map(p=>draw(i,d,p,ps.length)));if(V!==v||go!==v.go)return;
    v.shown=ps;v.n=d.numPages;st.replaceChildren(...cs);v.el.querySelector('select').value=i;v.el.querySelector('.mgvn').textContent=`${ps.join('–')} / ${d.numPages}`;
-   v.el.querySelector('[data-v=p]').disabled=!i&&ps[0]===1;v.el.querySelector('[data-v=n]').disabled=i===v.files.length-1&&ps[ps.length-1]===d.numPages;
+   v.el.querySelector('.mgvl').disabled=!i&&ps[0]===1;v.el.querySelector('.mgvr').disabled=i===v.files.length-1&&ps[ps.length-1]===d.numPages;
    // nächste Seite schon zeichnen, damit das Umblättern sofort geht
    const nx=ps[ps.length-1]+1;if(nx<=d.numPages){const a=await spread(d,nx);if(V===v&&go===v.go)a.forEach(p=>draw(i,d,p,a.length))}else if(i+1<v.files.length){const e=await doc(i+1);if(V!==v||go!==v.go)return;const a=await spread(e,1);if(V===v&&go===v.go)a.forEach(p=>draw(i+1,e,p,a.length))}}
   catch(e){console.warn(e);if(V===v&&go===v.go&&!v.shown.length)st.innerHTML='<p>Diese PDF lässt sich nicht öffnen. Bitte die Noten vom Gerät löschen und neu speichern.</p>';else if(V===v&&go===v.go&&v.f!==v.sf){v.shown=[1];v.n=1;st.innerHTML='<p>Diese PDF lässt sich nicht öffnen.</p>'}}

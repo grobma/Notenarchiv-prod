@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.1.1** (27.12.2026)
+Aktuell: **3.1.2** (27.12.2026)
+
+- 3.1.2: Mitgliederseite, Ansicht der gespeicherten Noten: Pfeile links und rechts zeigen, wo man blättert (das ganze Randdrittel ist ein Knopf). Die Leiste verschwindet nur noch über «Vollbild», dabei bleiben «Schliessen» und ☰ (Leiste einblenden) sichtbar.
 
 - 3.1.1: «Programm vorschlagen»: Bei jedem Stück legt «Ins Konzert» nur dieses Stück ins Programm. Der Vorschlag bleibt dabei offen, mehrere Stücke werden nacheinander kopiert. Der Knopf für den ganzen Vorschlag heisst jetzt «Alle … Stücke ins Konzert».
 
