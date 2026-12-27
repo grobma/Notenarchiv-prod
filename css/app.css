@@ -217,7 +217,9 @@ label.ck input{width:auto}
 .pgh{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .pgh .mini,.stbig .mini{font-size:16px;border:1px solid var(--bd);width:34px;height:34px}
 .pgh .mini.on,.stbig .mini.on,.stbig .b.on{background:var(--ac);border-color:var(--ac);color:var(--onac)}
-.stbar{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding:10px 14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 -6px 18px rgb(0 0 0 / .06)}
+.stbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 6px 18px rgb(0 0 0 / .06)}
+.stturn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.stnav .b{flex:1}
 .stov{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);cursor:pointer;color:inherit;font:inherit}
 .stov:hover{background:var(--soft)}.stov.uns span{color:var(--br)}.stov.miss{cursor:default;color:var(--mu)}.stov.miss:hover{background:none}
 .stprog{height:4px;border-radius:2px;background:var(--soft);margin-bottom:12px;overflow:hidden}.stprog i{display:block;height:100%;background:var(--ac)}
@@ -466,3 +468,12 @@ dialog.modlg{width:min(720px,94vw)}
 .moth{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}.moth select{padding:4px 8px;font-size:13px}
 .it small.mowhy{color:var(--ac)}
 @media(max-width:600px){.modlg .prog .it{flex-wrap:nowrap;gap:6px}.modlg .prog .it>span:not(.grip){flex:1 1 0}}
+
+.stpick{position:fixed;z-index:1000;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 36px rgb(0 0 0 / .18);padding:10px;width:max-content}
+.stpick .top{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.stpick .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 14px;min-width:min(1000px,calc(100vw - 48px))}
+.stpick h5{margin:6px 0 2px;font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.stpick button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:4px 8px;font:inherit;color:inherit;cursor:pointer}
+.stpick .top button{width:auto;border:1px solid var(--bd)}
+.stpick button:hover,.stpick button:focus{background:var(--soft);outline:none}
+.stpick button.on{background:var(--ac);color:var(--onac)}

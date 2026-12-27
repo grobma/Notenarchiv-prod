@@ -46,9 +46,11 @@ function fuzzyFix(raw){
   return w});
 }
 // eingebaute Erkennung für Brass Band; liefert einen Schlüssel aus BES_BB oder null
+// römische Nummern, wie die Texterkennung sie liest: «|», «l», «1» und Mischungen davon als I, II, III (z. B. «Il», «I1» = II)
+const romanTok=s=>String(s).replace(/(^|\s)([|Il1!]{1,3})(?=\s|$)/g,(m,a,b)=>a+'I'.repeat(b.length));
 function matchVoice(raw){
- raw=fuzzyFix(String(raw).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Seitenzahl «- 2 -» ist keine Stimmennummer
- const t=' '+raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/Ü/g,'U').replace(/COMET/g,'CORNET').replace(/TROMP/g,'CORNET TROMP').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
+ raw=fuzzyFix(romanTok(raw).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Seitenzahl «- 2 -» ist keine Stimmennummer
+ const t=' '+raw.toUpperCase().replace(/[ÄÀ]/g,'A').replace(/Ü/g,'U').replace(/COMET/g,'CORNET').replace(/TROMP/g,'CORNET TROMP').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').replace(/ BASE /g,' BASS ').replace(/ B0 /g,' BB ')+' ';
  const has=w=>t.includes(' '+w);
  const ord=()=>/ (2|2ND|ND|2D|ZND|IND|II|SECOND|ZWEITE)/.test(t)?2:/ (3|3RD|RD|III|THIRD|DRITTE)/.test(t)?3:/ (1|1ST|IST|LST|ST|I|FIRST|ERSTE)/.test(t)?1:0;
  if(/ (FULL )?SCORE|PARTITUR|DIREKTION|CONDUCTOR/.test(t))return'sc';
@@ -59,18 +61,18 @@ function matchVoice(raw){
  if(has('PISTON'))return/ IN (ES|EB) /.test(t)?'sop':ord()===2?'c2':ord()===3?'c3':'solo';
  if(has('TUBA'))return/ IN (B|BB) /.test(t)?'bb':'eb';
  if(has('EUPHON'))return'eu';
- if(has('TIMPAN')||has('PAUKE')||has('PERCUS')||has('SCHLAG')||has('DRUM')||has('GLOCKEN')||has('XYLO')||has('MARIMBA')||has('VIBRA'))return'pc';
+ if(has('TIMP')||has('PAUKE')||has('PERCUS')||has('SCHLAG')||has('DRUM')||has('GLOCKEN')||has('XYLO')||has('MARIMBA')||has('VIBRA'))return'pc';
  if(/BASS ?TROM|BASS ?POSAUN/.test(t))return'bt';
  if(has('TROMB')||has('POSAUN'))return ord()===2?'t2':'t1';
  if(has('BARIT'))return ord()===2?'b2':'b1';
- if(has('CORNET')||has('KORNET')){if(has('SOLO'))return'solo';if(/ IN (ES|EB) /.test(t))return'sop';const o=ord();return o===2?'c2':o===3?'c3':'solo'}
+ if(has('CORNET')||has('KORNET')){if(/ (E|EB|ES|E FLAT|EFLAT|SOP) CORNET/.test(t)||has('SOP '))return'sop';if(has('SOLO'))return'solo';if(/ IN (ES|EB) /.test(t))return'sop';const o=ord();return o===2?'c2':o===3?'c3':'solo'}
  if(/HORN|HOM |HORM/.test(t)){if(has('SOLO'))return'hs';return ord()===2?'h2':'h1'}
  if(/BASS|BAS5/.test(t)){if(/ IN (B|BB) /.test(t))return'bb';if(/ IN (ES|EB) /.test(t))return'eb';const q=t.match(/ (\S+) BAS/);const c=q?q[1][0]:'';return c==='B'||c==='8'?'bb':'eb'}
  return null;
 }
 // musste die Erkennung raten? (Nummer oder Stimmung fehlt)
 function isUnsure(raw,v){
- const t=' '+raw.toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
+ const t=' '+romanTok(raw).toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')+' ';
  if(v==='solo')return!/ SOLO /.test(t)&&!/ (1|1ST|IST|FIRST) /.test(t);
  if(['h1','t1','b1'].includes(v))return!/ (1|1ST|IST|LST|FIRST|ERSTE|I) /.test(t);
  if(v==='eb')return!/ (E|EB|ES|E FLAT|EFLAT|EP)( |-)?BAS| IN (ES|EB) /.test(t);
@@ -217,9 +219,12 @@ async function ntBig(P){if(P.big)return P.big;const page=await NT.docs[P.d].pdf.
 function labelsOf(P){
  const labs=[],raws=[];
  for(const l of P.lines||[]){
-  if(l.conf<50||TITLE_RX.test(l.t))continue;
+  if(TITLE_RX.test(l.t))continue;
+  // schwach gelesen: nur ein kurzes Instrumentenwort links oben (z. B. «Timp») zählt, als unsicher
+  const weak=l.conf<50;if(weak&&!(l.conf>=10&&l.n<=2&&l.x0<.15&&l.y0<.2&&/^\p{L}{4,}\.?$/u.test(l.t.replace(/\s/g,''))))continue;
   const y=(l.y0+l.y1)/2,h=l.y1-l.y0,v=l.n<=6?voiceOf(l.t):null;
   if(v)labs.push({v,items:[{v}],t:l.t,y,x:l.x0,h,unsure:l.conf<70||isUnsure(l.t,v)});
+  else if(weak)continue;
   else{const ch=l.t.replace(/\s/g,''),le=(ch.match(/\p{L}/gu)||[]).length;
    if(l.x0<.15&&l.n<=4&&le>=4&&le/ch.length>=.8&&l.conf>=60&&!/andante|allegro|moderato|tempo|march|marsch|mute|straight|harmon|cup|open|muted|solo$|rit|rall|accel|cresc|dim|tutti|maestoso|lento|vivace|presto|largo|fine|coda|trio|segno|divisi|unis|sempre|poco|molto|legato|staccato|marcato|espress|dolce|swing|fill|break/i.test(l.t))raws.push({t:l.t,y,x:l.x0,h})}
  }
@@ -293,7 +298,11 @@ function resolveDoc(d){
 // Stimmen-Einheiten über Seiten. Seite ohne Beschriftung = Fortsetzung der vorherigen Stimme.
 // Bereich mit Stimme «>» (von Hand) = Fortsetzung. Automatisch Fortsetzung: einziger Bereich oben auf der Seite, gleiche
 // Stimme wie die vorherige, die bis zum Seitenende ging, und gleiche Beschriftung oder kleine Kopfzeile (z. B. «2nd Cornet – 2»).
-const labKey=t=>normLabel(String(t).replace(/[-–]\s*\d+\s*[-–]/g,' '));   // Beschriftung ohne Seitenzahl «- 2 -»
+const labKey=t=>normLabel(romanTok(String(t).replace(/[-–]\s*\d+\s*[-–]/g,' ')));   // Beschriftung ohne Seitenzahl «- 2 -»
+// Stimmennummer am Ende der Beschriftung (Percussion I / II, Horn 1 / 2): verschieden = andere Stimme
+const partNo=t=>{const m=labKey(t).match(/ (I{1,3}|IV|[1-4])$/);return m?({I:1,II:2,III:3,IV:4}[m[1]]||+m[1]):0};
+// gleiche Beschriftung, evtl. mit Seitenzahl oder Lesefehler
+const labNear=(a,b)=>{a=labKey(a);b=labKey(b);return a===b||a.includes(b)||b.includes(a)||lev(a,b)<=2};
 const isCont=R=>!!R&&((R.items||[]).length===1&&R.items[0].v==='>'||(!R.manual&&R.cont));
 function buildSegs(){
  const out=[],same=(a,b)=>a.length&&a.length===b.length&&a.every(i=>b.some(j=>j.v===i.v));
@@ -302,7 +311,7 @@ function buildSegs(){
    for(const R of P.regions)R.cont=false;
    if(!P.regions.length){if(cur)cur.parts.push({p:pi,y0:0,y1:1});else{cur={parts:[{p:pi,y0:0,y1:1}],items:[],lab:null,r:null};out.push(cur)}continue}
    for(const R of P.regions){const part={p:pi,y0:R.y0,y1:R.y1},last=cur&&cur.parts[cur.parts.length-1];
-    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&(R.small||(R.lab&&cur.lab&&labKey(R.lab)===labKey(cur.lab))))R.cont=true;
+    if(cur&&!R.manual&&!doc.score&&P.regions.length===1&&R.y0===0&&last.y1===1&&same(R.items||[],cur.items)&&!(R.lab&&cur.lab&&partNo(R.lab)&&partNo(cur.lab)&&partNo(R.lab)!==partNo(cur.lab))&&(R.lab&&cur.lab?labNear(R.lab,cur.lab)&&(R.small||labKey(R.lab)===labKey(cur.lab)):R.small))R.cont=true;
     if(isCont(R)){if(cur)cur.parts.push(part);else{cur={parts:[part],items:[],lab:null,r:null};out.push(cur)}continue}
     cur={parts:[part],items:R.items||[],lab:R.lab,r:R.r};out.push(cur)}}});
  return out}

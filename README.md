@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.0.2** (27.12.2026)
+Aktuell: **3.1.0** (27.12.2026)
+
+- 3.1.0: Stimmenerkennung und Editor (getestet mit dem Marsch «Arsenal», 20 A3-Seiten, jetzt alle 20 Stimmen richtig): «Eb Cornet» = Es-Sopran, römische Ziffern aus «|», «Il», «I1» gelesen (Bariton/Posaune I/II), «Bass»-Lesefehler, «Timp» = Percussion, schwach gelesene kurze Instrumentennamen links oben zählen (als unsicher). Fortsetzung über Seiten nur noch bei passender Beschriftung: Percussion I und II oder Timp und Percussion werden nicht mehr zusammengehängt. Editor: Speichern-Leiste oben, «Zurück»/«Weiter» oben bei den Werkzeugen der Grossansicht, Drehen sofort sichtbar (mehrmals tippen geht, gelesen wird erst danach), Stimmen-Auswahl als grosse Liste in Spalten (ohne Scrollen, auf kleinen Bildschirmen die normale Liste). Bereits erkannte Stücke mit «Neu erkennen» neu lesen
 
 - 3.0.2: Stimmenerkennung: A3-Querblätter mit zwei Stimmen nebeneinander werden zuverlässiger erkannt und geteilt (feinere Auflösung, auch dünne Notenlinien, Falz oder Schatten in der Mitte, Stimmen links und rechts auf unterschiedlicher Höhe); bereits erkannte Stücke mit «Neu erkennen» neu lesen. Grossansicht im Editor zeigt die ganze Seite (Partituren wurden unten abgeschnitten)
 
