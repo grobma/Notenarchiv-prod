@@ -118,8 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.0.0** (27.12.2026)
+Aktuell: **3.0.1** (27.12.2026)
 
+- 3.0.1: Programm nach Motto vorschlagen kennt viel mehr Stichwörter: 110 statt 57 Themen, rund 16 000 Einträge (Mottowörter, Titel, Komponisten, Interpreten). Neu sind z. B. Frankreich, Skandinavien, Asien, Neunzigerjahre, Aktuelle Hits, Zwanzigerjahre, Country, Gospel, Beatles, Elvis, Harry Potter, Brass-Band-Originalwerke, Gegensätze, Heimat, Neujahr und Ostern. Wörter, die nur im Motto zählen, stehen neu im Feld `k`; Namen wie «Tom Jones» gelten auch im Titel.
 - 3.0.0:
   - **Programm nach Motto vorschlagen** (Module `motto.js` und `motto-themen.js`): im Konzert Motto und Dauer eingeben, die App stellt aus dem eigenen Archiv ein Programm zusammen und sagt bei jedem Stück, weshalb es passt. Auf Wunsch nach Schwierigkeit und Genre; kürzlich gespielte oder anderswo eingeplante Stücke bleiben weg. Stücke lassen sich ersetzen, verschieben und ergänzen, bevor sie ins Konzert kommen. Ohne KI und ohne Internet: 57 hinterlegte Themen mit bekannten Titeln und Komponisten, dazu die Wörter des Mottos in Titel, Komponist, Genre und Bemerkungen. Das Motto wird beim Konzert gespeichert (`concerts[Name].mo`).
   - **Noten ohne Internet:** Mitglieder speichern auf der Mitgliederseite die Noten ihrer Stimme auf dem Tablet oder Handy (`js/mitglieder-offline.js`) und öffnen sie ohne Verbindung in einer Vollbild-Ansicht: Blättern durch Tippen, Wischen oder Pedal, zwei Seiten im Querformat, Stück direkt wählen, Bildschirm bleibt an. `mitglieder-sw.js` hält dafür die Seite selbst bereit, aber erst, wenn jemand etwas speichert, und nur für `mitglieder.html`. Die Linkliste enthält neu pro PDF ein Kennzeichen der Fassung (`h`), damit die Seite geänderte Noten erkennt; dafür ein Konzert einmal neu freigeben. Die PDFs lädt die Seite über den Besucher-Zugang der OneDrive-Webseite, den Microsoft nicht dokumentiert; fällt er weg oder liegt das Archiv in SharePoint, führt die Seite über «Herunterladen» und «Datei wählen».
