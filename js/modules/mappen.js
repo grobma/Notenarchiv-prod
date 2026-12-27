@@ -6,7 +6,7 @@
 // Linkliste mitglieder.json in ein GitHub-Repository (Token im Archiv); die Mitgliederseite
 // (mitglieder.html, js/mitglieder.js) liest sie ohne Anmeldung.
 // Gespeichert in _notenarchiv.json: concerts[name].mp = {d: erstellt (ISO), sig: Prüfsumme, o: {paper, grow}, n: Stimmen,
-// skip: [Titel ohne PDFs], pr: [Programm bei der Freigabe, Ordnernamen ohne Nummer], l: {Stimme: [Link ganze Mappe, [[Nr, Titel, Link], …]]}, og: [[Nr, Titel, [[Datei, Link], …]], …] =
+// skip: [Titel ohne PDFs], pr: [Programm bei der Freigabe, Ordnernamen ohne Nummer], l: {Stimme: [Link ganze Mappe, [[Nr, Titel, Link, Fassung], …]]}, og: [[Nr, Titel, [[Datei, Link, Fassung], …]], …] =
 // Stücke ohne Stimmen-Erkennung mit ihren ganzen Original-PDFs (Kopie in «Mappen/Originale/NN - Titel/»)}; cfg.ml = Ordnerlink auf
 // «Aktuelle Literatur» (automatisch beim Veröffentlichen); cfg.mg = {repo, t: zuletzt veröffentlicht (ISO), tk: GitHub-Token}. Der Token liegt im Archiv,
 // due: Fehlertext, wenn die Mitgliederseite noch nicht nachgeführt ist, ex: Ablaufdatum des Tokens (JJJJ-MM-TT, von Hand erfasst);
@@ -137,11 +137,11 @@ async function mpMake(c,o){const prev=mpOf(c)||{},ppc=prev.pc||{},pvh=prev.vh||{
  // Freigabelinks: vorhandene übernehmen, nur für neue Dateien erstellen
  const all=[...ks.flatMap(k=>[fs(k).all,...fs(k).s.map(e=>e.h)]),...og.flatMap(e=>e[2].map(r=>r[1]))],lk={},need=all.filter(h=>!plk[h.id]);
  const L=need.length?await mpLinks(need,f=>prog('Freigabelinks werden erstellt …',(N-1+f)/N)):new Map();for(const h of all)lk[h.id]=plk[h.id]||L.get(h);
- const l={};for(const k of ks)l[k]=[lk[fs(k).all.id],fs(k).s.map(e=>[e.nr,e.t,lk[e.h.id]])];
+ const l={};for(const k of ks)l[k]=[lk[fs(k).all.id],fs(k).s.map(e=>[e.nr,e.t,lk[e.h.id],mpH(e.id)])];
  // Links auf Dateien, die nicht mehr verwendet werden (z. B. Archiv-Dateien aus 2.15.0, ersetzte Kopien), im Hintergrund aufheben
  // (nicht in der Testumgebung: in einem kopierten Archiv gehören die gemerkten Links noch zu den Dateien der Produktion)
  const gone=Object.keys(plk).filter(id=>!lk[id]&&!(c.au||[]).some(a=>a.h&&a.h.id===id));if(gone.length&&!mgTest())enq('Alte Freigabelinks entfernen',()=>mpRevoke(c.dir.drive,gone));
- return{n:ks.length,skip,l,og:og.map(([nr,t,fs])=>[nr,t,fs.map(([n,h])=>[n,lk[h.id]])]),pc,vh,lk,made,kept}}
+ return{n:ks.length,skip,l,og:og.map(([nr,t,fs])=>[nr,t,fs.map(([n,h])=>[n,lk[h.id],mpH(h.id+':'+(h.mod||''))])]),pc,vh,lk,made,kept}}
 // «Jeder mit dem Link»-Freigaben einer Datei entfernen (nicht mehr vorhandene Dateien werden übersprungen)
 async function mpRevoke(drive,ids,cb){let bad=0;for(let k=0;k<ids.length;k++){const id=ids[k];if(cb)cb(k/ids.length);try{const j=await gf(`/drives/${drive}/items/${id}/permissions`);for(const p of j.value||[])if(p.link&&p.link.scope==='anonymous')await gf(`/drives/${drive}/items/${id}/permissions/${p.id}`,{method:'DELETE'})}catch(e){if(e.status!==404)bad++}}return bad}
 
@@ -158,7 +158,7 @@ function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);
   const its=mp.pr||c.items;return{n:c.name,d:c.date||'',
    p:its.map((i,n)=>{const x=byId(srcOf(c,i)),md=x?m(x):{};return{nr:n+1,t:md.title||base(i),k:md.composer||'',a:md.arranger||'',du:md.dur||0}}),
    au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>{const x=typeof pieceOfAudio==='function'?pieceOfAudio(c,a):null,i=x?its.findIndex(it=>srcOf(c,it)===x.id):-1;return{n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id],du:a.du||0,...(i>=0?{nr:i+1}:{})}}),
-   st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],s:mp.l[key][1].map(([nr,t,u])=>({nr,t,u}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u])=>({n,u}))}))}});
+   st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],h:(mp.vh||{})[key],s:mp.l[key][1].map(([nr,t,u,h])=>({nr,t,u,h}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u,h])=>({n,u,h}))}))}});
  return{v:2,t:new Date().toISOString(),ml:mpLink(),ac:(S.M.cfg&&S.M.cfg.acc)||ACC[0][0],k}}
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
 async function ghReq(path,o={}){const t=o.tok||ghTok();if(!t)throw new Error('Es ist kein GitHub-Zugang hinterlegt');

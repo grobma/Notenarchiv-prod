@@ -437,3 +437,21 @@ dialog.awd p.mt{margin:14px 0 0;font-size:13px}
 #dlg:not(.wide) .dlgb{position:sticky;bottom:-22px;background:var(--card);padding:12px 0 22px;margin-bottom:-22px;z-index:2}
 #dlg .prog,#drr{margin-top:4px}
 #hfab{transition:transform .2s}#hfab.weg{transform:translateY(90px)}
+/* 3.0.0: Noten auf dem Gerät (mitglieder-offline.js): Bereich unter der Stimme, Hinweis ohne Internet, Betrachter */
+.mgoff{margin:12px 0 16px;padding:14px;border:1px solid var(--bd);border-radius:14px;background:var(--soft)}.mgoff>.mgl{margin-top:0}
+.mgoffh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}.mgoffh>span:not(.mgli){flex:1 1 200px;min-width:0}.mgoffh small{display:block;color:var(--mu)}.mgoffh .mgli{background:var(--card)}.mgoff .mgsm{margin:10px 0 0}
+.mgoffi{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin-top:10px}.mgoffi svg,.mgofff svg{vertical-align:-2px;color:var(--ac)}
+.mgoffr{display:flex;align-items:center;gap:12px;margin-top:8px}.mgoffr progress{flex:1;height:10px;accent-color:var(--ac)}.mgoffe{margin:10px 0 0;color:var(--dg);font-weight:600}
+.mgoffs{margin:10px 0;padding-left:20px}.mgoffs li{margin:4px 0}.mgoff .row{margin-top:12px}
+.mgofff{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}.mgofff>span{flex:1 1 180px;min-width:0}.mgofff i{font-style:normal;color:var(--mu)}.mgofff small{display:block;color:var(--mu)}
+.mgofff label{display:inline-block;margin:0;position:relative;color:var(--tx)}.mgofff label.p{color:var(--onac)}.mgofff input{position:absolute;inset:0;opacity:0;cursor:pointer}.mgofff label:focus-within{box-shadow:0 0 0 3px var(--soft),0 0 0 5px var(--ac)}
+.mgb .mgoff .b{min-height:40px}.mgb .mgoff a.b,.mgb .mgoff label.b{display:inline-flex;align-items:center}
+button.mgl{width:100%;font:inherit;text-align:left;cursor:pointer}
+.mgoffo{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}.mgoffo span{flex:1;min-width:0}.mgoffo b,.mgoffo small{display:block}.mgoffo small{color:var(--mu)}
+.mgnet{margin:0 0 16px;padding:10px 14px;border-radius:12px;border-left:4px solid var(--br);background:var(--card)}.mgna,.mg:has(.mgnet) .mgpb:not(.mgpx){opacity:.4;pointer-events:none}
+#mgv{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#fff;color-scheme:light}.mgvo,.mgvo body{overflow:hidden}
+.mgvb{display:flex;align-items:center;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));background:var(--card);color:var(--tx);border-bottom:1px solid var(--bd)}
+.mgvb .b{min-height:40px;white-space:nowrap}.mgvb .b svg{display:block}.mgvb select{flex:0 1 340px;min-width:0;width:auto;min-height:40px}.mgvb .f1{flex:1 1 0}.mgvn{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mu)}
+.mgvs{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#333;touch-action:manipulation;user-select:none;-webkit-user-select:none}.mgvs canvas{display:block;flex:none}.mgvs p{padding:20px;text-align:center}
+.mgvf .mgvb{display:none}
+@media(max-width:600px){.mgvb{gap:6px}.mgvb .f1{display:none}.mgvb select{flex:1 1 60px}.mgvn{font-size:12px}}

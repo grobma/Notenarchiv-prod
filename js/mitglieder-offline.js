@@ -1,0 +1,150 @@
+// Mitgliederseite: Noten auf dem Gerät speichern und ohne Internet öffnen (für Tablets auf dem Notenständer).
+// Gespeichert wird pro Konzert und Stimme in IndexedDB dieses Browsers; die Seite selbst hält mitglieder-sw.js bereit.
+// Speichern: zuerst lädt die Seite die PDFs selbst (offLoad). Lässt OneDrive das nicht zu, lädt man die PDF in OneDrive herunter
+// und wählt sie hier aus (offCard, Zustand «man»). Ansicht: eigener Vollbild-Betrachter mit pdf.js (Blättern, zwei Seiten im Querformat).
+// Ein Eintrag (sets): {id: Konzert|Stimme, k, kd: Datum, s: Stimmenschlüssel, sn: Stimmenname, t: gespeichert (ISO), man: von Hand,
+//  files: [{nr, t, u: Link, h: Fassung aus der Linkliste, id: Schlüssel im Speicher «f», size}]}; daneben die letzte Linkliste (Speicher «m»).
+const OFF=(()=>{
+ const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const SV=(d,w=18)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const I={tab:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',ok:'<path d="M20 6 9 17l-5-5"/>',l:'<path d="m15 18-6-6 6-6"/>',r:'<path d="m9 18 6-6-6-6"/>'};
+ const emb=(()=>{try{return /[?&]embed=1/.test(location.search)||window.top!==window.self}catch{return true}})();
+ const ok=!!(window.indexedDB&&navigator.serviceWorker&&window.isSecureContext);
+ const ios=/iP(ad|hone|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+ const app=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ const mb=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.',',')+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+ let sets=[],dbn='',redraw=()=>{},net=true;const run={},man={},msg={};
+
+ /* ---------- Speicher ---------- */
+ let dbp=null;const db=()=>dbp||(dbp=new Promise((y,n)=>{const r=indexedDB.open(dbn,1);r.onupgradeneeded=()=>{for(const s of['s','f','m'])r.result.createObjectStore(s)};r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)}));
+ const tx=async(st,mode,fn)=>{const d=await db();return new Promise((y,n)=>{const t=d.transaction(st,mode),q=fn(...st.map(s=>t.objectStore(s)));t.oncomplete=()=>y(q&&q.result);t.onabort=t.onerror=()=>n(t.error||new Error('Speicher'))})};
+ // andere Tabs können inzwischen gespeichert haben: Liste immer aus dem Speicher
+ const load=async()=>{sets=await tx(['s'],'readonly',s=>s.getAll())};
+ async function init(repo){if(!ok||emb)return;dbn='na_mg_noten'+(DEV?'_dev':'')+(repo===MG_REPO?'':'_'+repo);try{await load();if(sets.length)shell().catch(()=>{})}catch{sets=[]}}
+ const list=()=>sets.length?tx(['m'],'readonly',m=>m.get('liste')).catch(()=>null):Promise.resolve(null);
+ let last=null;const keep=j=>{last=j;if(sets.length)tx(['m'],'readwrite',m=>{m.put(j,'liste')}).catch(()=>{})};
+ // Dateien der Seite für den Start ohne Internet ablegen
+ async function shell(){await navigator.serviceWorker.register('mitglieder-sw.js',{scope:'./mitglieder.html'});const r=await navigator.serviceWorker.ready;
+  await new Promise((y,n)=>{const c=new MessageChannel(),t=setTimeout(()=>n(new Error('Zeit abgelaufen')),6e4);c.port1.onmessage=e=>{clearTimeout(t);e.data.ok?y():n(new Error(e.data.err))};r.active.postMessage('fill',[c.port2])})}
+
+ /* ---------- Was gehört dazu, was fehlt ---------- */
+ const sid=(c,v)=>c.n+'|'+v.k,setOf=(c,v)=>sets.find(x=>x.id===sid(c,v));
+ const same=(f,w)=>f.u===w.u&&(f.h||'')===(w.h||'');
+ // alle PDFs für diese Stimme: von selbst die Stücke einzeln, von Hand die ganze Mappe (eine Datei); dazu Stücke ohne Einzelstimmen
+ function want(c,v,m){const og=(c.og||[]).flatMap(o=>o.f.map(f=>({nr:o.nr,t:o.t,n:f.n,u:f.u,h:f.h,all:1}))),s=m&&v.s.length>1?[{nr:0,t:'Ganzes Konzert',u:v.u,h:v.h}]:v.s;return[...s,...og].filter(w=>w.u&&w.u!=='#').sort((a,b)=>a.nr-b.nr)}
+ const lack=(c,v,x)=>want(c,v,x.man).filter(w=>!x.files.some(f=>same(f,w)));
+ const playlist=(c,v,x)=>want(c,v,x.man).map(w=>{const f=x.files.find(q=>q.u===w.u);return f&&{...f,nr:w.nr,t:w.t}}).filter(Boolean);
+ const fileOf=u=>{for(const x of sets){const f=x.files.find(q=>q.u===u);if(f)return[x,f]}return null};
+
+ /* ---------- Speichern ---------- */
+ const isPdf=b=>{const a=new Uint8Array(b,0,Math.min(1024,b.byteLength));return String.fromCharCode(...a).includes('%PDF-')};
+ async function store(c,v,m,got){const id=sid(c,v),now=want(c,v,m),nid=()=>crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random();const add=got.map(([w,b])=>({nr:w.nr,t:w.t,u:w.u,h:w.h||'',id:nid(),size:b.byteLength,b}));
+  await tx(['s','f','m'],'readwrite',(s,f,ml)=>{const q=s.get(id);q.onsuccess=()=>{const old=q.result,files=[];
+   for(const o of old?old.files:[]){const w=now.find(x=>x.u===o.u);if(w&&!add.some(a=>a.u===o.u))files.push(o);else f.delete(o.id)}
+   for(const{b,...a}of add){f.put(b,a.id);files.push(a)}
+   s.put({id,k:c.n,kd:c.d||'',s:v.k,sn:v.n,t:new Date().toISOString(),man:!!m,files},id);if(last)ml.put(last,'liste')}});
+  await load()}
+ const errT=e=>e&&e.name==='QuotaExceededError'?'Auf diesem Gerät ist zu wenig Speicherplatz frei.':'Das Speichern auf diesem Gerät hat nicht geklappt.';
+ async function ready(){try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch{}await shell()}
+ async function save(c,v,quiet){const id=sid(c,v);if(run[id])return;const x=setOf(c,v),todo=x&&!x.man?lack(c,v,x):want(c,v),n=todo.length;let done=0,bad=0,why='';run[id]={i:0,n};delete msg[id];if(!quiet)redraw();
+  const q=[...todo];await Promise.all([0,1,2].map(async()=>{for(let w;(w=q.shift());){try{const b=await offLoad(w.u);if(!isPdf(b))throw new Error('kein PDF');await store(c,v,false,[[w,b]]);done++}catch(e){bad++;if(e&&e.name==='QuotaExceededError')why=errT(e);if(!done&&bad>=2)q.length=0}
+   if(run[id]){run[id].i=done;const p=document.getElementById('mgoffp');if(p&&p.dataset.id===id){p.value=done;p.nextElementSibling.textContent=`${done} von ${n}`}}}}));
+  if(n&&!done&&!quiet){if(navigator.onLine&&!why)man[id]=1;else msg[id]=why||'Keine Internetverbindung. Bitte später nochmals versuchen.'}
+  else if(bad&&!quiet)msg[id]=why||`${bad===1?'Ein Stück liess':bad+' Stücke liessen'} sich nicht laden. Bitte nochmals versuchen.`;
+  if(done||!n)await fin(id);
+  delete run[id];redraw()}
+ async function fin(id){try{await ready()}catch{msg[id]='Die Noten sind gespeichert, aber die Seite ist noch nicht für den Start ohne Internet bereit. Bitte die Seite mit Internet neu laden.'}}
+ async function pick(c,v,w,file){const id=sid(c,v);delete msg[id];try{const b=await file.arrayBuffer();if(!isPdf(b))msg[id]=`«${file.name}» ist keine PDF.`;else{await store(c,v,true,[[w,b]]);await fin(id)}}catch(e){msg[id]=errT(e)}redraw()}
+ async function drop(id){await tx(['s','f'],'readwrite',(s,f)=>{const q=s.get(id);q.onsuccess=()=>{for(const o of q.result?q.result.files:[])f.delete(o.id);s.delete(id)}});delete man[id];delete msg[id];await load();
+  // nichts mehr gespeichert: auch die Seite nicht länger bereithalten
+  if(!sets.length)try{await tx(['m'],'readwrite',m=>{m.clear()});const r=await navigator.serviceWorker.getRegistration('mitglieder.html');if(r&&/mitglieder-sw\.js$/.test((r.active||r.installing||r.waiting||{}).scriptURL||''))await r.unregister();
+   await caches.delete('na-mg'+location.pathname.replace(/[^/]*$/,''))}catch{}
+  redraw()}
+ // nach dem Laden der Liste: geänderte Stücke von selbst nachladen, wo das Laden schon einmal geklappt hat
+ function sync(D){for(const x of sets){if(x.man)continue;const c=D.k.find(k=>k.n===x.k),v=c&&(c.st||[]).find(s=>s.k===x.s);if(v&&lack(c,v,x).length)save(c,v,true)}}
+
+ /* ---------- Bereich unter der gewählten Stimme ---------- */
+ let cc=null,cv=null;
+ function card(c,v){cc=c;cv=v;if(emb)return ok?`<p class="mgtip">${SV(I.tab,16)}<span>Noten auf dem Tablet speichern und ohne Internet öffnen: <a href="${E(location.href.replace(/([?&])embed=1&?/,'$1').replace(/[?&](?=#|$)/,''))}" target="_blank" rel="noopener">diese Seite in einem eigenen Fenster öffnen</a>.</span></p>`:'';
+  if(!ok||!dbn||!want(c,v).length)return'';const id=sid(c,v),x=setOf(c,v),r=run[id],m=msg[id]?`<p class="mgoffe" role="alert">${E(msg[id])}</p>`:'';
+  if(r)return`<div class="mgoff"><b>Wird auf diesem Gerät gespeichert …</b><div class="mgoffr"><progress id="mgoffp" data-id="${E(id)}" max="${r.n}" value="${r.i}"></progress><small>${r.i} von ${r.n}</small></div></div>`;
+  const miss=x?lack(c,v,x):[],pl=x?playlist(c,v,x):[],byHand=(!x||miss.length)&&(man[id]||(x&&x.man));
+  const open=pl.length?`<button class="mgl mgp mgloc" data-off="open"><span class="mgli">${SV(I.tab)}</span><span>Noten öffnen<small>${pl.length===1&&!pl[0].nr?'Ganzes Konzert':pl.length===1?'1 Stück':pl.length+' '+(x.man?'PDFs':'Stücke')} auf diesem Gerät, geht auch ohne Internet</small></span><b>${SV(I.r)}</b></button>`:'';
+  const old=x&&miss.some(w=>x.files.some(f=>f.u===w.u));
+  // von Hand: jede nötige PDF in OneDrive herunterladen und hier auswählen
+  if(byHand&&net){const w=want(c,v,true);return`<div class="mgoff">${open}<b>${old?'Es gibt eine neue Fassung':'Noten auf diesem Gerät speichern'}</b><p class="mu mgsm">OneDrive gibt die PDF nicht direkt an diese Seite weiter. So geht es in zwei Schritten:</p>
+   <ol class="mgoffs"><li>PDF in OneDrive öffnen und dort auf <b>Herunterladen</b> tippen.</li><li>Zurück auf dieser Seite <b>Datei wählen</b> antippen und die heruntergeladene PDF nehmen (iPad: «Dateien» › «Downloads»).</li></ol>
+   ${w.map((q,i)=>{const have=x&&x.files.some(f=>same(f,q));return`<div class="mgofff"><span>${have?SV(I.ok,16):''}${q.nr?`<i>${q.nr}</i> `:''}${E(q.t)}${q.all?`<small>${E(q.n)}, alle Stimmen</small>`:''}</span><a class="b sm" href="${E(q.u)}" target="_blank" rel="noopener">PDF öffnen ↗</a><label class="b sm${have?'':' p'}">${have?'Ersetzen':'Datei wählen'}<input type="file" accept="application/pdf,.pdf" data-offf="${i}"></label></div>`}).join('')}${m}
+   <div class="row">${x?'<button class="b sm" data-off="del">Vom Gerät löschen</button>':'<button class="b sm" data-off="noman">Abbrechen</button>'}</div></div>`}
+  if(!x){if(!net)return`<p class="mu mgsm">Diese Noten sind nicht auf dem Gerät gespeichert. Dafür braucht es einmal Internet.</p>`;
+   return`<div class="mgoff"><div class="mgoffh"><span class="mgli">${SV(I.tab)}</span><span><b>Ohne Internet spielen</b><small>Speichert deine Noten auf diesem Gerät, zum Beispiel fürs Probelokal.</small></span><button class="b p" data-off="save">Auf diesem Gerät speichern</button></div>
+    ${ios&&!app?'<p class="mu mgsm">iPad und iPhone: Füge diese Seite zuerst zum Home-Bildschirm hinzu (Teilen-Symbol › «Zum Home-Bildschirm»), öffne sie von dort und speichere erst dann. Safari löscht Gespeichertes sonst, wenn du die Seite etwa eine Woche nicht öffnest.</p>':''}${m}</div>`}
+  return`<div class="mgoff">${open}${miss.length?`<div class="mgoffh"><span>${old?'Es gibt eine neue Fassung deiner Noten.':`${miss.length===1?'Eine PDF fehlt':miss.length+' PDFs fehlen'} noch auf diesem Gerät.`}</span>${net?'<button class="b p" data-off="save">Aktualisieren</button>':'<small class="mu">Aktualisieren geht mit Internet.</small>'}</div>`:''}${m}
+   <div class="mgoffi mu"><span>${SV(I.ok,14)} Gespeichert am ${E(new Date(x.t).toLocaleDateString('de-CH'))}, ${mb(x.files.reduce((a,f)=>a+f.size,0))}</span><button class="b sm" data-off="del">Vom Gerät löschen</button></div></div>`}
+ // Konzerte, die nicht mehr auf der Liste stehen, aber noch auf dem Gerät liegen
+ const orphans=D=>{const o=sets.filter(x=>{const c=D.k.find(k=>k.n===x.k);return!c||!(c.st||[]).some(s=>s.k===x.s)});return o.length?`<h2>Nur noch auf diesem Gerät</h2>${o.map(x=>`<div class="mgoffo"><span><b>${E(x.k)}</b><small>${E(x.sn)}, nicht mehr auf der Mitgliederseite</small></span><button class="b sm" data-off="oopen" data-id="${E(x.id)}">Öffnen</button><button class="b sm" data-off="odel" data-id="${E(x.id)}">Löschen</button></div>`).join('')}`:''};
+ document.addEventListener('click',e=>{const a=e.target.closest('a[data-fu]');
+  // ohne Internet führen die Links nach OneDrive nirgends hin: gespeicherte Stücke öffnen sich vom Gerät
+  if(a&&!net){e.preventDefault();const x=cc&&cv&&setOf(cc,cv),p=x?playlist(cc,cv,x):[],i=p.findIndex(f=>f.u===a.dataset.fu);if(i>=0)return view(p,i);const f=fileOf(a.dataset.fu);if(f)view([f[1]],0);else if(p.length&&!p[0].nr)view(p,0);return}
+  const b=e.target.closest('[data-off]');if(!b)return;const k=b.dataset.off,id=b.dataset.id;
+  if(k==='oopen'){const x=sets.find(q=>q.id===id);if(x)view([...x.files].sort((p,q)=>p.nr-q.nr),0);return}
+  if(k==='odel'||(k==='del'&&cc&&cv)){if(b.dataset.sure){drop(id||sid(cc,cv)).catch(()=>{});return}b.dataset.sure=1;b.textContent='Wirklich löschen?';b.classList.add('dg');return}
+  if(!cc||!cv)return;
+  if(k==='save')save(cc,cv);else if(k==='noman'){delete man[sid(cc,cv)];redraw()}else if(k==='open'){const x=setOf(cc,cv);if(x)view(playlist(cc,cv,x),0)}});
+ document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.offf;if(i==null||!cc||!cv||!e.target.files[0])return;pick(cc,cv,want(cc,cv,true)[+i],e.target.files[0])});
+
+ /* ---------- Betrachter ---------- */
+ const lib=()=>window.pdfjsLib?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';y()};s.onerror=()=>{s.remove();n(new Error('pdf.js'))};document.head.appendChild(s)});
+ let V=null;
+ async function view(files,at){if(V||!files.length)return;const el=document.createElement('div');el.id='mgv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Noten');
+  el.innerHTML=`<div class="mgvb"><button class="b" data-v="x">✕ Schliessen</button><select aria-label="Stück wählen"${files.length<2?' hidden':''}>${files.map((f,i)=>`<option value="${i}">${f.nr?f.nr+'. ':''}${E(f.t)}</option>`).join('')}</select><span class="f1"></span><span class="mgvn" aria-live="polite"></span><button class="b" data-v="p" aria-label="Zurückblättern">${SV(I.l)}</button><button class="b" data-v="n" aria-label="Weiterblättern">${SV(I.r)}</button></div><div class="mgvs"><p>Wird geöffnet …</p></div>`;
+  document.body.appendChild(el);document.documentElement.classList.add('mgvo');const back=document.activeElement;
+  V={el,files,f:at,p:1,docs:new Map(),pages:new Map(),go:0,back,shown:[]};const st=el.querySelector('.mgvs'),selc=el.querySelector('select');
+  history.pushState({mgv:1},'',location.href);el.querySelector('[data-v=n]').focus({preventScroll:true});
+  selc.onchange=()=>{V.f=+selc.value;V.p=1;show();selc.blur()};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){const k=b.dataset.v;return k==='x'?history.back():turn(k==='n'?1:-1)}
+   if(!e.target.closest('.mgvs')||V.sw||zoomed())return;const x=e.clientX/innerWidth;
+   if(x>.6)turn(1);else if(x<.4)turn(-1);else el.classList.toggle('mgvf')});
+  let t0=null;st.addEventListener('touchstart',e=>{t0=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;V.sw=0},{passive:true});
+  st.addEventListener('touchmove',e=>{if(e.touches.length>1)t0=null},{passive:true});
+  st.addEventListener('touchend',e=>{if(!t0||zoomed())return;const t=e.changedTouches[0],dx=t.clientX-t0[0],dy=t.clientY-t0[1];t0=null;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){V.sw=1;setTimeout(()=>{if(V)V.sw=0},400);turn(dx<0?1:-1)}},{passive:true});
+  awake();show()}
+ const zoomed=()=>!!(window.visualViewport&&visualViewport.scale>1.05);
+ // Bildschirm bleibt an, solange die Noten offen sind
+ async function awake(){try{if(V&&navigator.wakeLock&&document.visibilityState==='visible'){const w=await navigator.wakeLock.request('screen');if(V)V.wake=w;else w.release()}}catch{}}
+ document.addEventListener('visibilitychange',awake);
+ function close(){if(!V)return;const v=V;V=null;v.el.remove();document.documentElement.classList.remove('mgvo');if(v.wake)v.wake.release().catch(()=>{});for(const d of v.docs.values())d.then(x=>x.destroy()).catch(()=>{});if(v.back&&v.back.isConnected)v.back.focus({preventScroll:true})}
+ addEventListener('popstate',close);
+ // Tasten; Blätterpedale melden sich als Pfeil- oder Bild-Tasten
+ addEventListener('keydown',e=>{if(!V||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+  if(['ArrowRight','ArrowDown','PageDown'].includes(k)||(k===' '&&e.target.tagName!=='BUTTON')){e.preventDefault();turn(1)}else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();turn(-1)}else if(k==='Escape'){e.preventDefault();history.back()}});
+ let rz=0;addEventListener('resize',()=>{if(!V||zoomed())return;clearTimeout(rz);rz=setTimeout(()=>{if(V){V.pages.clear();show()}},200)});
+ // höchstens drei PDFs gleichzeitig offen halten
+ function doc(i){const v=V;let p=v.docs.get(i);if(p)v.docs.delete(i);else p=(async()=>{await lib();const b=await tx(['f'],'readonly',s=>s.get(v.files[i].id));if(!b)throw new Error('fehlt');return pdfjsLib.getDocument({data:new Uint8Array(b),isEvalSupported:false}).promise})();
+  v.docs.set(i,p);p.catch(()=>v.docs.delete(i));
+  if(v.docs.size>3){const k=v.docs.keys().next().value;const o=v.docs.get(k);v.docs.delete(k);for(const q of[...v.pages.keys()])if(q.startsWith(k+':'))v.pages.delete(q);o.then(x=>x.destroy()).catch(()=>{})}
+  return p}
+ const box=()=>{const s=V.el.querySelector('.mgvs');return[s.clientWidth,s.clientHeight]};
+ // Seiten, die ab p nebeneinander stehen: im Querformat zwei Hochformat-Seiten desselben Stücks
+ async function spread(d,p){const[w,h]=box(),a=(await d.getPage(p)).getViewport({scale:1});if(w<h*1.15||a.width>a.height||p>=d.numPages)return[p];const b=(await d.getPage(p+1)).getViewport({scale:1});return b.width>b.height?[p]:[p,p+1]}
+ function draw(i,d,p,n){const key=`${i}:${p}:${n}`,v=V;let c=v.pages.get(key);if(c)return c;
+  c=(async()=>{const pg=await d.getPage(p),a=pg.getViewport({scale:1}),[w,h]=box(),z=Math.min(w/n/a.width,h/a.height),q=Math.min((devicePixelRatio||1)*1.5,Math.sqrt(8e6/(a.width*a.height*z*z))),vp=pg.getViewport({scale:z*q}),cv=document.createElement('canvas');
+   cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);cv.style.width=Math.floor(a.width*z)+'px';cv.style.height=Math.floor(a.height*z)+'px';await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;return cv})();
+  v.pages.set(key,c);c.catch(()=>v.pages.delete(key));while(v.pages.size>6)v.pages.delete(v.pages.keys().next().value);return c}
+ async function show(){const v=V,go=++v.go,i=v.f,st=v.el.querySelector('.mgvs');
+  try{const d=await doc(i);if(V!==v||go!==v.go)return;if(v.p<0||v.p>d.numPages)v.p=d.numPages;const ps=await spread(d,v.p),cs=await Promise.all(ps.map(p=>draw(i,d,p,ps.length)));if(V!==v||go!==v.go)return;
+   v.shown=ps;v.n=d.numPages;st.replaceChildren(...cs);v.el.querySelector('select').value=i;v.el.querySelector('.mgvn').textContent=`${ps.join('–')} / ${d.numPages}`;
+   v.el.querySelector('[data-v=p]').disabled=!i&&ps[0]===1;v.el.querySelector('[data-v=n]').disabled=i===v.files.length-1&&ps[ps.length-1]===d.numPages;
+   // nächste Seite schon zeichnen, damit das Umblättern sofort geht
+   const nx=ps[ps.length-1]+1;if(nx<=d.numPages){const a=await spread(d,nx);if(V===v&&go===v.go)a.forEach(p=>draw(i,d,p,a.length))}else if(i+1<v.files.length){const e=await doc(i+1);if(V!==v||go!==v.go)return;const a=await spread(e,1);if(V===v&&go===v.go)a.forEach(p=>draw(i+1,e,p,a.length))}}
+  catch(e){console.warn(e);if(V===v&&go===v.go&&!v.shown.length)st.innerHTML='<p>Diese PDF lässt sich nicht öffnen. Bitte die Noten vom Gerät löschen und neu speichern.</p>';else if(V===v&&go===v.go&&v.f!==v.sf){v.shown=[1];v.n=1;st.innerHTML='<p>Diese PDF lässt sich nicht öffnen.</p>'}}
+  if(V===v&&go===v.go)v.sf=v.f}
+ function turn(d){const v=V;if(!v||!v.shown.length)return;const a=v.shown[0],b=v.shown[v.shown.length-1];
+  if(d>0){if(b<v.n)v.p=b+1;else if(v.f<v.files.length-1){v.f++;v.p=1}else return}
+  else if(a>1)v.p=Math.max(1,a-v.shown.length);else if(v.f){v.f--;v.p=-1}else return;
+  show()}
+ return{init,list,keep,sync,card,orphans,ok:ok&&!emb,saved:n=>sets.some(x=>x.k===n),any:()=>sets.length>0,has:u=>!!fileOf(u)||!!(cc&&cv&&(x=>x&&x.man&&x.files.some(f=>!f.nr)&&cv.s.some(s=>s.u===u))(setOf(cc,cv))),
+  set net(v){net=v},get net(){return net},set redraw(f){redraw=f}}})();
+// Eine PDF direkt aus OneDrive laden. OneDrive bietet dafür keinen offiziellen Weg ohne Anmeldung (die Schnittstelle antwortet mit 401),
+// darum meldet die Funktion einen Fehler, und die Seite zeigt den Weg über Herunterladen und Datei wählen.
+let offLoad=async()=>{throw new Error('nicht möglich')};

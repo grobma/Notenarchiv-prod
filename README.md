@@ -15,6 +15,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Unter jedem Stück steht, ob die Stimmen bereit sind.
 - **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
+- **Noten ohne Internet:** Mitglieder speichern die Noten ihrer Stimme auf dem Tablet und blättern sie in einer Vollbild-Ansicht, auch ohne Verbindung.
 - **Für Mitglieder freigeben:** ein Knopf pro Konzert kopiert geänderte Noten, erstellt die Mappen und aktualisiert die Mitgliederseite. Dabei entsteht der Ordner `Mappen` mit einer druckfertigen PDF pro Stimme (ganzes Programm) und einem Ordner pro Stimme mit den Stücken einzeln. Papier A4, A5 oder automatisch. Das Konzert zeigt, welchen Stand die Mitglieder sehen und welche Änderungen noch nicht freigegeben sind. Der Nur-Lesen-Link für die Mitglieder wird einmal in den Einstellungen hinterlegt (oder von OneDrive erstellt) und lässt sich in jedem Konzert kopieren.
 - **Demoaufnahmen:** pro Konzert ein nicht nummerierter Ordner `Audio`, Wiedergabe startet sofort
 - **Stückseite** mit Reitern: Noten, Angaben, Konzerte, Aufführungen; seltene Aktionen (Cover, Im Internet suchen, OneDrive-Ordner, Löschen) im Menü ⋯
@@ -115,7 +116,10 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **2.38.0** (22.12.2026)
+Aktuell: **3.0.0** (27.12.2026)
+
+- 3.0.0:
+  - **Noten ohne Internet:** Mitglieder speichern auf der Mitgliederseite die Noten ihrer Stimme auf dem Tablet oder Handy (`js/mitglieder-offline.js`) und öffnen sie ohne Verbindung in einer Vollbild-Ansicht: Blättern durch Tippen, Wischen oder Pedal, zwei Seiten im Querformat, Stück direkt wählen, Bildschirm bleibt an. `mitglieder-sw.js` hält dafür die Seite selbst bereit, aber erst, wenn jemand etwas speichert, und nur für `mitglieder.html`. Die Linkliste enthält neu pro PDF ein Kennzeichen der Fassung (`h`), damit die Seite geänderte Noten erkennt; dafür ein Konzert einmal neu freigeben.
 
 - 2.39.0: Umsetzung des Prüfberichts.
   - **Nichts geht mehr verloren:** Umbenennen und Löschen ändern die Angaben erst, wenn OneDrive mitgemacht hat; ein abgebrochenes Umbenennen bringt die App beim nächsten Einlesen in Ordnung. Ohne Internet versucht sie das Speichern von selbst weiter. Warnung beim Schliessen der Seite und beim Verlassen von Dialogen mit Eingaben. Tägliche Sicherung der Angaben in `_app/sicherung-JJJJ-MM-TT.json` (Modul `sicherung.js`) mit «Zurückholen» in den Einstellungen; fehlt `_notenarchiv.json` oder ist sie beschädigt, wird nichts überschrieben. Bei abgelaufener Anmeldung bleiben Eingaben erhalten.
