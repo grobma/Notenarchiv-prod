@@ -517,3 +517,12 @@ nav h6,.clist h6{font-family:var(--hf);font-size:12px;font-weight:600;color:var(
 @media(max-width:900px){.pan{padding:16px}body:not(.nav) nav{box-shadow:none}.bar h1{font-size:26px}.hmhero{padding:20px 18px 18px}.hmhero strong{font-size:25px}}
 @media(max-width:600px){.prog .ibt{margin-left:66px}.mgsec{padding:16px}.chd{gap:12px}.chd>.mgdt+.f1{flex-basis:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.stbig .cutl.drag{pointer-events:auto;cursor:row-resize;touch-action:none;border-top-width:3px}
+.stbig .cutl.drag::before{content:"";position:absolute;left:0;right:0;top:-12px;height:22px}
+.stbig .cutl.drag.on,.stbig .vcut.on{border-color:var(--ac)}
+.stbig .half{position:absolute;top:0;bottom:0}
+.stbig .dim{position:absolute;top:0;bottom:0;background:rgb(0 0 0 / .35);pointer-events:none}
+.stbig .vcut{position:absolute;top:-4px;bottom:-4px;border-left:3px dashed var(--dg);margin-left:-1px;cursor:col-resize;touch-action:none}
+.stbig .vcut::before{content:"";position:absolute;top:0;bottom:0;left:-12px;width:22px}
+.stbig .vcut::after{content:"✂";position:absolute;top:-14px;left:-8px;color:var(--dg);font-size:14px}

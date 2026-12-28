@@ -118,7 +118,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.3.1** (27.12.2026)
+Aktuell: **3.4.0** (28.12.2026)
+
+- 3.4.0: Stimmen-Editor: Schnittlinie in der Grossansicht mit Maus oder Finger verschiebbar, waagrecht (z. B. zwei A5 auf A4 oder zwei Stimmen untereinander) und senkrecht bei geteilten Querblättern (z. B. 2× A4 auf A3 oder 2× A5 auf A4 quer); geteilte Seiten zeigen dort das ganze Blatt, die andere Hälfte abgedunkelt. Von Hand gewählte Stimmen bleiben beim Verschieben erhalten; die Lage wird gespeichert (Seite `mc`).
 
 - 3.3.1: Mitgliederseite, Ansicht der gespeicherten Noten: «1 Seite» zeigt immer die ganze Seite. Vergrössern mit zwei Fingern, Doppeltippen, «+» und «−» oder Ctrl und Mausrad (bis 4×, wird scharf nachgezeichnet); Blättern zeigt wieder alles.
 

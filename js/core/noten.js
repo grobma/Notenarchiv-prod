@@ -250,7 +250,7 @@ function titleRepeat(P){
    if(lev(tn,n)<=Math.max(2,Math.floor(n.length*.3)))return true;
    const tw=words(t.t);return wn.filter(w=>tw.some(x=>lev(x,w)<=1)).length>=2}))return l.y0}
  return null}
-// Bereiche einer Seite bilden; Vorlage der Datei: auto | one | two | card; P.cutMode: auto | none | force
+// Bereiche einer Seite bilden; Vorlage der Datei: auto | one | two | card; P.cutMode: auto | none | force | manual (P.mcuts)
 function regionsOf(P,demote,layout){
  const{labs,raws}=labelsOf(P),dm=l=>demote.has(l.v+'@'+Math.round(l.y*10));
  const prim=labs.filter(l=>!l.small&&!dm(l)).sort((a,b)=>a.y-b.y),small=labs.filter(l=>l.small||dm(l));
@@ -262,7 +262,8 @@ function regionsOf(P,demote,layout){
   const items=[];for(const l of ls)for(const it of l.items)if(!items.some(x=>x.v===it.v))items.push({...it});
   return{y0,y1,items,lab:first?first.t:r,r,lh:first?first.h:0,where:first?whereTxt(first.x,first.y):'',notes,unsure:!first||ls.some(l=>l.unsure)}};
  let cuts=[];const half=()=>gap(P,.35,.65)??.5;
- if(P.cutMode==='force')cuts=[gap(P,.3,.7)??.5];
+ if(P.cutMode==='manual'&&P.mcuts)cuts=P.mcuts.slice();   // von Hand verschobene Schnittlinie
+ else if(P.cutMode==='force')cuts=[gap(P,.3,.7)??.5];
  else if(P.cutMode==='none'||layout==='one'||layout==='card')cuts=[];
  else if(layout==='two')cuts=[half()];
  else if(!P.paper.q&&P.paper.nm!=='A5'){
@@ -339,14 +340,14 @@ const ntVoices=()=>ntKeys().map(k=>{const s=NT.segs[NT.asg[k]];return{k,n:vName(
 const r4=v=>Math.round(v*1e4)/1e4;
 function ntSerialize(){return{v:1,d:new Date().toLocaleDateString('sv-SE'),
  files:NT.docs.map(d=>({n:d.n,mod:d.mod||0,layout:d.layout||'auto',score:!!d.score})),
- pages:NT.pages.map(P=>({f:NT.docs[P.d].n,i:P.i,...(P.hx?{hx:P.hx}:{}),...(P.split===false?{ns:1}:{}),...(P.dk?{dk:1}:{}),...(P.cr?{cr:1}:{}),base:P.base||0,fix:P.fix||0,w:r4(P.w),h:r4(P.h),cut:P.cutMode||'auto',err:P.err?1:0,probe:P.probe||null,H:P.H||0,wh:P.wh||[],
+ pages:NT.pages.map(P=>({f:NT.docs[P.d].n,i:P.i,...(P.hx?{hx:P.hx}:{}),...(P.split===false?{ns:1}:{}),...(P.dk?{dk:1}:{}),...(P.cr?{cr:1}:{}),...(P.cutMode==='manual'&&P.mcuts?{mc:P.mcuts.map(r4)}:{}),base:P.base||0,fix:P.fix||0,w:r4(P.w),h:r4(P.h),cut:P.cutMode||'auto',err:P.err?1:0,probe:P.probe||null,H:P.H||0,wh:P.wh||[],
   lines:(P.lines||[]).map(l=>[l.t,Math.round(l.conf),l.n,r4(l.x0),r4(l.x1),r4(l.y0),r4(l.y1)])})),
  ovr:[...NT.ovr].map(([k,o])=>[k,o.items.map(i=>i.v)]),
  voices:ntVoices()}}
 // gespeicherte Seiten einer Datei übernehmen (ohne Texterkennung); liefert false, wenn sie nicht passt
 function ntRestore(j,d){const doc=NT.docs[d],ps=(j.pages||[]).filter(p=>p.f===doc.n);if(!ps.length||new Set(ps.map(p=>p.i)).size!==doc.pdf.numPages)return false;
  const fi=(j.files||[]).find(f=>f.n===doc.n);if(fi){doc.layout=fi.layout||'auto';doc.score=!!fi.score}
- for(const p of ps){const rot=(p.base+p.fix)%360;NT.pages.push({d,i:p.i,...(p.hx?{hx:p.hx}:{}),...(p.ns?{split:false}:{}),...(p.dk?{dk:1}:{}),...(p.cr?{cr:1}:{}),base:p.base,fix:p.fix,rot,w:p.w,h:p.h,paper:paper(p.w,p.h),probe:p.probe,H:p.H,wh:p.wh,err:!!p.err,cutMode:p.cut||'auto',regions:[],cuts:[],warn:[],
+ for(const p of ps){const rot=(p.base+p.fix)%360;NT.pages.push({d,i:p.i,...(p.hx?{hx:p.hx}:{}),...(p.ns?{split:false}:{}),...(p.dk?{dk:1}:{}),...(p.cr?{cr:1}:{}),...(p.mc?{mcuts:p.mc}:{}),base:p.base,fix:p.fix,rot,w:p.w,h:p.h,paper:paper(p.w,p.h),probe:p.probe,H:p.H,wh:p.wh,err:!!p.err,cutMode:p.cut||'auto',regions:[],cuts:[],warn:[],
   lines:p.lines.map(([t,conf,n,x0,x1,y0,y1])=>({t,conf,n,x0,x1,y0,y1}))})}
  return true}
 const ntOvr=j=>{for(const[k,vs]of j.ovr||[])NT.ovr.set(k,{items:vs.map(v=>({v}))})};
