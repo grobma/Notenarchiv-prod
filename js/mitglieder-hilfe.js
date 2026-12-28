@@ -28,6 +28,8 @@ const MHELP=[
  txt:`<p>Das <b>Programm</b> listet die Stücke in der Reihenfolge des Konzerts, mit Komponist, Arrangeur und Dauer. Darunter steht die <b>Gesamtdauer</b>. Die Nummern stimmen mit den Nummern bei den Noten überein.</p>`},
 {id:'m.vergangen',t:'Wo finde ich frühere Konzerte?',k:'vergangen früher alt vorbei letztes konzert archiv',
  txt:`<p>Konzerte, die schon vorbei sind, stehen in der Liste unter <b>Vergangen</b> und sind mit «vorbei» markiert. Ihre Noten und Aufnahmen bleiben abrufbar, solange der Notenverwalter das Konzert nicht löscht.</p>`},
+{id:'m.mappen',t:'Was sind «Mappen» in der Liste?',k:'mappen mappe marschbuch unterhaltungsmappe ohne datum',
+ txt:`<p>Unter <b>Mappen</b> stehen Noten, die nicht zu einem bestimmten Konzert gehören, zum Beispiel das Marschbuch oder die Unterhaltungsmappe. Sie haben kein Datum. Stimme wählen, öffnen, drucken und speichern geht genau wie bei einem Konzert, statt «Ganzes Konzert» heisst es dort <b>Ganze Mappe</b>.</p>`},
 {id:'m.aktuell',t:'Sind die Noten aktuell?',k:'aktuell neu neueste fassung geändert stand datum alt veraltet aktualisiert',
  txt:`<p>Ja, hier ist immer die neueste Fassung. Ändert der Notenverwalter ein Stück, ersetzt er die PDFs, die Links bleiben gleich. Unten in der Liste steht, wann die Seite zuletzt aktualisiert wurde.</p><p>Hast du Noten auf dem Gerät gespeichert, holt die Seite mit Internet eine neue Fassung selbst oder sagt dir, dass es eine gibt. Hast du sie ausgedruckt, vor dem Konzert kurz nachsehen, ob sich etwas geändert hat.</p>`},
 {id:'m.merken',t:'Wie komme ich schnell wieder hierher?',k:'lesezeichen merken stimme merken gespeichert andere stimme wechseln favorit link home bildschirm startbildschirm app symbol speichern adresse',
@@ -41,7 +43,7 @@ const MHELP=[
 {id:'m.ordner',t:'Was ist «Alle Ordner in OneDrive»?',k:'alle ordner onedrive ordner durchsuchen dateien direkt',
  txt:`<p>Unten in der Liste öffnet <b>Alle Ordner in OneDrive</b> die Ordner der Konzerte direkt in OneDrive. Dort findest du dieselben Noten und Aufnahmen als Dateien. Für die meisten ist diese Seite einfacher.</p>`},
 {id:'m.geraete',t:'Funktioniert das auf Handy und Tablet?',k:'handy tablet ipad iphone android computer zurück liste',
- txt:`<p>Ja. Auf dem Handy siehst du zuerst die Liste der Konzerte, nach dem Antippen das Konzert. Mit <b>← Alle Konzerte</b> geht es zurück zur Liste.</p>`}
+ txt:`<p>Ja. Auf dem Handy siehst du zuerst die Liste der Konzerte, nach dem Antippen das Konzert. Mit <b>← Zur Liste</b> geht es zurück zur Liste.</p>`}
 ];
 (()=>{const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const by=id=>MHELP.find(e=>e.id===id),narrow=()=>matchMedia('(max-width:600px)').matches,msgs=[];let open=false,key=null,pushed=false;

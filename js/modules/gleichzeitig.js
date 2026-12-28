@@ -86,7 +86,7 @@ const lvHit=(e,key)=>!!key&&key[0]===e.k&&(e.i===key.slice(2)||e.pv===key.slice(
 const lvWho=e=>acct&&e.u===acct.username?'dir an einem anderen Gerät oder Tab':e.n||e.u||'jemand anderem';
 const lvTxt=e=>e.t.length>160?e.t.slice(0,160)+'…':e.t;
 // andere, die dasselbe gerade offen haben, als Satz; '' = niemand
-function lvAlso(key){if(AW.st!=='ok')return'';const l=AW.l.filter(x=>x.b===key);if(!l.length)return'';const ns=[...new Set(l.filter(x=>!awMe(x)).map(x=>x.n))],was=key[0]==='s'?'dieses Stück':'dieses Konzert';
+function lvAlso(key){if(AW.st!=='ok')return'';const l=AW.l.filter(x=>x.b===key);if(!l.length)return'';const ns=[...new Set(l.filter(x=>!awMe(x)).map(x=>x.n))],was=key[0]==='s'?'dieses Stück':kt({name:key.slice(2)},'dieses Konzert','diese Mappe');
  if(!ns.length)return`Du hast ${was} auch an einem anderen Gerät offen.`;
  return`${ns.join(' und ')} ${ns.length>1?(key[0]==='s'?'bearbeiten':'haben'):key[0]==='s'?'bearbeitet':'hat'} ${was} gerade auch${key[0]==='s'?'':' offen'}.`}
 // Hinweis oben auf der Seite, ohne das Formular neu zu zeichnen

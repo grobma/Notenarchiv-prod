@@ -7,3 +7,7 @@ const base=n=>n.replace(/^\d{2} - /,'');
 const fname=t=>String(t||'').replace(bad,'-').replace(/[. ]+$/,'').trim();
 // Konzert-Einträge: c.src ordnet den Ordnernamen (ohne Nummer) der Stück-ID «Genre/Ordner» zu
 const srcOf=(c,i)=>(c.src&&c.src[base(i)])||(byP(base(i))||{}).id||'',itemOf=(c,x)=>c.items.find(i=>srcOf(c,i)===x.id),inC=(c,x)=>!!itemOf(c,x);
+// Mappe (z. B. Marschbuch): wie ein Konzert, aber ohne Datum; concerts[name].mb = 1. kt wählt den passenden Text für Konzert oder Mappe
+const isMb=c=>!!(c&&(S.M.concerts[c.name]||{}).mb),kt=(c,k,p)=>isMb(c)?p:k;
+// Auswahlliste mit Konzerten, darunter getrennt die Mappen
+const cOpts=(l,sel)=>{const o=c=>`<option value="${esc(c.name)}"${c.name===sel?' selected':''}>${esc(c.name)}${c.date?' · '+fmt(c.date):''}</option>`,k=l.filter(c=>!isMb(c)),p=l.filter(isMb);return p.length?(k.length?`<optgroup label="Konzerte">${k.map(o).join('')}</optgroup>`:'')+`<optgroup label="Mappen">${p.map(o).join('')}</optgroup>`:k.map(o).join('')};

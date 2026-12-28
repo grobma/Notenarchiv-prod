@@ -14,6 +14,7 @@ Die Notenverwalter melden sich mit einem Microsoft-Konto an. Normale Mitglieder 
 - **Lose PDFs:** PDFs direkt im Genre-Ordner erscheinen unter «Einsortieren», mit Vorschlag für Titel, Komponist und Arrangeur
 - **Statistik:** Vergangene Konzerte werden automatisch als Aufführung gespeichert (in `_notenarchiv.json` unter `history`, unabhängig vom Konzertordner). Ältere Konzerte lassen sich nachtragen.
 - **Konzerte:** Ordner unter `Aktuelle Literatur/<Konzert>/NN - <Stück>/`, die PDFs werden direkt auf OneDrive kopiert (ohne Cover). Die Nummerierung nach Programmreihenfolge läuft automatisch im Hintergrund. Unter jedem Stück steht, ob die Stimmen bereit sind.
+- **Mappen:** wie ein Konzert, aber ohne Datum (z. B. Marschbuch), eigener Kasten auf der Seite «Konzerte»
 - **Programm vorschlagen:** zu einem Motto (z. B. «Eine Nacht im Weltall») passende Stücke aus dem Archiv in der gewünschten Konzertlänge
 - **Mitgliederseite** `mitglieder.html`: ohne Anmeldung Konzert und Stimme wählen und die Mappe oder einzelne Stücke als PDF öffnen (Links und Einrichtung siehe «4. Mitglieder»).
 - **Noten ohne Internet:** Mitglieder speichern die Noten ihrer Stimme auf dem Tablet und blättern sie in einer Vollbild-Ansicht, auch ohne Verbindung.
@@ -118,7 +119,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.4.0** (28.12.2026)
+Aktuell: **3.5.0** (28.12.2026)
+
+- 3.5.0: Mappen ohne Auftrittsdatum (z. B. Marschbuch, Unterhaltungsmappe): eigener Kasten «Mappen» unter den Konzerten, «Neue Mappe», bestehende Konzerte unter «Bearbeiten» umwandeln. Sonst wie ein Konzert; zählt nicht als Aufführung, auf der Mitgliederseite eigene Gruppe. Gespeichert als `concerts[name].mb`.
 
 - 3.4.0: Stimmen-Editor: Schnittlinie in der Grossansicht mit Maus oder Finger verschiebbar, waagrecht (z. B. zwei A5 auf A4 oder zwei Stimmen untereinander) und senkrecht bei geteilten Querblättern (z. B. 2× A4 auf A3 oder 2× A5 auf A4 quer); geteilte Seiten zeigen dort das ganze Blatt, die andere Hälfte abgedunkelt. Von Hand gewählte Stimmen bleiben beim Verschieben erhalten; die Lage wird gespeichert (Seite `mc`).
 

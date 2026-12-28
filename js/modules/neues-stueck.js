@@ -44,7 +44,7 @@ function orShow(){const l=orList();$('#n_f').innerHTML=l.map((f,i)=>`<div class=
  // ohne PDFs gibt es nichts zu erkennen: dann ist «Speichern» der Hauptknopf (auch für Enter)
  const b=$('#n_stb');if(b){b.disabled=!l.length;b.title=l.length?'':'Zuerst PDFs hinzufügen';b.classList.toggle('p',!!l.length);$('#n_sv').classList.toggle('p',!l.length)}}
 function neuDlg(d,g,o){NF=[];SG=null;OR=o;const e=$('#dlg');e.className='';
- e.innerHTML=`<h2>Neues Stück</h2>${dzHtml('n_dz','npf','PDFs hinzufügen')}${pform({title:'',composer:'',arranger:'',instr:'',difficulty:'',notes:'',...d},g,true)}<div id="or_ex"></div>${o.c?`<p class="mu">Das Stück kommt danach ins Konzert «${esc(o.c)}».</p>`:''}<div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" id="n_sv" data-a="orSave">Speichern</button>${typeof stStart==='function'?'<button class="b" id="n_stb" data-a="orSaveSt">Speichern und Stimmen erkennen</button>':''}</div>`;
+ e.innerHTML=`<h2>Neues Stück</h2>${dzHtml('n_dz','npf','PDFs hinzufügen')}${pform({title:'',composer:'',arranger:'',instr:'',difficulty:'',notes:'',...d},g,true)}<div id="or_ex"></div>${o.c?`<p class="mu">Das Stück kommt danach ${kt({name:o.c},'ins Konzert','in die Mappe')} «${esc(o.c)}».</p>`:''}<div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" id="n_sv" data-a="orSave">Speichern</button>${typeof stStart==='function'?'<button class="b" id="n_stb" data-a="orSaveSt">Speichern und Stimmen erkennen</button>':''}</div>`;
  orShow();e.showModal();$('#e_t').focus();orHint()}
 Object.assign(A,{
  newp(){S.edit=false;render();neuDlg({},S.genre,{g:'',n:[],c:'',v:''})},

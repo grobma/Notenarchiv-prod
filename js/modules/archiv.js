@@ -104,8 +104,8 @@ function tabHtml(t,x){const d=m(x);
  if(t.id==='noten')return typeof stTab==='function'?stTab(x):`<h3>PDFs</h3>${pdfsHtml(x)}`;
  if(t.id==='angaben')return`<dl><dt>Titel</dt><dd>${esc(d.title)}</dd><dt>Komponist</dt><dd>${esc(d.composer||'–')}</dd><dt>Arrangeur</dt><dd>${esc(d.arranger||'–')}</dd><dt>Besetzung</dt><dd>${esc(d.instr||'–')}</dd><dt>Genre</dt><dd>${esc(nice(x.g))}</dd><dt>Schwierigkeit</dt><dd>${esc(d.difficulty||'–')}</dd><dt>Dauer</dt><dd>${d.dur?fmtDur(d.dur):'–'}</dd><dt>Ordner</dt><dd>${esc(x.g+' / '+x.p)}</dd></dl>${d.notes?`<h3>Bemerkungen</h3><p class="notes">${esc(d.notes)}</p>`:''}${DETAIL.filter(f=>typeof f==='function').map(f=>f(x)).join('')}`;
  if(t.id==='konzerte'){const ord=c=>(c.date||'9999')+c.name,cs=[...S.C].sort((a,b)=>ord(b).localeCompare(ord(a))),inn=cs.filter(c=>inC(c,x)),out=cs.filter(c=>!inC(c,x));
-  return`<h3>Im Programm von</h3>${inn.map(c=>`<div class="it"><span><a data-a="csel" data-v="${esc(c.name)}">${esc(c.name)}</a><small>${c.date?fmt(c.date):'Ohne Datum'}</small></span><button class="mini del" data-a="rmc" data-v="${esc(c.name)}" title="Aus dem Konzert entfernen" aria-label="Aus dem Konzert entfernen">${IC.rm}</button></div>`).join('')||'<span class="mu">Das Stück ist in keinem Konzert.</span>'}
-  ${out.length?`<h3>Zu Konzert hinzufügen</h3><div class="row"><select id="pcsel" class="f2" aria-label="Konzert wählen"><option value="">Konzert wählen …</option>${out.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}${c.date?' · '+fmt(c.date):''}</option>`).join('')}</select><button class="b" data-a="pcadd">Hinzufügen</button></div>`:S.C.length?'':'<p class="mu">Noch kein Konzert angelegt.</p>'}`}
+  return`<h3>Im Programm von</h3>${inn.map(c=>`<div class="it"><span><a data-a="csel" data-v="${esc(c.name)}">${esc(c.name)}</a><small>${c.date?fmt(c.date):kt(c,'Ohne Datum','Mappe')}</small></span><button class="mini del" data-a="rmc" data-v="${esc(c.name)}" title="${kt(c,'Aus dem Konzert entfernen','Aus der Mappe entfernen')}" aria-label="${kt(c,'Aus dem Konzert entfernen','Aus der Mappe entfernen')}">${IC.rm}</button></div>`).join('')||'<span class="mu">Das Stück ist in keinem Konzert und in keiner Mappe.</span>'}
+  ${out.length?`<h3>Zu Konzert oder Mappe hinzufügen</h3><div class="row"><select id="pcsel" class="f2" aria-label="Konzert oder Mappe wählen"><option value="">Konzert oder Mappe wählen …</option>${cOpts(out)}</select><button class="b" data-a="pcadd">Hinzufügen</button></div>`:S.C.length?'':'<p class="mu">Noch kein Konzert angelegt.</p>'}`}
  return t.html?t.html(x):''}
 Object.assign(A,{
  fav(v){const d=m(byId(v));S.M.pieces[v]={...d,fav:!d.fav};render();lgS(saveM(),byId(v),d.fav?'Aus den Favoriten entfernt':'Zu den Favoriten hinzugefügt')},
@@ -139,7 +139,7 @@ Object.assign(A,{
  async cv(){const[f]=await pickFiles('image/*',false);if(!f)return;const x=byId(S.sel),oc=x.cf;await work('Cover wird hochgeladen …',async()=>{const b=await coverJpg(f),nm='cover.jpg',h=await put(x.dir,nm,b);if(oc&&oc.name.toLowerCase()!==nm)await oc.del();x.cf=h;x.cfid=(h.id||'')+'|'+Date.now();x.cover=URL.createObjectURL(b);idb('cv:'+x.cfid,b)});render();lgS(1,x,oc?'Cover geändert':'Cover hinzugefügt');toast('Cover gespeichert')},
  cvdel(){const x=byId(S.sel),h=x.cf;return sure('Cover entfernen?',`Das Cover von «${esc(m(x).title)}» wird aus dem Stückordner gelöscht.`,'Entfernen').then(ok=>{if(!ok)return;x.cf=null;x.cover='';x.cfid='';render();if(h)lgS(enq('Cover entfernen',async()=>{await h.del();return 1}),x,'Cover entfernt');toast('Cover entfernt')})},
  async delpdf(i){const x=byId(S.sel),f=x.pdfs[+i];if(!await sure('PDF löschen?',`«${esc(f.n)}» wird aus dem Stückordner gelöscht. ${PAPK}`))return;x.pdfs.splice(+i,1);render();lgS(enq('PDF löschen',async()=>{await f.h.del();return 1}),x,`PDF gelöscht: ${f.n}`);toast('PDF gelöscht')},
- async delp(){const x=byId(S.sel),cs=S.C.filter(c=>inC(c,x)).map(c=>c.name);if(!await sure('Stück löschen?',`«${esc(m(x).title)}» wird mit ${x.pdfs.length===1?'der PDF-Datei':`allen ${x.pdfs.length} PDF-Dateien`} gelöscht. ${PAPK}`+(cs.length?`<br><br>Die Kopien in ${cs.length===1?'dem Konzert':'den Konzerten'} «${cs.map(esc).join('», «')}» bleiben erhalten.`:'')+(typeof lvAlso==='function'&&lvAlso('s:'+x.id)?`<br><br><b>${esc(lvAlso('s:'+x.id))}</b>`:''),'Stück löschen'))return;const ti=m(x).title;
+ async delp(){const x=byId(S.sel),cs=S.C.filter(c=>inC(c,x)).map(c=>c.name);if(!await sure('Stück löschen?',`«${esc(m(x).title)}» wird mit ${x.pdfs.length===1?'der PDF-Datei':`allen ${x.pdfs.length} PDF-Dateien`} gelöscht. ${PAPK}`+(cs.length?`<br><br>Die Kopien in «${cs.map(esc).join('», «')}» bleiben erhalten.`:'')+(typeof lvAlso==='function'&&lvAlso('s:'+x.id)?`<br><br><b>${esc(lvAlso('s:'+x.id))}</b>`:''),'Stück löschen'))return;const ti=m(x).title;
   // erst wenn der Ordner wirklich weg ist, auch die Angaben löschen
   await work('Stück wird gelöscht …',async()=>{await x.dir.del();if(typeof bgDrop==='function')await bgDrop(x)});
   S.data=S.data.filter(y=>y!==x);delete S.M.pieces[x.id];S.sel=null;S.edit=false;render();lgS(saveM(),x,`Stück gelöscht (${pl(x.pdfs.length,'PDF','PDFs')})`,{o:ti});toast('Stück gelöscht')},
@@ -147,7 +147,7 @@ Object.assign(A,{
  npdel(i){NF.splice(+i,1);nfShow()},
  async dclose(){if(dlgDirty()&&!await VERW())return;$('#dlg').close()},
  cput(v){return addToC(v,byId(S.sel))},
- pcadd(){const v=($('#pcsel')||{}).value;if(!v)return toast('Bitte zuerst ein Konzert wählen',1);return addToC(v,byId(S.sel))},
+ pcadd(){const v=($('#pcsel')||{}).value;if(!v)return toast('Bitte zuerst ein Konzert oder eine Mappe wählen',1);return addToC(v,byId(S.sel))},
  ptab(v){S.tab=v;render()},
  pmenu(){S.pm=!S.pm;render()},
  nopf(){S.nop=!S.nop;render()},
