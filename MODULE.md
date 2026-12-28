@@ -42,6 +42,7 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
 mitglieder.html             Mitgliederseite ohne Anmeldung; lädt nur css/app.css, js/core/config.js und die Dateien js/mitglieder*.js
 js/mitglieder.js            liest mitglieder.json (Repository MG_REPO oder ?r= aus demselben GitHub-Konto; nur Links auf OneDrive/SharePoint) und zeigt Konzert › Stimme › PDFs
 js/mitglieder-offline.js    Noten auf dem Gerät (OFF): Speicher (IndexedDB na_mg_noten, Testumgebung na_mg_noten_dev), Bereich unter der Stimme, Betrachter
+js/mitglieder-ton.js        Demoaufnahmen direkt abspielen (TON), Adresse über offItem (mitglieder-offline.js); sonst öffnet sich OneDrive
 mitglieder-sw.js            Service Worker nur für mitglieder.html (Start ohne Internet); neue Dateien der Mitgliederseite dort in FILES eintragen
 mitglieder.webmanifest      Name und Symbol (bilder/) für den Home-Bildschirm
   vorschlaege.js            «Angaben suchen» im Stück-Formular: Funde aller Quellen sammeln (SG), gewichten (sgGroups), übernehmen
