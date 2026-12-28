@@ -80,7 +80,15 @@ const docShort=P=>NT.docs[P.d].n.replace(/\.pdf$/i,'');
 const pUns=P=>P.regions.some(r=>(r.unsure||!(r.items||[]).length)&&!r.manual&&!isCont(r));
 // Seite gehört zu keiner Stimme (Fortsetzung ohne vorherige Stimme oder Bereich ohne Stimme)
 const pNone=P=>{const i=NT.pages.indexOf(P);return!NT.docs[P.d].score&&NT.segs.some(s=>!s.items.length&&s.parts.some(a=>a.p===i))};
-const regHtml=(P,src)=>`<img src="${src||P.th||''}" alt="Seite ${pgName(P)}">${P.trun?'<div class="stturn">wird neu gelesen …</div>':P.regions.map((r,j)=>`<div class="reg${r.unsure&&!r.manual?' uns':''}${(r.items||[]).length?'':' none'}" style="top:${r.y0*100+.6}%;height:${(r.y1-r.y0)*100-1.2}%"><i>${j+1}</i></div>`).join('')}${P.trun?'':P.cuts.map(c=>`<div class="cutl" style="top:${c*100}%"></div>`).join('')}`;
+// Bereiche und Schnittlinien über dem Seitenbild; big: Grossansicht, Schnittlinie mit der Maus/dem Finger verschiebbar
+const regOv=(P,big)=>`${P.trun?'<div class="stturn">wird neu gelesen …</div>':P.regions.map((r,j)=>`<div class="reg${r.unsure&&!r.manual?' uns':''}${(r.items||[]).length?'':' none'}" style="top:${r.y0*100+.6}%;height:${(r.y1-r.y0)*100-1.2}%"><i>${j+1}</i></div>`).join('')}${P.trun?'':P.cuts.map((c,k)=>`<div class="cutl${big?' drag':''}" style="top:${c*100}%"${big?` data-ci="${k}" title="Schnittlinie verschieben: ziehen"`:''}></div>`).join('')}`;
+const regHtml=(P,src)=>`<img src="${src||P.th||''}" alt="Seite ${pgName(P)}">${regOv(P)}`;
+// Grossansicht: geteilte Seite (P.hx) als ganzes Blatt, andere Hälfte abgedunkelt, senkrechte Teilung verschiebbar
+function bigSheet(P){const hx=P.hx;if(!hx)return`<div class="sheet" style="aspect-ratio:${P.w}/${P.h};--ar:${(P.w/P.h).toFixed(4)}"><img src="${P.big||P.mid||P.th||''}" alt="Seite ${pgName(P)}">${regOv(P,1)}</div>`;
+ const fw=P.w/(hx[1]-hx[0]),s=hx[0]<.01?hx[1]:hx[0];
+ return`<div class="sheet" style="aspect-ratio:${fw}/${P.h};--ar:${(fw/P.h).toFixed(4)}"><img class="full" src="${P.bigF||''}" alt="Seite ${P.i}"><div class="dim" style="left:0;width:${hx[0]*100}%"></div><div class="dim" style="left:${hx[1]*100}%;right:0"></div><div class="half" style="left:${hx[0]*100}%;width:${(hx[1]-hx[0])*100}%">${regOv(P,1)}</div><div class="vcut drag" style="left:${s*100}%" title="Teilung verschieben: ziehen"></div></div>`}
+async function ntBigFull(P){if(P.bigF)return P.bigF;const page=await NT.docs[P.d].pdf.getPage(P.i),v=page.getViewport({scale:1,rotation:P.rot}),c=await renderTo(page,P.rot,1400/Math.max(v.width,v.height));
+ const sib=NT.pages.find(Q=>Q!==P&&Q.d===P.d&&Q.i===P.i);return P.bigF=sib?(sib.bigF=c.toDataURL('image/jpeg',.85)):c.toDataURL('image/jpeg',.85)}
 // eigene Namen, die in der Zuteilung vorkommen
 const xNames=()=>{const s=new Set();NT.segs.forEach(g=>g.items.forEach(i=>{if(i.v.startsWith('x:'))s.add(i.v)}));for(const o of NT.ovr.values())o.items.forEach(i=>{if(i.v.startsWith('x:'))s.add(i.v)});return[...s].sort()};
 // Auswahl der Stimme: «>» = Fortsetzung der vorherigen Stimme, leer = keine Stimme
@@ -134,9 +142,9 @@ async function stBig(ix){if(!NT)return;const N=NT.pages.length;ix=Math.max(0,Mat
   if(e.key==='ArrowRight'||(e.key==='Enter'&&!e.target.matches('button'))){e.preventDefault();A.stNext()}else if(e.key==='ArrowLeft'){e.preventDefault();if(ED.big>0)stBig(ED.big-1)}};
  d.innerHTML=`<div class="row sp mb10"><b>${esc(docShort(P))} · S. ${pgName(P)} <span class="mu">· Seite ${ix+1} von ${N}${pUns(P)?' · <span class="wl">unsicher</span>':''}${pNone(P)?' · <span class="wl">ohne Stimme</span>':''}</span></b><button class="b" data-a="dclose">Schliessen</button></div>
  <div class="stprog" aria-hidden="true"><i style="width:${(ix+1)/N*100}%"></i></div>
- <div class="stbig"><div class="sheet" style="aspect-ratio:${P.w}/${P.h};--ar:${(P.w/P.h).toFixed(4)}">${regHtml(P,P.big||P.mid)}</div><div><div class="row sp mb10 stnav"><button class="b" data-a="stBigN" data-v="-1"${ix?'':' disabled'}>‹ Zurück</button><button class="b p" data-a="stNext">${last?'Fertig':'Weiter ›'}</button></div><div class="row wrap mb10">${pgTools(P,ix,true)}</div><p class="mu mb10">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.dk?' · <b>wird gerade gestellt</b>':''}${P.cr?' · <b>Ränder werden weggeschnitten</b>':''}</p>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>
+ <div class="stbig">${bigSheet(P)}<div><div class="row sp mb10 stnav"><button class="b" data-a="stBigN" data-v="-1"${ix?'':' disabled'}>‹ Zurück</button><button class="b p" data-a="stNext">${last?'Fertig':'Weiter ›'}</button></div><div class="row wrap mb10">${pgTools(P,ix,true)}</div><p class="mu mb10">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.dk?' · <b>wird gerade gestellt</b>':''}${P.cr?' · <b>Ränder werden weggeschnitten</b>':''}${P.hx||P.cuts.length?' · Schnittlinie lässt sich ziehen':''}</p>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>
 `;
- if(!d.open)d.showModal();d.focus();const src=await ntBig(P);if(ED&&ED.big===ix){const im=d.querySelector('.stbig img');if(im)im.src=src}}
+ if(!d.open)d.showModal();d.focus();const src=P.hx?await ntBigFull(P):await ntBig(P);if(ED&&ED.big===ix){const im=d.querySelector('.stbig img');if(im)im.src=src}}
 const reBig=()=>{if(ED&&ED.big!=null&&$('#dlg').open)stBig(ED.big)};
 // Stimmen eines Bereichs setzen (items: [{v}], mehrere = gleiche Seite für mehrere Stimmen)
 function stSet(sg,items){items=items.filter(i=>i&&i.v);if(items.some(i=>i.v==='>'))items=[{v:'>'}];
@@ -240,3 +248,21 @@ function stPick(sel){document.querySelector('.stpick')?.remove();const box=docum
  const out=ev=>{if(!box.contains(ev.target)){close()}};const key=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();close();sel.focus()}};
  setTimeout(()=>{document.addEventListener('mousedown',out,true);document.addEventListener('keydown',key,true)});
  box.onclick=ev=>{const b=ev.target.closest('[data-pv]');if(!b)return;close();if(sel.value!==b.dataset.pv){sel.value=b.dataset.pv;sel.dispatchEvent(new Event('change',{bubbles:true}))}}}
+
+// Schnittlinie verschieben (Grossansicht): waagrecht = Stimmen oben/unten (z. B. 2× A5 auf A4), senkrecht = linke/rechte Hälfte
+document.addEventListener('pointerdown',e=>{const ln=e.target.closest&&e.target.closest('.stbig .drag');if(!ln||!NT||!ED||ED.big==null)return;e.preventDefault();
+ const P=NT.pages[ED.big],v=ln.classList.contains('vcut'),box=(v?ln.closest('.sheet'):ln.parentElement).getBoundingClientRect(),cl=x=>Math.max(.05,Math.min(.95,x));let pos=null;
+ ln.setPointerCapture(e.pointerId);ln.classList.add('on');
+ const mv=ev=>{pos=cl(v?(ev.clientX-box.left)/box.width:(ev.clientY-box.top)/box.height);ln.style[v?'left':'top']=pos*100+'%'};
+ const up=async()=>{ln.removeEventListener('pointermove',mv);ln.removeEventListener('pointerup',up);ln.removeEventListener('pointercancel',up);ln.classList.remove('on');if(pos===null)return;
+  if(v)await stMoveSplit(P,pos);else stMoveCut(P,+ln.dataset.ci,pos)};
+ ln.addEventListener('pointermove',mv);ln.addEventListener('pointerup',up);ln.addEventListener('pointercancel',up)});
+// Zuteilungen von Hand gehören zum Bereich (Schlüssel mit seiner Lage): beim Verschieben mitnehmen
+const ovrMove=(a,b)=>{if(a===b)return;const o=NT.ovr.get(a);if(o){NT.ovr.delete(a);NT.ovr.set(b,o)}};
+function stMoveCut(P,k,y){const old=P.cuts.slice(),cs=old.slice();cs[k]=y;cs.sort((a,b)=>a-b);if(cs.some((c,i)=>i&&c-cs[i-1]<.05))return reBig();
+ const y0s=[0,...old].map(y=>sigR(P,y)),n0=[0,...cs].map(y=>sigR(P,y)),tmp=y0s.map(k=>NT.ovr.get(k));y0s.forEach(k=>NT.ovr.delete(k));tmp.forEach((o,i)=>{if(o)NT.ovr.set(n0[i],o)});
+ P.cutMode='manual';P.mcuts=cs;resolveDoc(P.d);rebuild();ED.dirty=true;render();reBig()}
+async function stMoveSplit(P,s){const L=P.hx[0]<.01?P:NT.pages.find(Q=>Q.d===P.d&&Q.i===P.i&&Q.hx&&Q.hx[0]<.01),R=NT.pages.find(Q=>Q.d===P.d&&Q.i===P.i&&Q.hx&&Q.hx[0]>=.01);if(!L||!R)return;
+ const keys=[...NT.ovr.keys()].filter(k=>k.startsWith(NT.docs[R.d].n+':'+R.i+':')&&k.endsWith(':'+R.hx[0].toFixed(3)));
+ await work('Teilung wird verschoben und neu gelesen …',async()=>{await needLib('ocr');for(const k of keys)ovrMove(k,k.slice(0,-R.hx[0].toFixed(3).length)+s.toFixed(3));
+  L.hx=[0,s];R.hx=[s,1];for(const Q of[L,R]){Q.big=null;Q.cutMode=Q.cutMode==='manual'?'auto':Q.cutMode;await analyzePage(Q,0,Q.fix||0)}resolveDoc(L.d);rebuild()});ED.dirty=true;render();reBig()}

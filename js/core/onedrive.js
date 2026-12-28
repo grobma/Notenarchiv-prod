@@ -38,7 +38,9 @@ class GF{constructor(d,i,n,p,m){this.drive=d;this.id=i;this.name=n;this.parent=p
 // Freigabelink als Kennung für /shares
 const shareId=v=>'u!'+btoa(unescape(encodeURIComponent(v))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
 const sameDir=(a,b)=>a.id===b.id&&String(a.drive).toLowerCase()===String(b.drive).toLowerCase();
-async function rootFrom(v){v=(v||'').trim();if(/^https?:/i.test(v)){const it=await gf(`/shares/${shareId(v)}/driveItem?$select=id,name,parentReference`);return new GD(it.parentReference.driveId,it.id,it.name,null)}
+// neu=1 (Verbinden): Freigabelink einlösen, wie wenn man ihn im Browser öffnet. Ohne das gibt ein allgemeiner Link («Jeder mit dem Link»)
+// dem angemeldeten Konto keinen dauerhaften Zugriff auf den Ordner. Beim blossen Prüfen eines Links nicht einlösen.
+async function rootFrom(v,neu){v=(v||'').trim();if(/^https?:/i.test(v)){const it=await gf(`/shares/${shareId(v)}/driveItem?$select=id,name,parentReference`,neu?{headers:{Prefer:'redeemSharingLink'}}:{});return new GD(it.parentReference.driveId,it.id,it.name,null)}
  const dr=(await gf('/me/drive?$select=id')).id,pth=v.replace(/^\/|\/$/g,''),it=await gf('/me/drive/root'+(pth?':/'+pth.split('/').map(encodeURIComponent).join('/'):'')+'?$select=id,name');return new GD(dr,it.id,it.name||'OneDrive',null)}
 // Lesbarer Ort eines Ordners: «OneDrive von …» bzw. «SharePoint …» und Pfad «Noten › Archiv»
 async function rootPath(r){const it=await gf(`/drives/${r.drive}/items/${r.id}?$select=name,parentReference,webUrl`);let parts=[];const pp=(it.parentReference&&it.parentReference.path)||'';
@@ -47,6 +49,6 @@ async function rootPath(r){const it=await gf(`/drives/${r.drive}/items/${r.id}?$
  return{where,path:[...parts,it.name].join(' › ')}}
 // Testumgebung: ist r derselbe Ordner wie in der Produktion (in diesem Browser verbunden)? Unbekannt zählt als nein.
 async function isProd(r){const p=DEV&&localStorage.getItem(LOCP);if(!p)return false;try{const q=await rootFrom(p);return sameDir(q,r)}catch{return false}}
-async function linkTo(v,neu){try{$('#app').innerHTML='<div class="gate"><img src="'+ICON+'" width="72" height="72" alt="" class="gico"><h1>Notenarchiv</h1><p id="pbt">Verbinde mit OneDrive …</p><div class="pb"><i id="pbi"></i></div></div>';prog('Verbinde mit OneDrive …',.01);const r=await rootFrom(v),echt=await isProd(r);
+async function linkTo(v,neu){try{$('#app').innerHTML='<div class="gate"><img src="'+ICON+'" width="72" height="72" alt="" class="gico"><h1>Notenarchiv</h1><p id="pbt">Verbinde mit OneDrive …</p><div class="pb"><i id="pbi"></i></div></div>';prog('Verbinde mit OneDrive …',.01);const r=await rootFrom(v,1),echt=await isProd(r);
  if(echt&&neu&&!await sure('Wirklich den Produktions-Ordner verbinden?',`«${esc(r.name)}» ist der Ordner, den die Produktion verwendet. Änderungen in der Testumgebung würden das echte Archiv verändern.`,'Trotzdem verbinden'))return gate();
  S.echt=echt;localStorage.setItem(LOCK,v);invDone();await openRoot(r)}catch(e){gate(invErr(e)||'Verbindung fehlgeschlagen: '+esc(e.message))}}

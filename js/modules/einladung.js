@@ -36,7 +36,7 @@ function invPan(){const u=invSrc(),i=u&&S.invI&&S.invI.u===u&&S.invI.r===S.root.
   :i.s==='organization'?'<p class="mu mb10">Der Freigabelink gilt für alle in deiner Organisation.</p>'
   :'<p class="mu mb10">Die App konnte nicht feststellen, für wen der Freigabelink gilt. Bitte in OneDrive prüfen, am besten «Nur hinzugefügte Personen».</p>';
  return`<div class="pan"><h3>Verwalter einladen ${scope(1)}</h3><p class="mu mb10">Der Einladungslink öffnet die App und verbindet nach der Anmeldung gleich dieses Archiv. Nur an Verwalter schicken, Mitglieder bekommen den Link zur Mitgliederseite.</p>${w}
- ${i&&!i.f?`<div class="it"><span>Einladungslink<small>Den Ordner vorher in OneDrive für die Adresse der Person freigeben.</small></span><button class="b sm" data-a="invCopy">Link kopieren</button></div>`:''}
+ ${i&&!i.f?`<div class="it"><span>Einladungslink<small>${i.s==='anonymous'?'Funktioniert für jedes Microsoft-Konto, das diesen Link bekommt.':'Den Ordner vorher in OneDrive für die Adresse der Person freigeben.'}</small></span><button class="b sm" data-a="invCopy">Link kopieren</button></div>`:''}
  <div class="it"><span>Freigabelink des Archivordners<small>${u?esc(u.replace(/^https:\/\//,'').slice(0,42))+'…':'Noch nicht hinterlegt'}</small></span><button class="b sm" data-a="invDlg">${u?'Ändern':'Hinterlegen'}</button></div></div>`}
 Object.assign(A,{
  async invCopy(){const i=S.invI;if(i&&i.u===invSrc()&&i.s==='anonymous'&&!await ask('Offenen Link weitergeben?','Wer diesen Einladungslink bekommt, auch durch Weiterleiten, kann das ganze Archiv ändern.',[[false,'Abbrechen'],[true,'Trotzdem kopieren','p']]))return;

@@ -32,7 +32,8 @@ js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   archiv.js                 Stückliste, Filter, Cover, Stückseite mit Reitern, Bearbeiten, PDFs, neues Stück
   einsortieren.js           lose PDFs zu Stücken machen
   neues-stueck.js           ein Dialog für «Neues Stück» und «Einsortieren» (neuDlg)
-  konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren
+  konzerte.js               Konzerte, Programm, Nummerierung, Stücke ins Konzert kopieren; Mappen ohne Datum (concerts[name].mb = 1,
+                            isMb, kt und cOpts in state.js) sind sonst gleich wie Konzerte, auf der Mitgliederseite m: 1
   audio.js                  Demoaufnahmen pro Konzert
   mappen.js                 Mappen für Mitglieder im Konzertordner (Ordner Mappen, eine PDF pro Stimme und Stücke einzeln),
                             Freigabelinks pro PDF, Linkliste mitglieder.json auf GitHub (mgPublish, Token im Archiv cfg.mg.tk),

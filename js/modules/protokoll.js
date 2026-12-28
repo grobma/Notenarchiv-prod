@@ -50,7 +50,7 @@ function prRows(){let l=prAll();if(S.pf)l=prOf(l,S.pf);else if(S.pk)l=l.filter(e
  const day=d=>new Date(d).toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});let last='',h='',n=0;
  for(const e of l.slice(0,500)){const k=day(e.d);if(k!==last){h+=(last?'</div>':'')+`<div class="pan prd"><h3>${esc(k)}</h3>`;last=k}n++;
   const go=e.k==='s'&&byId(e.i)?['sel',e.i]:e.k==='k'&&S.C.some(c=>c.name===e.i)?['csel',e.i]:null;
-  h+=`<div class="it prr"><time>${new Date(e.d).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</time><span><b>${go?`<a data-a="${go[0]}" data-v="${esc(go[1])}">${esc(e.o)}</a>`:esc(e.o)}</b><span class="prt">${esc(e.t)}</span><small><b>${esc(e.n||'Unbekannt')}</b>${e.a?' · automatisch':''} · ${PK[e.k]||''}</small></span></div>`}
+  h+=`<div class="it prr"><time>${new Date(e.d).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'})}</time><span><b>${go?`<a data-a="${go[0]}" data-v="${esc(go[1])}">${esc(e.o)}</a>`:esc(e.o)}</b><span class="prt">${esc(e.t)}</span><small><b>${esc(e.n||'Unbekannt')}</b>${e.a?' · automatisch':''} · ${e.k==='k'&&isMb({name:e.i})?'Mappe':PK[e.k]||''}</small></span></div>`}
  return h+'</div>'+(l.length>n?`<p class="mu">Es werden die neuesten ${n} von ${l.length} Einträgen gezeigt. Suche eingrenzen, um ältere zu sehen.</p>`:'')}
 // Reiter «Protokoll» in den Einstellungen; prNew: beim Öffnen frisch lesen und ohne Verlauf-Einschränkung beginnen
 const prNew=()=>{S.pf=null;if(PR&&!PR.busy)PR=null};

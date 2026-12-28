@@ -31,7 +31,7 @@ const OFF=(()=>{
  const sid=(c,v)=>c.n+'|'+v.k,setOf=(c,v)=>sets.find(x=>x.id===sid(c,v));
  const same=(f,w)=>f.u===w.u&&(f.h||'')===(w.h||'');
  // alle PDFs für diese Stimme: von selbst die Stücke einzeln, von Hand die ganze Mappe (eine Datei); dazu Stücke ohne Einzelstimmen
- function want(c,v,m){const og=(c.og||[]).flatMap(o=>o.f.map(f=>({nr:o.nr,t:o.t,n:f.n,u:f.u,h:f.h,all:1}))),s=m&&v.s.length>1?[{nr:0,t:'Ganzes Konzert',u:v.u,h:v.h}]:v.s;return[...s,...og].filter(w=>w.u&&w.u!=='#').sort((a,b)=>a.nr-b.nr)}
+ function want(c,v,m){const og=(c.og||[]).flatMap(o=>o.f.map(f=>({nr:o.nr,t:o.t,n:f.n,u:f.u,h:f.h,all:1}))),s=m&&v.s.length>1?[{nr:0,t:c.m?'Ganze Mappe':'Ganzes Konzert',u:v.u,h:v.h}]:v.s;return[...s,...og].filter(w=>w.u&&w.u!=='#').sort((a,b)=>a.nr-b.nr)}
  const lack=(c,v,x)=>want(c,v,x.man).filter(w=>!x.files.some(f=>same(f,w)));
  const playlist=(c,v,x)=>want(c,v,x.man).map(w=>{const f=x.files.find(q=>q.u===w.u);return f&&{...f,nr:w.nr,t:w.t}}).filter(Boolean);
  const fileOf=u=>{for(const x of sets){const f=x.files.find(q=>q.u===u);if(f)return[x,f]}return null};
@@ -78,7 +78,7 @@ const OFF=(()=>{
   if(!ok||!dbn||!want(c,v).length)return'';const id=sid(c,v),x=setOf(c,v),r=run[id],m=msg[id]?`<p class="mgoffe" role="alert">${E(msg[id])}</p>`:'';
   if(r)return`<div class="mgoff"><b>Wird auf diesem Gerät gespeichert …</b><div class="mgoffr"><progress id="mgoffp" data-id="${E(id)}" max="${r.n}" value="${r.i}"></progress><small>${r.i} von ${r.n}</small></div></div>`;
   const miss=x?lack(c,v,x):[],pl=x?playlist(c,v,x):[],byHand=(!x||miss.length)&&(man[id]||(x&&x.man));
-  const open=pl.length?`<button class="mgl mgp mgloc" data-off="open"><span class="mgli">${SV(I.tab)}</span><span>Noten öffnen<small>${pl.length===1&&!pl[0].nr?'Ganzes Konzert':pl.length===1?'1 Stück':pl.length+' '+(x.man?'PDFs':'Stücke')} auf diesem Gerät, geht auch ohne Internet</small></span><b>${SV(I.r)}</b></button>`:'';
+  const open=pl.length?`<button class="mgl mgp mgloc" data-off="open"><span class="mgli">${SV(I.tab)}</span><span>Noten öffnen<small>${pl.length===1&&!pl[0].nr?c.m?'Ganze Mappe':'Ganzes Konzert':pl.length===1?'1 Stück':pl.length+' '+(x.man?'PDFs':'Stücke')} auf diesem Gerät, geht auch ohne Internet</small></span><b>${SV(I.r)}</b></button>`:'';
   const old=x&&miss.some(w=>x.files.some(f=>f.u===w.u));
   // von Hand: jede nötige PDF in OneDrive herunterladen und hier auswählen
   if(byHand&&net){const w=want(c,v,true);return`<div class="mgoff">${open}<b>${old?'Es gibt eine neue Fassung':'Noten auf diesem Gerät speichern'}</b><p class="mu mgsm">OneDrive gibt die PDF nicht direkt an diese Seite weiter. So geht es in zwei Schritten:</p>

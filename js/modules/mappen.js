@@ -49,7 +49,7 @@ const relDate=d=>new Date(d).toLocaleString('de-CH',{dateStyle:'short',timeStyle
 // Link zur Mitgliederseite, gleich im Konzert und in den Einstellungen: antippen öffnet sie, daneben «Link kopieren»
 const mgLink=()=>`<div class="mglk"><a href="${esc(mgUrl())}" target="_blank" rel="noopener"><b>Mitgliederseite öffnen ↗</b><small>${esc(mgUrl().replace(/^https?:\/\//,''))}</small></a><button class="b" data-a="mgCopy">Link kopieren</button></div>`;
 function mapPan(c){if(!c.items.length)return'';const r=relInfo(c),{org,skip}=mpPieces(c),tk=!!ghTok(),todo=!r.mp||r.ch.length||(tk&&!r.pub);
- const stat=!r.mp?'<p class="mb10">Die Mitglieder sehen dieses Konzert noch nicht.</p>'
+ const stat=!r.mp?`<p class="mb10">Die Mitglieder sehen ${kt(c,'dieses Konzert','diese Mappe')} noch nicht.</p>`
   :r.ch.length?`<div class="warn"><b>${r.pub?`Die Mitglieder sehen den Stand vom ${relDate(r.mp.d)}.`:'Noch nicht auf der Mitgliederseite.'}</b><br>Noch nicht freigegeben:<ul class="rlc">${r.ch.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`
   :r.pub?`<p class="mb10"><b class="isok">✓ Freigegeben.</b> Die Mitglieder sehen den aktuellen Stand vom ${relDate(r.mp.d)}.</p>`
   :tk?'<div class="warn">Die Noten sind bereit, aber noch nicht auf der Mitgliederseite.</div>':'';
@@ -155,7 +155,7 @@ async function mgAudio(cs){const hs=[];for(const c of cs){if(c.audio&&!c.au)awai
 function mgData(){const vs=besVoices(),pos=k=>{const i=vs.findIndex(v=>v.k===k);return i<0?999:i};
  const k=S.C.filter(mgShown).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name,'de')).map(c=>{const mp=mpOf(c),lk=mp.lk||{};
   // Programm wie bei der letzten Freigabe, damit Nummern und Links zusammenpassen, auch wenn seither umgestellt wurde
-  const its=mp.pr||c.items;return{n:c.name,d:c.date||'',
+  const its=mp.pr||c.items;return{n:c.name,d:c.date||'',...(isMb(c)?{m:1}:{}),
    p:its.map((i,n)=>{const x=byId(srcOf(c,i)),md=x?m(x):{};return{nr:n+1,t:md.title||base(i),k:md.composer||'',a:md.arranger||'',du:md.dur||0}}),
    au:(c.au||[]).filter(a=>a.h&&lk[a.h.id]).map(a=>{const x=typeof pieceOfAudio==='function'?pieceOfAudio(c,a):null,i=x?its.findIndex(it=>srcOf(c,it)===x.id):-1;return{n:a.n.replace(/\.[^.]+$/,''),u:lk[a.h.id],du:a.du||0,...(i>=0?{nr:i+1}:{})}}),
    st:Object.keys(mp.l).sort((a,b)=>pos(a)-pos(b)).map(key=>{const v=vs.find(q=>q.k===key);return{k:key,n:vName(key),g:v?v.g:'',u:mp.l[key][0],h:(mp.vh||{})[key],s:mp.l[key][1].map(([nr,t,u,h])=>({nr,t,u,h}))}}),og:(mp.og||[]).map(([nr,t,f])=>({nr,t,f:f.map(([n,u,h])=>({n,u,h}))}))}});
@@ -186,7 +186,7 @@ const ghExp=()=>{const x=mgCfg().ex;if(!x||!ghTok())return'';const d=Math.round(
 const ghExpHtml=()=>ghExp()?`<div class="warn row sp"><span>${ghExp()} Ohne gültigen Zugang wird die Mitgliederseite nicht mehr nachgeführt.</span><button class="b sm" data-a="ghDlg">Neuen Token hinterlegen</button></div>`:'';
 
 // Mappen erstellen und Mitgliederseite aktualisieren
-async function mpRun(c,was){if(!c)return;const o=MPOPT;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
+async function mpRun(c,was){if(!c)return;const o=MPOPT;if(!c.items.length)return toast(kt(c,'Das Konzert hat noch keine Stücke.','Die Mappe hat noch keine Stücke.'),1);
  const r=await work('Noten werden für die Mitglieder bereitgestellt …',()=>mpMake(c,o));
  S.M.concerts[c.name]={...(S.M.concerts[c.name]||{}),mp:{d:new Date().toISOString(),sig:mpSig(c,o),o,n:r.n,skip:r.skip,l:r.l,og:r.og,pc:r.pc,vh:r.vh,lk:r.lk,pr:c.items.map(base)}};saveM();
  let pub=false,err='';if(ghTok()&&mgShown(c)){try{pub=await work('Mitgliederseite wird aktualisiert …',()=>mgPublish(1))}catch(e){err=e.message;mgSet({due:err});saveM()}}
@@ -194,7 +194,7 @@ async function mpRun(c,was){if(!c)return;const o=MPOPT;if(!c.items.length)return
  render();toast((pub?'Für die Mitglieder freigegeben: ':'Noten bereit: ')+pl(r.n,'Stimme','Stimmen')+(r.og.length?`, ${pl(r.og.length,'Stück','Stücke')} als ganze PDFs`:'')+(r.made?`, ${pl(r.made,'Stück','Stücke')} ohne Einzel-PDFs neu gezeichnet`:'')+(r.skip.length?`, nicht dabei: ${r.skip.join(', ')}`:'')+(err?'. Mitgliederseite nicht aktualisiert: '+err:''),!!err)}
 // «Für Mitglieder freigeben»: geänderte Stücke aus dem Archiv neu ins Konzert kopieren, Mappen und Links erneuern, veröffentlichen.
 // force (Menü «Nochmals freigeben»): auch wenn nichts geändert ist
-async function mgRelease(force){const nm=S.cid;let c=cur();if(!c)return;if(!c.items.length)return toast('Das Konzert hat noch keine Stücke.',1);
+async function mgRelease(force){const nm=S.cid;let c=cur();if(!c)return;if(!c.items.length)return toast(kt(c,'Das Konzert hat noch keine Stücke.','Die Mappe hat noch keine Stücke.'),1);
  // zuerst laufende Arbeiten (z. B. Nummerierung) abwarten und den Vergleich mit dem Archiv frisch machen
  await work('Änderungen werden gesucht …',async()=>{await Q.p;c=S.C.find(k=>k.name===nm);while(c&&c.chkRun)await new Promise(o=>setTimeout(o,100));await checkC(c)});
  if(!c)return;const was=relInfo(c).ch,its=c.items.filter(i=>c.diff&&c.diff[base(i)]);
@@ -210,9 +210,9 @@ async function mgWithdraw(c){const mp=mpOf(c);let bad=0,err='';
   const tree=await mpList(c.dir),ids=[...tree.values()].filter(h=>lk.has(h.id)).map(h=>h.id);bad=await mpRevoke(c.dir.drive,ids,f=>prog('Links werden aufgehoben …',f));
   const md=tree.get(MPD);if(md)try{await md.del()}catch{bad++}});
  lgK(1,c,'Freigabe für die Mitglieder zurückgezogen');render();
- toast(err?'Die Links sind aufgehoben, aber das Konzert steht noch auf der Mitgliederseite: '+err:bad?`Freigabe zurückgezogen, ${pl(bad,'Datei','Dateien')} liessen sich nicht bereinigen. Bitte im Konzertordner in OneDrive prüfen.`:'Freigabe zurückgezogen',!!(err||bad))}
+ toast(err?'Die Links sind aufgehoben, aber «'+c.name+'» steht noch auf der Mitgliederseite: '+err:bad?`Freigabe zurückgezogen, ${pl(bad,'Datei','Dateien')} liessen sich nicht bereinigen. Bitte im Konzertordner in OneDrive prüfen.`:'Freigabe zurückgezogen',!!(err||bad))}
 Object.assign(A,{
- async mgBack(){const c=cur();if(!c||!mpOf(c))return;S.pm=false;if(!await sure('Freigabe zurückziehen?',`«${esc(c.name)}» verschwindet von der Mitgliederseite, und die Links auf seine Noten und Aufnahmen funktionieren nicht mehr. Das Konzert und das Programm bleiben. Du kannst es später wieder freigeben.${mpLink()?'<br><br>Über «Alle Ordner in OneDrive» auf der Mitgliederseite bleibt der Konzertordner weiter sichtbar.':''}`,'Zurückziehen'))return;return mgWithdraw(c)},
+ async mgBack(){const c=cur();if(!c||!mpOf(c))return;S.pm=false;if(!await sure('Freigabe zurückziehen?',`«${esc(c.name)}» verschwindet von der Mitgliederseite, und die Links auf ${kt(c,'seine','ihre')} Noten und Aufnahmen funktionieren nicht mehr. ${kt(c,'Das Konzert und das Programm bleiben. Du kannst es','Die Mappe mit ihren Stücken bleibt. Du kannst sie')} später wieder freigeben.${mpLink()?'<br><br>Über «Alle Ordner in OneDrive» auf der Mitgliederseite bleibt der Konzertordner weiter sichtbar.':''}`,'Zurückziehen'))return;return mgWithdraw(c)},
  mgRel(v){return mgRelease(v==='1')},
  mgSetup(){S.stab='mg';A.nav('settings')},
  async mpOpen(){const c=cur();if(!c||!c.dir)return;try{const d=await c.dir.getDirectoryHandle(MPD),j=await gf(`/drives/${d.drive}/items/${d.id}?$select=webUrl`);if(j.webUrl)window.open(j.webUrl,'_blank','noopener')}catch{toast('Der Ordner «Mappen» wurde nicht gefunden. Bitte das Konzert im Menü ⋯ nochmals freigeben.',1)}},

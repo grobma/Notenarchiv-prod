@@ -14,7 +14,7 @@ let AW=awNeu(null),awLast=Date.now();
 // Wo arbeitet diese Person gerade? Erscheint bei den anderen in der Liste
 function awWo(){const x=(S.view==='pieces'||S.view==='stimmen')&&S.sel&&byId(S.sel),t=x&&`«${m(x).title}»`;
  if(x)return S.st==='edit'?'teilt Stimmen zu bei '+t:S.edit?'bearbeitet '+t:'schaut '+t+' an';
- if(S.view==='concerts'&&cur())return`im Konzert «${S.cid}»`;
+ if(S.view==='concerts'&&cur())return`${kt(cur(),'im Konzert','in der Mappe')} «${S.cid}»`;
  return{pieces:'in der Stückliste',orph:'beim Einsortieren',concerts:'bei den Konzerten',druck:'beim Drucken',statistik:'in der Statistik',settings:'in den Einstellungen'}[S.view]||'in der Übersicht'}
 const awMine=(a,off)=>({n:acct&&(acct.name||acct.username)||'',u:acct&&acct.username||'',w:a.w,...(a.b?{b:a.b}:{}),i:Math.floor((Date.now()-awLast)/6e4),t:Date.now()+a.skew,...(off?{off:1}:{})});
 // eigenen Eintrag in den Inhalt j setzen, alte Einträge weglassen

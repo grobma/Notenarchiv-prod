@@ -80,7 +80,7 @@ button.ni{width:100%;border:0;background:none;font:inherit;text-align:left;align
 .dfoot{margin-top:22px;padding-top:14px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
 .dfoot a{text-decoration:underline dotted;cursor:pointer}
 .obar{display:block;width:100%;text-align:left;margin:0 0 14px;padding:10px 14px}
-.clist{padding:8px}.clist h6{margin:8px 10px 4px}.clist h6:first-child{margin-top:2px}
+.cls{display:grid;gap:14px}.cls>.pan{margin:0}.clist{padding:8px}.clist p{margin:4px 10px 8px}.clist h6{margin:8px 10px 4px}.clist h6:first-child{margin-top:2px}
 .row.sp{justify-content:space-between}
 .nr{width:22px;text-align:right;flex:none}
 .grip{cursor:grab;touch-action:none;color:var(--mu);display:flex;padding:4px 2px;flex:none}
@@ -517,3 +517,12 @@ nav h6,.clist h6{font-family:var(--hf);font-size:12px;font-weight:600;color:var(
 @media(max-width:900px){.pan{padding:16px}body:not(.nav) nav{box-shadow:none}.bar h1{font-size:26px}.hmhero{padding:20px 18px 18px}.hmhero strong{font-size:25px}}
 @media(max-width:600px){.prog .ibt{margin-left:66px}.mgsec{padding:16px}.chd{gap:12px}.chd>.mgdt+.f1{flex-basis:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.stbig .cutl.drag{pointer-events:auto;cursor:row-resize;touch-action:none;border-top-width:3px}
+.stbig .cutl.drag::before{content:"";position:absolute;left:0;right:0;top:-12px;height:22px}
+.stbig .cutl.drag.on,.stbig .vcut.on{border-color:var(--ac)}
+.stbig .half{position:absolute;top:0;bottom:0}
+.stbig .dim{position:absolute;top:0;bottom:0;background:rgb(0 0 0 / .35);pointer-events:none}
+.stbig .vcut{position:absolute;top:-4px;bottom:-4px;border-left:3px dashed var(--dg);margin-left:-1px;cursor:col-resize;touch-action:none}
+.stbig .vcut::before{content:"";position:absolute;top:0;bottom:0;left:-12px;width:22px}
+.stbig .vcut::after{content:"✂";position:absolute;top:-14px;left:-8px;color:var(--dg);font-size:14px}

@@ -40,8 +40,8 @@ PLI.dr={mv:'drMv',rm:'drRm',set(o){DR.ids=drPieces().xs.map(x=>x.id);DR.ids=o.ma
 function druck(){if(!DR)drInit();
  if(DR.src==='c'&&!S.C.some(c=>c.name===DR.cid)){DR.cid='';const up=[...S.C].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));const t=new Date().toLocaleDateString('sv-SE'),nx=up.find(c=>c.date&&c.date>=t)||up[0];if(nx)DR.cid=nx.name}
  const{xs,lost}=drPieces();drFetch(xs);
- const src=`<div class="pan"><h3>1. Stücke</h3>${seg('drSrc',DR.src,[['c','Konzert'],['p','Einzelne Stücke']])}
-  ${DR.src==='c'?(S.C.length?`<select id="drc" class="mt8" aria-label="Konzert">${S.C.map(c=>`<option value="${esc(c.name)}"${c.name===DR.cid?' selected':''}>${esc(c.name)}${c.date?' · '+fmt(c.date):''}</option>`).join('')}</select>
+ const src=`<div class="pan"><h3>1. Stücke</h3>${seg('drSrc',DR.src,[['c','Konzert oder Mappe'],['p','Einzelne Stücke']])}
+  ${DR.src==='c'?(S.C.length?`<select id="drc" class="mt8" aria-label="Konzert oder Mappe">${cOpts(S.C,DR.cid)}</select>
    <p class="mu mt8">${pl(xs.length,'Stück','Stücke')} in Programmreihenfolge${lost?` · ${pl(lost,'Eintrag','Einträge')} ohne Stück im Archiv`:''}</p>`:'<p class="mu mt8">Noch kein Konzert angelegt.</p>')
   :`<div class="sb mt8"><input id="drq" placeholder="Stück suchen und hinzufügen …" value="${esc(DR.q)}" autocomplete="off" aria-label="Stück suchen"></div>
    <div id="drr">${drHits()}</div>
