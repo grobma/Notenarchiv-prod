@@ -119,8 +119,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.5.1** (28.12.2026)
+Aktuell: **3.5.2** (28.12.2026)
 
+- 3.5.2: Beim Verbinden löst die App den Freigabelink ein, damit auch ein allgemeiner Link («Jeder mit dem Link») dem angemeldeten Konto Zugriff gibt.
 - 3.5.1: Verständliche Meldung, wenn bei der Microsoft-Anmeldung die Zustimmung zu den Berechtigungen fehlt (bisher «access_denied …» auf Englisch).
 - 3.5.0: Mappen ohne Auftrittsdatum (z. B. Marschbuch, Unterhaltungsmappe): eigener Kasten «Mappen» unter den Konzerten, «Neue Mappe», bestehende Konzerte unter «Bearbeiten» umwandeln. Sonst wie ein Konzert; zählt nicht als Aufführung, auf der Mitgliederseite eigene Gruppe. Gespeichert als `concerts[name].mb`.
 
