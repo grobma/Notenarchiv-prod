@@ -55,7 +55,7 @@ async function bgOne(x){
   const keep=NT;let j;try{NT=ntNew();NT.docs=docs;NT.pages=pages;docs.forEach((_,d)=>resolveDoc(d));rebuild();j=ntSerialize()}finally{NT=keep}
   const y=byId(x.id)||x;if(stOf(y))return;   // inzwischen im Vordergrund erkannt und gespeichert
   await appPut(S.root,bgFile(y),JSON.stringify(j));BG.has.set(x.id,true);
-  if(S.view==='pieces'&&S.sel===x.id&&!S.edit)render()}
+  if(S.view==='pieces'&&(S.sel===x.id&&!S.edit||!S.sel&&S.nst&&!S.fopen))render()}
  finally{for(const d of docs)try{d.pdf.destroy()}catch{}}}
 // vor «Stimmen erkennen»: läuft das Stück gerade im Hintergrund, darauf warten (mit Fortschritt); wartet es noch, aus der
 // Warteschlange nehmen (die Erkennung im Vordergrund ist schneller)
@@ -73,11 +73,15 @@ function bgNote(x){if(!bgOk())return'';
 // Entwurf schon da? Geprüft (BG.has) oder wenigstens dem Namen nach im App-Ordner (BG.nm)
 const bgHas=x=>BG.has.get(x.id)||!BG.has.has(x.id)&&!!(BG.nm&&x.dir&&BG.nm.has(bgFile(x)));
 async function bgNames(){const r=S.root;if(BG.nmR===r||S.stale||!r)return;BG.nmR=r;BG.nm=null;let l=[];try{l=(await rest(await r.getDirectoryHandle(APD))).map(e=>e[0])}catch{}
- if(S.root!==r)return;BG.nm=new Set(l.filter(n=>/^entwurf-/.test(n)));bgChip()}
+ if(S.root!==r)return;BG.nm=new Set(l.filter(n=>/^entwurf-/.test(n)));bgChip();if(S.view==='pieces'&&!S.sel&&S.nst)render()}
+// Filter «Stimmen vorbereitet»: Entwurf da, noch nicht geprüft und gespeichert
+const bgReady=x=>!stOf(x)&&x.pdfs.length>0&&!!bgHas(x);
+function bgLeer(){bgNames();return BG.nm?'Zurzeit ist kein Stück vorbereitet.':'Vorbereitete Stücke werden gesucht …'}
 // Zeile auf der Übersicht (h: mit «Anzeigen») und über der Liste «Stimmen nicht erkannt»
-function bgLine(h){bgNames();const l=S.data.filter(x=>x.pdfs.length&&!stOf(x)),rd=l.filter(bgHas).length,b=(a,v,t)=>`<button class="b sm" data-a="${a}" data-v="${v}">${t}</button>`,
+function bgLine(h){bgNames();const only=S.nst==='rd'&&!h;const l=S.data.filter(x=>x.pdfs.length&&!stOf(x)),rd=l.filter(bgHas).length,b=(a,v,t)=>`<button class="b sm" data-a="${a}" data-v="${v}">${t}</button>`,
  st=BG.sum?`Wird vorbereitet, noch ${pl(BG.all.length+(BG.cur?1:0),'Stück','Stücke')}. Lass die App offen und sichtbar.`:rd?`${rd===l.length?'Alle':rd} davon vorbereitet, öffnen sich sofort zum Prüfen.`:'';
- return`<span>${pl(l.length,'Stück','Stücke')} ohne erkannte Stimmen${st?`<small>${st}</small>`:''}</span><span class="row">${BG.sum?b('bgStop','','Anhalten'):bgOk()&&rd<l.length?b('bgAll','','Alle vorbereiten'):''}${h?b('flt','nst','Anzeigen'):''}</span>`}
+ if(only)return`<span>Diese Stücke sind gelesen, aber noch nicht geprüft und gespeichert.<small>Stück öffnen und «Stimmen erkennen» wählen, die Zuteilung öffnet sich sofort.</small></span><span class="row">${b('nstf','no','Alle nicht erkannten')}</span>`;
+ return`<span>${pl(l.length,'Stück','Stücke')} ohne erkannte Stimmen${st?`<small>${st}</small>`:''}</span><span class="row">${BG.sum?b('bgStop','','Anhalten'):bgOk()&&rd<l.length?b('bgAll','','Alle vorbereiten'):''}${rd?b(h?'flt':'nstf','rd','Vorbereitete anzeigen'):''}${h?b('flt','nst','Alle anzeigen'):''}</span>`}
 Object.assign(A,{
  bgAll(){if(!bgOk())return toast('Das geht nur am Computer, die Texterkennung braucht viel Leistung.',1);
   const l=(S.view==='pieces'?sorted(list()):S.data).filter(x=>x.pdfs.length&&!stOf(x)&&!bgHas(x)&&!BG.q.includes(x.id)&&!(BG.cur&&BG.cur.id===x.id)).map(x=>x.id);

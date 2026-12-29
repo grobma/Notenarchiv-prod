@@ -10,7 +10,7 @@ const vfName=(x,v)=>`${fname(m(x).title)||x.p}_${fname(v.n)}.pdf`;
 // PDFs seit der Erkennung geändert, hinzugekommen oder entfernt?
 function stChanged(x){const st=stOf(x);if(!st||!st.f)return false;const a=new Map(st.f.map(([n,t])=>[n.toLowerCase(),t]));
  if(a.size!==x.pdfs.length)return true;return x.pdfs.some(f=>{const t=a.get(f.n.toLowerCase());return t===undefined||(f.h&&f.h.mod&&t&&f.h.mod>t+60000)})}
-const stFilt=x=>{const st=stOf(x);return S.nst==='no'?!st&&x.pdfs.length>0:S.nst==='miss'?!!st&&vMissing(st.v).length>0:true};
+const stFilt=x=>{const st=stOf(x);return S.nst==='no'?!st&&x.pdfs.length>0:S.nst==='rd'?bgReady(x):S.nst==='miss'?!!st&&vMissing(st.v).length>0:true};
 
 /* ---------- Reiter «Noten» auf der Stückseite ---------- */
 // Reiter «Noten»: ohne Erkennung die PDFs und «Stimmen erkennen»; mit Erkennung die Stimmen direkt (nach Register),
@@ -74,7 +74,7 @@ async function stStart(x,force){
    await Promise.all(Array.from({length:NW},(_,i)=>wk(i)));
    if(err===total)throw new Error('Die Texterkennung hat nicht funktioniert: '+last)}
   NT.docs.forEach((_,d)=>resolveDoc(d));rebuild();n=queue.length})}finally{if(typeof BG!=='undefined')BG.fg=false}
- const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0||draft,tag};S.view='stimmen';S.st='edit';render();srPre(x);
+ const st=stOf(x);ED={id:x.id,mk:st?!!st.pdf:true,filt:'all',dup:null,big:null,dirty:!j||n>0||draft,tag};S.view='stimmen';S.st='edit';render();
  if(j&&n)toast(`${pl(n,'Seite','Seiten')} aus geänderten PDFs neu gelesen`);else if(draft)toast('Vorauswahl aus der Erkennung im Hintergrund: bitte prüfen und speichern')}
 const docShort=P=>NT.docs[P.d].n.replace(/\.pdf$/i,'');
 const pUns=P=>P.regions.some(r=>(r.unsure||!(r.items||[]).length)&&!r.manual&&!isCont(r));
@@ -125,9 +125,8 @@ function stOver(){const ks=Object.keys(NT.asg),seg=k=>NT.segs[NT.asg[k]],uns=k=>
  const none=NT.pages.filter(pNone).length;
  return`<h3>Übersicht</h3><p class="mu mb6">${pl(nf,'gefunden','gefunden')} · ${nu} unsicher · ${nm} ${nm===1?'fehlt':'fehlen'}</p>${none?`<div class="warn mb6">${none===1?'1 Seite gehört':`${none} Seiten gehören`} zu keiner Stimme. <button class="b sm" data-a="stFilt" data-v="none">Anzeigen</button></div>`:''}${gs}${xh}`}
 function stEditor(x){const d=m(x),f=FL.find(q=>q[0]===ED.filt)||FL[0],show=NT.pages.map((P,i)=>[P,i]).filter(([P])=>f[2](P)),N=NT.pages.length,seen=ED.seen?ED.seen.size:0,todo=NT.pages.filter(P=>pUns(P)||pNone(P)).length;
- return`<div class="ptop"><button class="b" data-a="stCancel">← Abbrechen</button><button class="b" data-a="stGo" data-v="${seen&&seen<N?ED.next||0:0}">${!seen?'Alle Seiten durchgehen':seen<N?'Weiter durchgehen':'Nochmals durchgehen'}</button></div>
- <div class="bar"><h1>Stimmen zuteilen<small>${esc(d.title)}</small></h1></div>
- <div class="stbar"><span class="mu">${seen} von ${pl(N,'Seite','Seiten')} angesehen${todo?` · <b>${pl(todo,'Seite','Seiten')} zu prüfen</b>`:''}</span><div class="row"><label class="ck"><input type="checkbox" id="stmk"${ED.mk?' checked':''}> Einzel-PDFs im Ordner «Stimmen» erstellen</label>${srStBtn()}<button class="b p" data-a="stSave">Speichern</button></div></div>
+ return`<div class="bar"><h1>Stimmen zuteilen<small>${esc(d.title)}</small></h1><button class="b" data-a="stGo" data-v="${seen&&seen<N?ED.next||0:0}">${!seen?'Alle Seiten durchgehen':seen<N?'Weiter durchgehen':'Nochmals durchgehen'}</button></div>
+ <div class="stbar"><button class="b" data-a="stCancel">← Abbrechen</button><span class="mu">${seen} von ${pl(N,'Seite','Seiten')} angesehen${todo?` · <b>${pl(todo,'Seite','Seiten')} zu prüfen</b>`:''}</span><div class="row"><label class="ck"><input type="checkbox" id="stmk"${ED.mk?' checked':''}> Einzel-PDFs im Ordner «Stimmen» erstellen</label><button class="b p" data-a="stSave">Speichern</button></div></div>
  <div class="edg"><div class="f1">
   <div class="pan"><h3>PDFs und Aufbau</h3>${NT.docs.map((doc,i)=>`<div class="it"><span><b>${esc(doc.n)}</b><small>${pl(doc.pdf.numPages,'Seite','Seiten')}</small></span><select data-stl="${i}" aria-label="Aufbau von ${esc(doc.n)}">${LAY.map(([v,l])=>`<option value="${v}"${(doc.score?'score':doc.layout||'auto')===v?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')}<p class="mu mt8">Aufbau: wie die Stimmen auf den Seiten liegen; «Automatisch» passt meistens. Mit «Alle Seiten durchgehen» prüfst du Seite für Seite in der Grossansicht, weiter mit Enter oder →.</p></div>
   <div class="row chips">${FL.filter(([k,l,fn])=>k==='all'||k===ED.filt||NT.pages.some(fn)).map(([k,l,fn])=>`<button class="chip ${ED.filt===k?'on':''}" data-a="stFilt" data-v="${k}">${l} (${NT.pages.filter(fn).length})</button>`).join('')}</div>
@@ -142,7 +141,7 @@ async function stBig(ix){if(!NT)return;const N=NT.pages.length;ix=Math.max(0,Mat
   if(e.key==='ArrowRight'||(e.key==='Enter'&&!e.target.matches('button'))){e.preventDefault();A.stNext()}else if(e.key==='ArrowLeft'){e.preventDefault();if(ED.big>0)stBig(ED.big-1)}};
  d.innerHTML=`<div class="row sp mb10"><b>${esc(docShort(P))} · S. ${pgName(P)} <span class="mu">· Seite ${ix+1} von ${N}${pUns(P)?' · <span class="wl">unsicher</span>':''}${pNone(P)?' · <span class="wl">ohne Stimme</span>':''}</span></b><button class="b" data-a="dclose">Schliessen</button></div>
  <div class="stprog" aria-hidden="true"><i style="width:${(ix+1)/N*100}%"></i></div>
- <div class="stbig">${bigSheet(P)}<div><div class="row sp mb10 stnav"><button class="b" data-a="stBigN" data-v="-1"${ix?'':' disabled'}>‹ Zurück</button><button class="b p" data-a="stNext">${last?'Fertig':'Weiter ›'}</button></div>${last?`<div class="row mb10 stnav"><button class="b" data-a="stSave">Speichern</button>${srStBtn()}</div>`:''}<div class="row wrap mb10">${pgTools(P,ix,true)}</div><p class="mu mb10">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.dk?' · <b>wird gerade gestellt</b>':''}${P.cr?' · <b>Ränder werden weggeschnitten</b>':''}${P.hx||P.cuts.length?' · Schnittlinie lässt sich ziehen':''}</p>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>
+ <div class="stbig">${bigSheet(P)}<div><div class="row sp mb10 stnav"><button class="b" data-a="stBigN" data-v="-1"${ix?'':' disabled'}>‹ Zurück</button><button class="b p" data-a="stNext">${last?'Fertig':'Weiter ›'}</button></div>${last?`<div class="row mb10 stnav"><button class="b" data-a="stSave">Speichern</button></div>`:''}<div class="row wrap mb10">${pgTools(P,ix,true)}</div><p class="mu mb10">${esc(fmtTxt(P))}${P.fix?' · gedreht':''}${P.dk?' · <b>wird gerade gestellt</b>':''}${P.cr?' · <b>Ränder werden weggeschnitten</b>':''}${P.hx||P.cuts.length?' · Schnittlinie lässt sich ziehen':''}</p>${regList(P)}${(P.warn||[]).map(w=>`<div class="wl">⚠ ${esc(w)}</div>`).join('')}</div></div>
 `;
  if(!d.open)d.showModal();d.focus();const src=P.hx?await ntBigFull(P):await ntBig(P);if(ED&&ED.big===ix){const im=d.querySelector('.stbig img');if(im)im.src=src}}
 const reBig=()=>{if(ED&&ED.big!=null&&$('#dlg').open)stBig(ED.big)};
@@ -224,7 +223,7 @@ Object.assign(A,{
    if(typeof bgDrop==='function')await bgDrop(x);
    if(mk){const by=Object.fromEntries(NT.docs.map(d=>[d.n,d.bytes]));old=await writeVoices(x,vs,async f=>by[f],(t,f)=>prog(t,.05+.95*f))}});
   S.M.pieces[x.id]={...m(x),st:{d:j.d,v:vs.map(v=>v.k),pdf:mk?1:0,f:j.files.map(f=>[f.n,f.mod]),...(nx.length?{x:nx.length}:{})}};stLearn();lgS(saveM(),x,`Stimmen gespeichert: ${pl(vs.length,'Stimme','Stimmen')}`+(mk?' mit Einzel-PDFs':''));
-  ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${pl(vs.length,'Stimme','Stimmen')} gespeichert`);await dropOld(old);return true},
+  ED.dirty=false;const ret=ED.ret;stLeave();SJ=null;if(typeof PJ!=='undefined')PJ.delete(x.id);stBackTo(ret);render();toast(`${pl(vs.length,'Stimme','Stimmen')} gespeichert`);await dropOld(old)},
  async stMk(){const x=byId(S.sel),st=stOf(x);if(!SJ||!SJ.j)return;let old=[];
   await work('Einzel-PDFs werden erstellt …',async()=>{old=await writeVoices(x,SJ.j.voices,srcOfX(x),(t,f)=>prog(t,f))});
   S.M.pieces[x.id]={...m(x),st:{...st,pdf:1}};lgS(saveM(),x,'Einzel-PDFs erstellt');SJ=null;render();toast('Einzel-PDFs erstellt');await dropOld(old)},

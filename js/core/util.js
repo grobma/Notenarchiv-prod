@@ -3,7 +3,9 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>(
 const nice=s=>s.replace(/^\d+_/,'').replace(/_/g,' ');
 const hue=s=>Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360;
 // Meldungen: Erfolg verschwindet nach 3 s, Fehler bleiben stehen bis zum Antippen. Bei offenem Dialog erscheint die Meldung über dem Dialog.
-const toast=(t,err)=>{let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast'}const host=document.querySelector('dialog[open]')||document.body;if(e.parentElement!==host)host.appendChild(e);e.innerHTML=esc(t)+(err?'<span class="tx" aria-hidden="true">✕</span>':'');e.className='show'+(err?' err':'');e.onclick=()=>e.className='';clearTimeout(toast.t);if(!err)toast.t=setTimeout(()=>e.className='',3200)};
+// Fehlermeldungen bleiben 15 Sekunden, der Balken darunter zeigt, wie lange noch; antippen schliesst sofort
+const TERR=15000;
+const toast=(t,err)=>{let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast'}const host=document.querySelector('dialog[open]')||document.body;if(e.parentElement!==host)host.appendChild(e);e.innerHTML=esc(t)+(err?`<span class="tx" aria-hidden="true">✕</span><i class="tb" style="animation-duration:${TERR}ms"></i>`:'');e.className='show'+(err?' err':'');e.onclick=()=>e.className='';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',err?TERR:3200)};
 // Symbole: Löschen (Papierkorb), Entfernen, Griff zum Ziehen
 const IC={sel:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  filter:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',

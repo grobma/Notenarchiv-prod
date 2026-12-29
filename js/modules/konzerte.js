@@ -67,7 +67,7 @@ Object.assign(A,{
   $('#dlg').close();render();toast('Gespeichert')},
  csel(v){S.cq='';S.view='concerts';S.cid=v;S.sel=null;S.pm=false;render();const c=cur();if(c){ensureNum(c);loadAudio(c).then(()=>audDurs(c)).then(()=>autoDur(c));checkC(c)}},
  // Stimmen eines Stücks direkt aus dem Programm erkennen oder prüfen; danach zurück ins Konzert
- async cRec(id){const x=byId(id);if(!x)return;srSet();S.sel=id;try{await stStart(x,!stOf(x))}finally{if(ED&&ED.id===id)ED.ret='concerts';else{S.sel=null;S.view='concerts';render()}}},
+ async cRec(id){const x=byId(id);if(!x)return;S.sel=id;try{await stStart(x,!stOf(x))}finally{if(ED&&ED.id===id)ED.ret='concerts';else{S.sel=null;S.view='concerts';render()}}},
  async cdel(){const c=cur(),he=typeof H==='function'&&Object.entries(H()).find(([,h])=>h.c===c.name);const wt=kt(c,'Konzert','Mappe');if(!await sure(wt+' löschen?',`${kt(c,'Das Konzert','Die Mappe')} «${esc(c.name)}» und ${kt(c,'sein','ihr')} Ordner mit den kopierten Noten${c.ha?' und Demoaufnahmen':''} werden gelöscht. Das Archiv bleibt unverändert.${typeof lvAlso==='function'&&lvAlso('k:'+c.name)?`<br><br><b>${esc(lvAlso('k:'+c.name))}</b>`:''}`+(he?'<br><br>Die Aufführung bleibt in der Statistik erhalten.<label class="ck mt"><input type="checkbox" id="ask_h"> Auch aus der Statistik entfernen</label>':''),wt+' löschen'))return;
   const hw=!!($('#ask_h')&&$('#ask_h').checked);
   // erst wenn der Ordner wirklich weg ist, auch die Angaben löschen

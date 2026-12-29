@@ -1,6 +1,6 @@
 // Kurze Videos zur Hilfe, gebraucht von der App (hilfe.js) und der Mitgliederseite (mitglieder-hilfe.js).
 // Dateien: hilfe/<Schlüssel>.mp4 (ohne Ton, mit Untertiteln, erfundene Beispielnoten). HVID: Schlüssel → [Titel, Länge in Sekunden]
-const HVID={konzert:['Konzert planen und freigeben',23],stimmen:['Einsortieren und Stimmen prüfen',30],teilen:['Seite teilen und Schnittlinie verschieben',19],angaben:['Angaben suchen und ergänzen',19],druck:['Stimmen drucken',18],tablet:['Noten auf dem Tablet speichern (für Mitglieder)',21]};
+const HVID={konzert:['Konzert planen und freigeben',23],stimmen:['Einsortieren und Stimmen prüfen',30],teilen:['Seite teilen und Schnittlinie verschieben',19],angaben:['Angaben suchen und ergänzen',20],druck:['Stimmen drucken',18],tablet:['Noten auf dem Tablet speichern (für Mitglieder)',21]};
 const hVidL=id=>`▶ ${HVID[id][0]} <small>${HVID[id][1]} Sek.</small>`;
 // In einem eigenen Fenster über der Seite abspielen; eingebettet auf der Vereins-Homepage in einem neuen Tab, weil dort die Mitte des Fensters nicht sichtbar sein kann
 function hVideo(id){if(!HVID[id])return;const u=`hilfe/${id}.mp4?v=${VER}`;if(document.documentElement.matches('.mgemb')||document.body.matches('.mgemb'))return void window.open(u,'_blank','noopener');

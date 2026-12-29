@@ -37,7 +37,7 @@ const qReset=()=>{S.q='';const q=$('#q'),x=$('.sb .x');if(q)q.value='';if(x)x.hi
 const bkName=b=>b.v==='concerts'?b.c||'Konzerte':b.v==='home'?'Übersicht':b.v==='orph'?'Einsortieren':b.v==='settings'?'Einstellungen':(NAV.find(n=>n.view===b.v)||{label:'Zurück'}).label;
 const A={
  nav(v){qReset();S.ms=null;if(typeof prNew==='function')prNew();S.view=v;S.genre='';S.sel=null;S.st=null;S.pm=false;render()},genre(v){qReset();S.view='pieces';S.genre=v;S.sel=null;S.st=null;S.oo=!S.data.some(x=>x.g===v);render()},
- sel(v){srSet();S.ms=null;if(S.view!=='pieces')S.bk={v:S.view,c:S.cid};else if(!S.sel)S.bk=null;if(v!==S.sel)S.tab='';S.st=null;S.lsTop=S.view==='pieces'&&!S.sel?($('#body')||{}).scrollTop||0:0;S.view='pieces';S.sel=v;S.edit=false;S.pm=false;render()},close(){const b=S.bk;S.bk=null;S.sel=null;S.pm=false;if(b){S.view=b.v;S.cid=b.c}render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
+ sel(v){S.ms=null;if(S.view!=='pieces')S.bk={v:S.view,c:S.cid};else if(!S.sel)S.bk=null;if(v!==S.sel)S.tab='';S.st=null;S.lsTop=S.view==='pieces'&&!S.sel?($('#body')||{}).scrollTop||0:0;S.view='pieces';S.sel=v;S.edit=false;S.pm=false;render()},close(){const b=S.bk;S.bk=null;S.sel=null;S.pm=false;if(b){S.view=b.v;S.cid=b.c}render()},favf(){S.fav=!S.fav;render()},mode(v){S.mode=v;render()},
  reload,
  miss(){S.miss=!S.miss;render()},
  fclr(){S.fc=S.fa=S.fd=S.ns=S.nst='';S.miss=false;S.nop=false;S.fav=false;render()},

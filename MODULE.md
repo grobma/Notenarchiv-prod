@@ -66,7 +66,7 @@ mitglieder.webmanifest      Name und Symbol (bilder/) für den Home-Bildschirm
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
   hilfe-texte.js            alle Hilfetexte (HELP): ein Eintrag pro Thema, Aufbau oben in der Datei
   hilfe.js                  ?-Zeichen bei Überschriften, Maus-Hinweise, Hilfe-Assistent (Knopf unten rechts), Suche in HELP
-  serie.js                  «Speichern und nächstes» (srSet, srRest, srBtn) und Mehrfachauswahl in der Stückliste (S.ms, msBar)
+  serie.js                  Mehrfachauswahl in der Stückliste (S.ms, msBar)
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
   stimmen-bg.js             Stimmen im Hintergrund vorbereiten (bgAdd, bgScan): Texterkennung vorab, Entwurf _app/entwurf-<Ordner-ID>.json,
@@ -124,12 +124,12 @@ Dann in `index.html` vor `main.js` eintragen:
   - Rückfragen nur mit `await sure('Titel?', 'Text', 'Löschen')` (roter Knopf) oder `await ask(...)` mit eigenen Knöpfen, nie mit `confirm()` oder `prompt()`.
   - Löschen mit `IC.del` (Papierkorb), aus einer Liste entfernen mit `IC.rm`, Schliessen mit ✕. Knöpfe dafür: `<button class="mini del" … title="…" aria-label="…">`.
   - Dialoge in `#dlg`: Knöpfe unten rechts in `<div class="row dlgb">`, zuerst «Abbrechen» (`data-a="dclose"`), dann der Hauptknopf mit Klasse `b p`. Enter löst den Hauptknopf aus.
-  - Meldungen mit `toast('Text')`, Fehler mit `toast('Text', 1)`; Fehler bleiben stehen, bis man sie antippt.
+  - Meldungen mit `toast('Text')`, Fehler mit `toast('Text', 1)`; Fehler schliessen nach 15 Sekunden (`TERR`, mit Balken) oder beim Antippen.
   - Aktionen, die das Stück verlassen, in `LEAVE` (ui.js) aufnehmen; dann fragt die App bei ungespeicherten Änderungen nach.
   - Darstellung über Klassen in `css/app.css`, nicht mit `style="…"`. Rundungen und Schatten über `--r`, `--rs`, `--sh`, `--sh2` (Abschnitt 3.3.0 am Schluss der Datei).
   - **Ein Hauptknopf pro Ansicht** (`b p`): die wichtigste Aktion der Seite (z. B. «Neues Konzert», «PDF erstellen», «Stimmen erkennen»). Alles andere sind normale Knöpfe (`b`). «Neues Stück» oben ist ein normaler Knopf, damit der Hauptknopf der Seite hervorsticht.
   - **Knopf oder Link:** Was etwas auslöst oder zu einer Liste führt, ist ein Knopf (`b`, in Zeilen `b sm`), auch neben Hinweisen. Links (`<a>`) sind nur Namen, die sich öffnen lassen (Stück, Konzert, PDF, Stimme, Webseite). Knopftexte ohne «+» davor.
-  - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe.
+  - **Seitenkopf:** Übersichtsseiten mit `<div class="bar"><h1>Titel<small>Anzahl</small></h1>Hauptknopf</div>`. Detailseiten (Stück) und Editoren mit `<div class="ptop">` : links «← Zurück zu …» bzw. «← Abbrechen», rechts die Knöpfe. Ausnahme Stimmen-Editor: «← Abbrechen» links auf der festen Leiste `.stbar`, damit es beim Scrollen sichtbar bleibt.
   - **Seltene und löschende Aktionen** ins Menü ⋯ (`mwrap`, `mbtn`, `pmenu`, Zustand `S.pm`), Löschen zuletzt, rot (`dgt`), nach einer Linie. So bei Stück und Konzert.
   - **Anzahlen** immer mit `pl(n,'Stück','Stücke')`, nie «Stück(e)».
   - **Neu anlegen:** Hauptknopf im Dialog heisst «… anlegen» (z. B. «Konzert anlegen»), beim Bearbeiten «Speichern». «Neues Stück» und «Einsortieren» sind derselbe Dialog (`neuDlg`) mit «Speichern» und «Speichern und Stimmen erkennen».
