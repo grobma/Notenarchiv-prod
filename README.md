@@ -119,8 +119,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.6.1** (29.12.2026)
+Aktuell: **3.6.2** (29.12.2026)
 
+- 3.6.2: Mitgliederseite: Demoaufnahmen mit der Abspielleiste des Geräts wie in der App, auf iPhone und iPad mit AirPlay.
 - 3.6.1: Mitgliederseite: Die Abspielleiste der Demoaufnahme erscheint direkt beim Stück statt unten am Bildschirm.
 - 3.6.0: Mitgliederseite: Demoaufnahmen spielen direkt auf der Seite, mit Leiste zum Anhalten und Springen (`js/mitglieder-ton.js`). Klappt es nicht, öffnet sich die Aufnahme wie bisher in OneDrive.
 - 3.5.2: Beim Verbinden löst die App den Freigabelink ein, damit auch ein allgemeiner Link («Jeder mit dem Link») dem angemeldeten Konto Zugriff gibt.
