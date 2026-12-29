@@ -26,6 +26,7 @@ js/core/                    Kern, wird von allen Modulen gebraucht
                             saveF liefert den Fehler ans Formular), Umbenennen ohne Datenverlust (mvMeta, mvHeal), idRefs,
                             Hintergrund-Warteschlange (enq), Schnellstart-Index, moveDir, copyDir, folderFor
   hilfe-suche.js            Suche in Hilfetexten (hFind), auch von der Mitgliederseite gebraucht
+  hilfe-video.js            kurze Videos zur Hilfe (HVID: Schlüssel → Titel, Sekunden; hVideo spielt hilfe/<Schlüssel>.mp4), auch von der Mitgliederseite gebraucht
   ui.js                     Anmeldeseite (gate), Grundgerüst (shell), render(), Kern-Aktionen A, Ereignisse
 js/modules/                 Funktionen, die man einzeln weiterentwickeln kann
   uebersicht.js             Startseite
@@ -65,6 +66,7 @@ mitglieder.webmanifest      Name und Symbol (bilder/) für den Home-Bildschirm
                             PDF mit ntPrint (noten.js); Einstellungen im Browser (na_druck)
   hilfe-texte.js            alle Hilfetexte (HELP): ein Eintrag pro Thema, Aufbau oben in der Datei
   hilfe.js                  ?-Zeichen bei Überschriften, Maus-Hinweise, Hilfe-Assistent (Knopf unten rechts), Suche in HELP
+  serie.js                  «Speichern und nächstes» (srSet, srRest, srBtn) und Mehrfachauswahl in der Stückliste (S.ms, msBar)
   stimmen.js                Stimmen erkennen und zuteilen (Editor: Ansicht stimmen mit S.st = 'edit'), Einzel-PDFs im
                             Unterordner Stimmen, Reiter «Noten» mit den Stimmen (stTab), Filter «Stimmen nicht erkannt/unvollständig»
   stimmen-bg.js             Stimmen im Hintergrund vorbereiten (bgAdd, bgScan): Texterkennung vorab, Entwurf _app/entwurf-<Ordner-ID>.json,
@@ -137,6 +139,7 @@ Dann in `index.html` vor `main.js` eintragen:
   - **Zurück-Knopf** der Stückseite: `S.bk` merkt sich, woher man kam (`bkName` in ui.js).
   - **Dialoge mit Eingaben:** jedes Feld braucht eine `id`; dann fragt `dclose` nach, bevor Eingaben verloren gehen (`dlgDirty`).
   - **Einstellungen:** gemeinsame Einstellungen (in `S.M.cfg`) unter «Für das ganze Archiv», Browser-Einstellungen (localStorage) unter «Dieser Browser».
+- **Hilfe-Videos:** `vid:'schlüssel'` in einem Hilfethema zeigt «▶ …» aus `HVID` (core/hilfe-video.js), `rel:['anderes.thema']` die Zeile «Siehe auch». Ändert sich eine gezeigte Oberfläche deutlich, das Video in `hilfe/` neu aufnehmen (nur erfundene Beispielnoten, Untertitel im Bild, kein Ton).
 - **Hilfe:** wer eine Funktion hinzufügt oder ändert, passt das Thema in `hilfe-texte.js` an (oder bringt mit `HELP.push` ein eigenes mit). Neue Ansichten in `HCTX` (hilfe.js) mit ihren häufigen Fragen eintragen. Änderungen an der Mitgliederseite in `js/mitglieder-hilfe.js` nachführen.
 - **Version:** bei jeder Änderung `VER` und `VERD` in `js/core/config.js` sowie den Abschnitt «Version» im README anpassen.
 - **Abhängigkeiten zwischen Modulen:** `data.js` ruft beim Aktualisieren `loadAudio()` (audio.js) und `checkC()` (konzerte.js) auf, falls vorhanden. Die Stückseite im Archiv-Modul zeigt die Konzerte und verwendet `addToC()`; der Reiter «Noten» kommt von `stTab()` (stimmen.js), der Filter von `stFilt()`. `ui.js` fragt über `stDirty()`/`stLeave()` nach ungespeicherter Stimmen-Zuteilung. Das Konzert-Modul kopiert `_stimmen.json` und den Ordner `Stimmen` mit. `data.js` überspringt den Ordner `Mappen` im Konzertordner (kein Stück); die Konzertansicht zeigt `mapPan()` (mappen.js), und `cmeta()` behält `concerts[name].mp`. Wer ein Modul entfernt, muss diese Stellen prüfen.

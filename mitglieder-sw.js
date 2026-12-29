@@ -2,7 +2,7 @@
 // auf dem Gerät speichert (js/mitglieder-offline.js), und nur für mitglieder.html, nie für die Verwalter-App.
 // Mit Internet kommt immer die neuste Fassung aus dem Netz. Die Noten selbst liegen nicht hier, sondern in IndexedDB.
 const DIR=new URL('./',self.location).pathname,CN='na-mg'+DIR,PAGE='mitglieder.html',
- FILES=[PAGE,'mitglieder.webmanifest','css/app.css','js/core/config.js','js/core/hilfe-suche.js','js/mitglieder.js','js/mitglieder-offline.js','js/mitglieder-ton.js','js/mitglieder-hilfe.js','lib/pdf.min.js','lib/pdf.worker.min.js'];
+ FILES=[PAGE,'mitglieder.webmanifest','css/app.css','js/core/config.js','js/core/hilfe-suche.js','js/core/hilfe-video.js','js/mitglieder.js','js/mitglieder-offline.js','js/mitglieder-ton.js','js/mitglieder-hilfe.js','lib/pdf.min.js','lib/pdf.worker.min.js'];
 const keyOf=u=>{const p=u.origin===self.location.origin&&u.pathname.startsWith(DIR)?u.pathname.slice(DIR.length):'';return FILES.includes(p)?p:''};
 const hit=async k=>(await caches.open(CN)).match(DIR+k);
 const off=new Set();   // Fenster, deren Seite aus dem Speicher kam: der Rest dann auch, damit nie zwei Fassungen gemischt werden

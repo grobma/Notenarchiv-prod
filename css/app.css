@@ -535,3 +535,16 @@ nav h6,.clist h6{font-family:var(--hf);font-size:12px;font-weight:600;color:var(
 .mgprog li:has(.mgton){flex-wrap:wrap}.mgemb .mg>.mgton{margin-bottom:16px}
 .mgtoff .mgton{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(680px,calc(100vw - 24px));padding:12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh2)}
 .mgtoff .mg{padding-bottom:180px}.mgtoff #hfab{bottom:calc(170px + env(safe-area-inset-bottom))}
+
+/* 3.7.0: mehrere Stücke auswählen, Stimmen vorbereiten */
+.msbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:10px 14px;background:var(--soft);border:1px solid var(--ac);border-radius:var(--rs)}.msbar .f1{flex:1 1 0}
+.msk{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:2px solid var(--mu);background:var(--card);color:var(--onac);font:700 14px/1 system-ui,sans-serif}
+.t .msk{position:absolute;left:10px;bottom:10px}.r .msk{display:inline-grid;width:20px;height:20px;margin-right:8px;font-size:12px;vertical-align:middle}
+.mson .msk{background:var(--ac);border-color:var(--ac)}.mson .msk::after{content:"✓"}
+.t.mson{box-shadow:0 0 0 2px var(--ac)}.r.mson{background:var(--soft)}
+.bgl{display:flex;align-items:center;gap:10px}.bgl>span:first-child{flex:1}.bgl>span.row{flex:none}.bgl small{display:block;color:var(--mu)}.pan.bgl{padding:12px 16px}
+@media(max-width:900px){.msbar{position:fixed;z-index:12;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;background:var(--card);box-shadow:var(--sh2)}body:has(.msbar) #hfab{bottom:calc(178px + env(safe-area-inset-bottom))}#body:has(.msbar){padding-bottom:220px}}
+@media(max-width:600px){.bgl{flex-wrap:wrap}.bgl>span:first-child{flex-basis:100%}}
+/* Videos in der Hilfe */
+.b.hvb{margin:0 0 10px;white-space:normal;height:auto;text-align:left}.hvb small,.hchips small{opacity:.7}
+dialog.hvid{width:min(1240px,96vw);max-width:96vw;max-height:96dvh;padding:16px}.hvid video{display:block;width:100%;max-height:calc(96dvh - 90px);border-radius:10px;background:#1c183c}.hvid video[hidden]{display:none}

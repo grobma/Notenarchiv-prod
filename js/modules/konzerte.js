@@ -67,14 +67,16 @@ Object.assign(A,{
   $('#dlg').close();render();toast('Gespeichert')},
  csel(v){S.cq='';S.view='concerts';S.cid=v;S.sel=null;S.pm=false;render();const c=cur();if(c){ensureNum(c);loadAudio(c).then(()=>audDurs(c)).then(()=>autoDur(c));checkC(c)}},
  // Stimmen eines Stücks direkt aus dem Programm erkennen oder prüfen; danach zurück ins Konzert
- async cRec(id){const x=byId(id);if(!x)return;S.sel=id;try{await stStart(x,!stOf(x))}finally{if(ED&&ED.id===id)ED.ret='concerts';else{S.sel=null;S.view='concerts';render()}}},
+ async cRec(id){const x=byId(id);if(!x)return;srSet();S.sel=id;try{await stStart(x,!stOf(x))}finally{if(ED&&ED.id===id)ED.ret='concerts';else{S.sel=null;S.view='concerts';render()}}},
  async cdel(){const c=cur(),he=typeof H==='function'&&Object.entries(H()).find(([,h])=>h.c===c.name);const wt=kt(c,'Konzert','Mappe');if(!await sure(wt+' löschen?',`${kt(c,'Das Konzert','Die Mappe')} «${esc(c.name)}» und ${kt(c,'sein','ihr')} Ordner mit den kopierten Noten${c.ha?' und Demoaufnahmen':''} werden gelöscht. Das Archiv bleibt unverändert.${typeof lvAlso==='function'&&lvAlso('k:'+c.name)?`<br><br><b>${esc(lvAlso('k:'+c.name))}</b>`:''}`+(he?'<br><br>Die Aufführung bleibt in der Statistik erhalten.<label class="ck mt"><input type="checkbox" id="ask_h"> Auch aus der Statistik entfernen</label>':''),wt+' löschen'))return;
   const hw=!!($('#ask_h')&&$('#ask_h').checked);
   // erst wenn der Ordner wirklich weg ist, auch die Angaben löschen
   await work(wt+' wird gelöscht …',()=>c.dir.del());
   if(he){if(hw)delete H()[he[0]];else if(H()[he[0]])H()[he[0]].c=''}const pub=!!(S.M.concerts[c.name]||{}).mp;S.C=S.C.filter(k=>k!==c);delete S.M.concerts[c.name];S.cid=null;render();lgK(saveM(),c,`${wt} gelöscht (${pl(c.items.length,'Stück','Stücke')})`);toast(wt+' gelöscht');if(pub&&typeof mgPubBg==='function')mgPubBg()},
  // danach die Suche leeren, wenn sie sonst nichts mehr zu bieten hat
- async cpick(v){await addToC(S.cid,byId(v));if((S.cq||'').trim()&&!crHtml().includes('data-a=')){S.cq='';render()}},
+ async cpick(v){await addToC(S.cid,byId(v));if((S.cq||'').trim()&&!crHtml().includes('data-a=')){S.cq='';render()}
+  // gleich das nächste Stück suchen; auf Handy und Tablet nicht, sonst geht die Tastatur jedes Mal auf
+  const e=$('#cs');if(e&&!matchMedia('(pointer:coarse)').matches){e.focus({preventScroll:true});e.select()}},
  async rmc(v){const c=S.C.find(k=>k.name===v),x=byId(S.sel),it=c&&itemOf(c,x);if(!it||!await sure(kt(c,'Aus dem Konzert entfernen?','Aus der Mappe entfernen?'),`«${esc(m(x).title)}» wird aus ${kt(c,'dem Konzert','der Mappe')} «${esc(v)}» entfernt. Das Original im Archiv bleibt erhalten.`,'Entfernen'))return;return A.rmItem(c,it)},
  async rmItem(c,it){const h=c.h[it],x=byId(srcOf(c,it)),ti=x?m(x).title:base(it);if(h)await work(`«${ti}» wird entfernt …`,()=>h.del());c.items=c.items.filter(i=>i!==it);delete c.h[it];cmeta(c);render();lgK(ensureNum(c)||saveM(),c,'Aus dem Programm entfernt: '+ti,x?{x:[x.id]}:{});toast(kt(c,'Aus dem Konzert entfernt','Aus der Mappe entfernt'))},
  cmove(v){if(pliSwap(cur().items,v))cOrd()},

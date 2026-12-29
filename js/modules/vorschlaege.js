@@ -75,7 +75,7 @@ function sgGroups(g,f){const o=[];for(const c of g.cand.filter(c=>c.f===f).sort(
  return o.map(q=>({v:q.v,src:[...q.src.keys()],p:1-[...q.src.values()].reduce((a,w)=>a*(1-w),1)})).sort((a,b)=>b.p-a.p).slice(0,4)}
 const sgBest=(g,f)=>{const q=sgGroups(g,f)[0];return q?q.v:''};
 // jetziger Wert im Formular; ein Titel, der nur aus dem Ordnernamen stammt, und das vorgewählte Genre bei «Neues Stück» gelten als leer
-function sgNow(g,f){const e=$('#'+f);if(!e)return'';if(f==='e_g')return g.key==='neu'?(e.value&&e.value===S.genre?e.value:''):e.value;const v=e.value.trim();
+function sgNow(g,f){const e=$('#'+f);if(!e)return'';if(f==='e_g')return g.key==='neu'?(e.value&&e.value===S.genre?e.value:''):e.value;const v=e.value.trim();if(f==='e_i'&&g.key==='neu'&&OR&&v&&v===OR.iv)return'';
  if(f==='e_du')return parseDur(v)||0;if(f==='e_t'&&v&&g.key!=='neu'){const x=byId(g.key),t=x&&(S.M.pieces[x.id]||{}).title;if(x&&v===x.p&&(!t||/_/.test(v)))return''}return v}
 const sgShow=(f,v)=>f==='e_du'?fmtDur(v):f==='e_g'?nice(v)+(genres().includes(v)?'':' (neu)'):v;
 // gewählter Vorschlag eines Feldes: von Hand gewählt, sonst der beste, wenn das Feld leer und der Fund brauchbar ist

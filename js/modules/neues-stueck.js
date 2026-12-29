@@ -2,6 +2,8 @@
 // OR: Stand des offenen Dialogs {g: Genre-Ordner der losen PDFs, n: ihre Namen (leer bei «Neues Stück»), c: Konzert, in das das Stück danach kommt, v: Ansicht für den Rückweg ('' = Stückseite)}.
 // Vom Computer gewählte PDFs sammelt NF (archiv.js).
 let OR=null;
+// häufigste Besetzung im Archiv (ab 3 Stücken): steht bei neuen Stücken schon drin (OR.iv). «Angaben suchen» behandelt sie wie ein leeres Feld
+const topInstr=()=>{const n=new Map();for(const x of S.data){const i=m(x).instr;if(i)n.set(i,(n.get(i)||0)+1)}const b=[...n].sort((a,b)=>b[1]-a[1])[0];return b&&b[1]>=3?b[0]:''};
 const orForm=()=>!!(OR&&newForm());
 // nach einer Aktualisierung im Hintergrund oder einem Fehler: die Dateien, die noch lose im Genre-Ordner liegen
 const orFiles=()=>S.orph.filter(o=>o.g===OR.g&&OR.n.includes(o.n));
@@ -26,7 +28,7 @@ async function orSave(st){if(!orForm())return;const v=pvals(),tf=fname(v.title),
   try{for(const f of fs){prog(`Verschiebe ${f.n} (${k+1} von ${all})`,k++/all);await f.h.move(pd,f.n);x.pdfs.push({n:f.n,h:f.h});S.orph=S.orph.filter(o=>o!==f)}
    for(const f of up){prog(`${f.name} (${k+1} von ${all})`,k++/all);x.pdfs.push({n:f.name,h:await put(pd,f.name,f)});NF=NF.filter(q=>q!==f)}}
   finally{x.pdfs.sort((a,b)=>a.n.localeCompare(b.n,'de'));x.mod=Date.now()}});
- const{genre,...f}=v;f.dur=f.dur||0;const d=S.M.pieces[id];
+ const{genre,...f}=v;f.dur=f.dur||0;const d=S.M.pieces[id];if(ex&&!weiter&&f.instr===O.iv)f.instr='';   // nur vermutet: einem vorhandenen Stück nicht unterschieben
  S.M.pieces[id]=d?{...d,...Object.fromEntries(Object.entries(f).filter(([k,w])=>w&&!d[k]))}:{...f,...(ex?{title:m(ex).title}:{}),fav:false};
  const x=byId(id),fl=[...fs.map(q=>q.n),...up.map(q=>q.name)],own=ex||name===tf?'':`, Ordner heisst «${name}», weil der Titel schon existiert`;
  lgS(saveM(),x,fs.length?'Einsortiert: '+fl.join(', '):ex?(fl.length?'PDFs hinzugefügt: '+fl.join(', '):'Angaben ergänzt'):`Stück angelegt in «${nice(g)}»`+(fl.length?` mit ${pl(fl.length,'PDF','PDFs')}`:''));
@@ -43,8 +45,8 @@ const orList=()=>[...orFiles().map(f=>({n:f.n,l:1})),...NF.map(f=>({n:f.name}))]
 function orShow(){const l=orList();$('#n_f').innerHTML=l.map((f,i)=>`<div class="it"><a data-a="orPdf" data-v="${i}" title="PDF in neuem Tab ansehen">${esc(f.n)}</a><button class="mini del" data-a="orDel" data-v="${i}" title="${f.l?'Nicht mit einsortieren':'Entfernen'}" aria-label="${esc(f.n)} ${f.l?'nicht mit einsortieren':'entfernen'}">${IC.rm}</button></div>`).join('');
  // ohne PDFs gibt es nichts zu erkennen: dann ist «Speichern» der Hauptknopf (auch für Enter)
  const b=$('#n_stb');if(b){b.disabled=!l.length;b.title=l.length?'':'Zuerst PDFs hinzufügen';b.classList.toggle('p',!!l.length);$('#n_sv').classList.toggle('p',!l.length)}}
-function neuDlg(d,g,o){NF=[];SG=null;OR=o;const e=$('#dlg');e.className='';
- e.innerHTML=`<h2>Neues Stück</h2>${dzHtml('n_dz','npf','PDFs hinzufügen')}${pform({title:'',composer:'',arranger:'',instr:'',difficulty:'',notes:'',...d},g,true)}<div id="or_ex"></div>${o.c?`<p class="mu">Das Stück kommt danach ${kt({name:o.c},'ins Konzert','in die Mappe')} «${esc(o.c)}».</p>`:''}<div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" id="n_sv" data-a="orSave">Speichern</button>${typeof stStart==='function'?'<button class="b" id="n_stb" data-a="orSaveSt">Speichern und Stimmen erkennen</button>':''}</div>`;
+function neuDlg(d,g,o){NF=[];SG=null;OR=o;o.iv=d.instr?'':topInstr();const e=$('#dlg');e.className='';
+ e.innerHTML=`<h2>Neues Stück</h2>${dzHtml('n_dz','npf','PDFs hinzufügen')}${pform({title:'',composer:'',arranger:'',instr:o.iv,difficulty:'',notes:'',...d},g,true)}<div id="or_ex"></div>${o.c?`<p class="mu">Das Stück kommt danach ${kt({name:o.c},'ins Konzert','in die Mappe')} «${esc(o.c)}».</p>`:''}<div class="row dlgb"><button class="b" data-a="dclose">Abbrechen</button><button class="b p" id="n_sv" data-a="orSave">Speichern</button>${typeof stStart==='function'?'<button class="b" id="n_stb" data-a="orSaveSt">Speichern und Stimmen erkennen</button>':''}</div>`;
  orShow();e.showModal();$('#e_t').focus();orHint()}
 Object.assign(A,{
  newp(){S.edit=false;render();neuDlg({},S.genre,{g:'',n:[],c:'',v:''})},

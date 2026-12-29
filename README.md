@@ -119,8 +119,9 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.6.2** (29.12.2026)
+Aktuell: **3.7.0** (29.12.2026)
 
+- 3.7.0: Weniger Klicks und neue Hilfe. «Speichern und nächstes» bei den Angaben und bei den Stimmen; «Alle vorbereiten» liest die Stimmen des ganzen Archivs im Hintergrund vor; «Auswählen» in der Stückliste setzt Besetzung und Schwierigkeit für mehrere Stücke oder legt sie zusammen in ein Konzert (Modul `serie.js`); neue Stücke erhalten die häufigste Besetzung als Vorschlag; im Konzert bleibt das Suchfeld nach «Hinzufügen» aktiv. Alle Hilfethemen überarbeitet (neu u. a. Seite teilen und Schnittlinie verschieben, PDFs benennen, gut scannen, Mitglied sieht falsche Noten, Tastenkürzel), mit «Siehe auch» und sechs kurzen Videos (`hilfe/*.mp4`, `core/hilfe-video.js`).
 - 3.6.2: Mitgliederseite: Demoaufnahmen mit der Abspielleiste des Geräts wie in der App, auf iPhone und iPad mit AirPlay.
 - 3.6.1: Mitgliederseite: Die Abspielleiste der Demoaufnahme erscheint direkt beim Stück statt unten am Bildschirm.
 - 3.6.0: Mitgliederseite: Demoaufnahmen spielen direkt auf der Seite, mit Leiste zum Anhalten und Springen (`js/mitglieder-ton.js`). Klappt es nicht, öffnet sich die Aufnahme wie bisher in OneDrive.
