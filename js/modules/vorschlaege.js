@@ -75,7 +75,7 @@ function sgGroups(g,f){const o=[];for(const c of g.cand.filter(c=>c.f===f).sort(
  return o.map(q=>({v:q.v,src:[...q.src.keys()],p:1-[...q.src.values()].reduce((a,w)=>a*(1-w),1)})).sort((a,b)=>b.p-a.p).slice(0,4)}
 const sgBest=(g,f)=>{const q=sgGroups(g,f)[0];return q?q.v:''};
 // jetziger Wert im Formular; ein Titel, der nur aus dem Ordnernamen stammt, und das vorgewählte Genre bei «Neues Stück» gelten als leer
-function sgNow(g,f){const e=$('#'+f);if(!e)return'';if(f==='e_g')return g.key==='neu'?(e.value&&e.value===S.genre?e.value:''):e.value;const v=e.value.trim();
+function sgNow(g,f){const e=$('#'+f);if(!e)return'';if(f==='e_g')return g.key==='neu'?(e.value&&e.value===S.genre?e.value:''):e.value;const v=e.value.trim();if(f==='e_i'&&g.key==='neu'&&OR&&v&&v===OR.iv)return'';
  if(f==='e_du')return parseDur(v)||0;if(f==='e_t'&&v&&g.key!=='neu'){const x=byId(g.key),t=x&&(S.M.pieces[x.id]||{}).title;if(x&&v===x.p&&(!t||/_/.test(v)))return''}return v}
 const sgShow=(f,v)=>f==='e_du'?fmtDur(v):f==='e_g'?nice(v)+(genres().includes(v)?'':' (neu)'):v;
 // gewählter Vorschlag eines Feldes: von Hand gewählt, sonst der beste, wenn das Feld leer und der Fund brauchbar ist
@@ -109,28 +109,34 @@ async function srcDemo(g,x){if(!x||typeof audioFor!=='function'||typeof audioDur
 // Suche starten: zuerst die eigenen Quellen, dann mit dem gefundenen Titel und Komponisten ins Internet
 async function sgRun(){const nf=newForm(),x=nf?null:byId(S.sel),fs=nf?[...(orForm()?orFiles():[]),...NF.map(f=>({n:f.name,h:{getFile:async()=>f}}))]:[...x.pdfs,...NF.map(f=>({n:f.name,h:{getFile:async()=>f}}))];
  if(nf&&!fs.length&&!$('#e_t').value.trim())return toast('Zuerst PDFs wählen oder einen Titel eingeben',1);
- const g=SG={key:sgKey(),cand:[],st:[],pick:{},ls:null,run:true};
+ const dm=x&&S.C.some(c=>inC(c,x)&&(c.audio||c.ha)),on=typeof ONLINE!=='undefined'?ONLINE.filter(o=>!o.on||o.on()):[];
+ const g=SG={key:sgKey(),cand:[],st:[],pick:{},ls:null,run:true,n:2+(fs.length?1:0)+(dm?1:0)+on.length};
  const step=async(n,f)=>{const s={n,s:'run',i:''},k=g.cand.length;g.st.push(s);sgPaint(g);try{await f(i=>{s.i=i;sgPaint(g)});s.s=g.cand.length>k?'ok':'none'}catch(e){console.warn(n,e);s.s='err'}s.i='';sgPaint(g)};
  await step('Namen',async()=>srcNames(g,x,fs));
  if(fs.length)await step('Noten',say=>srcPdf(g,x,fs,say));if(SG!==g)return;
- if(x&&S.C.some(c=>inC(c,x)&&(c.audio||c.ha)))await step('Demoaufnahme',()=>srcDemo(g,x));if(SG!==g)return;
+ if(dm)await step('Demoaufnahme',()=>srcDemo(g,x));if(SG!==g)return;
  await step('Archiv',async()=>srcArchive(g,x));
- if(typeof ONLINE!=='undefined'){const t=bareTitle(sgNow(g,'e_t')||sgBest(g,'e_t'));if(t)await Promise.all(ONLINE.filter(o=>!o.on||o.on()).map(async o=>{const s={n:o.n,s:'run',i:''};g.st.push(s);sgPaint(g);try{const r=await o.f({t,c:sgNow(g,'e_c')||sgBest(g,'e_c'),a:sgNow(g,'e_a')||sgBest(g,'e_a'),i:sgNow(g,'e_i')||sgBest(g,'e_i')},()=>SG!==g);
+ if(on.length){const t=bareTitle(sgNow(g,'e_t')||sgBest(g,'e_t'));if(t)await Promise.all(on.map(async o=>{const s={n:o.n,s:'run',i:''};g.st.push(s);sgPaint(g);try{const r=await o.f({t,c:sgNow(g,'e_c')||sgBest(g,'e_c'),a:sgNow(g,'e_a')||sgBest(g,'e_a'),i:sgNow(g,'e_i')||sgBest(g,'e_i')},()=>SG!==g);
   // ein Genre, das es im Archiv noch nicht gibt, wird nur bei mehreren Quellen vorgewählt
   for(const[f,v,w,src]of r)sgAdd(g,f,v,src||o.n,f==='e_g'&&!genres().includes(v)?w*.6:w);s.s=r.length?'ok':'none'}catch(e){console.warn(o.n,e);s.s='err';if(e.hint)g.hint=e.hint}sgPaint(g)}))}
  if(SG!==g)return;srcArchive(g,x);g.run=false;sgPaint(g)}
 
 /* ---------- Anzeige ---------- */
 const SGI={run:'…',ok:'✓',none:'–',err:'!'},SGT={run:'wird durchsucht',ok:'etwas gefunden',none:'nichts gefunden',err:'nicht erreichbar'};
+// Stand der Suche: läuft (mit Balken und den Quellen, auf die sie noch wartet) oder fertig
+function sgStat(g){if(!g.run){const n=SGF.filter(([f])=>sgGroups(g,f).length).length;return`<div class="sgst done" role="status"><b>✓ Suche fertig</b><span>${n?`Etwas gefunden bei ${n} von ${SGF.length} Feldern.`:'Leider nichts gefunden.'}</span></div>`}
+ const w=g.st.filter(s=>s.s==='run').map(s=>s.n),d=g.st.length-w.length;return`<div class="sgst" role="status"><i class="spin"></i><b>Suche läuft …</b><span>${d} von ${g.n} Quellen fertig${w.length?`, wartet auf ${esc(w.join(', '))}`:''}${w.includes('Verlage')?' (kann bis zu 2 Minuten dauern)':''}</span><progress max="${g.n}" value="${d}"></progress></div>`}
 function sgHtml(){const g=SG;if(!g||g.key!==(newForm()?'neu':S.sel))return'';
  const rows=SGF.map(([f,l])=>{const gr=sgGroups(g,f),now=sgNow(g,f),sel=sgSel(g,f,gr);
-  return`<div class="sgr"><b>${l}</b><div class="sgc">${now?`<button class="sgo ${sel?'':'on'}" data-a="sgPick" data-v="${f}|" aria-pressed="${!sel}">${esc(sgShow(f,now))}<small>bisher</small></button>`:''}${gr.filter(q=>!now||!(String(sgShow(f,q.v))===String(sgShow(f,now)))).map(q=>{const i=g.vals.push([f,q.v])-1;return`<button class="sgo ${sel===q?'on':''}" data-a="sgPick" data-v="${f}|${i}" aria-pressed="${sel===q}">${esc(sgShow(f,q.v))}<small>${esc(q.src.join(', '))} · ${q.p>=.7?'gut belegt':q.p>=.4?'wahrscheinlich':'unsicher'}</small></button>`}).join('')||(now?'':`<span class="mu">${g.run?'…':'Nichts gefunden'}</span>`)}</div></div>`});
+  return`<div class="sgr"><b>${l}</b><div class="sgc">${now?`<button class="sgo ${sel?'':'on'}" data-a="sgPick" data-v="${f}|" aria-pressed="${!sel}">${esc(sgShow(f,now))}<small>bisher</small></button>`:''}${gr.filter(q=>!now||!(String(sgShow(f,q.v))===String(sgShow(f,now)))).map(q=>{const i=g.vals.push([f,q.v])-1;return`<button class="sgo ${sel===q?'on':''}" data-a="sgPick" data-v="${f}|${i}" aria-pressed="${sel===q}">${esc(sgShow(f,q.v))}<small>${esc(q.src.join(', '))} · ${q.p>=.7?'gut belegt':q.p>=.4?'wahrscheinlich':'unsicher'}</small></button>`}).join('')||(now?'':`<span class="mu">${g.run?'Wird gesucht …':'Nichts gefunden'}</span>`)}</div></div>`});
  const n=SGF.filter(([f])=>sgSel(g,f,sgGroups(g,f))).length;
- return`<div class="p10 pan sgp"><div class="sgs mu" role="status">${g.st.map(s=>`<span class="${s.s}" title="${esc(SGT[s.s])}">${SGI[s.s]} ${esc(s.n)}${s.i?` («${esc(s.i)}»)`:''}</span>`).join('')}</div>${g.hint?`<p class="mu mb6">${esc(g.hint)}</p>`:''}${rows.join('')}${typeof selfHtml==='function'?selfHtml(bareTitle(sgNow(g,'e_t')||sgBest(g,'e_t'))):''}<div class="row mt8"><button class="b" data-a="sgUse" ${n?'':'disabled'}>${n?pl(n,'Vorschlag','Vorschläge')+' übernehmen':'Nichts ausgewählt'}</button><button class="b" data-a="sgClose">${g.run?'Abbrechen':'Schliessen'}</button></div>${g.ls?`<details class="mt8" ${g.open?'open':''}><summary class="mu">Gelesene Zeilen aus «${esc(g.lf)}» (T = Titel, K = Komponist, A = Arrangeur)</summary>${g.ls.map((l,i)=>`<div class="it"><span class="mu">${esc(l)}</span>${[['t','T','Titel'],['c','K','Komponist'],['a','A','Arrangeur']].map(([k,b,n])=>`<button class="mini" data-a="useL" data-v="${k}|${i}" title="Als ${n}">${b}</button>`).join('')}</div>`).join('')}</details>`:''}</div>`}
-function sgPaint(g){if(SG!==g)return;const e=$('#sug');if(!e||g.key!==sgKey())return;const d=e.querySelector('details');g.open=!!(d&&d.open);g.vals=[];e.innerHTML=sgHtml()}
+ return`<div class="p10 pan sgp">${sgStat(g)}<div class="sgs mu">${g.st.map(s=>`<span class="${s.s}" title="${esc(SGT[s.s])}">${SGI[s.s]} ${esc(s.n)}${s.i?` («${esc(s.i)}»)`:''}</span>`).join('')}</div>${g.hint?`<p class="mu mb6">${esc(g.hint)}</p>`:''}${rows.join('')}${typeof selfHtml==='function'?selfHtml(bareTitle(sgNow(g,'e_t')||sgBest(g,'e_t'))):''}<div class="row mt8"><button class="b" data-a="sgUse" ${n?'':'disabled'}>${n?pl(n,'Vorschlag','Vorschläge')+' übernehmen':'Nichts ausgewählt'}</button><button class="b" data-a="sgClose">${g.run?'Abbrechen':'Schliessen'}</button></div>${g.ls?`<details class="mt8" ${g.open?'open':''}><summary class="mu">Gelesene Zeilen aus «${esc(g.lf)}» (T = Titel, K = Komponist, A = Arrangeur)</summary>${g.ls.map((l,i)=>`<div class="it"><span class="mu">${esc(l)}</span>${[['t','T','Titel'],['c','K','Komponist'],['a','A','Arrangeur']].map(([k,b,n])=>`<button class="mini" data-a="useL" data-v="${k}|${i}" title="Als ${n}">${b}</button>`).join('')}</div>`).join('')}</details>`:''}</div>`}
+function sgPaint(g){if(SG!==g)return;const e=$('#sug');if(!e||g.key!==sgKey())return;const d=e.querySelector('details');g.open=!!(d&&d.open);g.vals=[];e.innerHTML=sgHtml();sgBtn()}
+// der Knopf selbst zeigt auch, dass die Suche läuft
+function sgBtn(){const b=document.querySelector('[data-a="sgFind"]'),r=!!(SG&&SG.run&&SG.key===sgKey());if(!b)return;b.disabled=r;b.innerHTML=r?'<i class="spin"></i> Sucht …':'Angaben suchen'}
 Object.assign(A,{
  sgFind(){return sgRun()},
- sgClose(){SG=null;const e=$('#sug');if(e)e.innerHTML=''},
+ sgClose(){SG=null;const e=$('#sug');if(e)e.innerHTML='';sgBtn()},
  sgPick(v){const[f,i]=v.split('|');if(!SG)return;const val=i===''?null:SG.vals[+i][1],s=sgSel(SG,f,sgGroups(SG,f));SG.pick[f]=val!==null&&s&&sameVal(f,s.v,val)?null:val;sgPaint(SG)},
  sgUse(){const g=SG;if(!g)return;let n=0;for(const[f]of SGF){const s=sgSel(g,f,sgGroups(g,f)),e=$('#'+f);if(!s||!e)continue;n++;
    if(f==='e_g'){const ex=genres().includes(s.v);e.value=ex?s.v:'';$('#e_ngw').hidden=ex;if(!ex)$('#e_ng').value=s.v}else e.value=f==='e_du'?fmtDur(s.v):s.v}

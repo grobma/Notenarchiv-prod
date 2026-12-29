@@ -8,7 +8,7 @@ function ensureNum(c){if(S.stale||!c||!c.items.some((o,i)=>o!==nn(o,i)))return n
 // Stand eines Stücks im Programm: sind die Stimmen für die Mitglieder bereit? Liefert [Text, Knopf für den nächsten Schritt]
 function itStat(x){if(typeof stOf!=='function')return['',''];const st=stOf(x),go=(a,l)=>`<button class="b sm ibt" data-a="${a}" data-v="${esc(x.id)}">${l}</button>`,w=(t,b)=>[`<small class="ist"><b class="brc">${t}</b></small>`,b];
  if(!x.pdfs.length)return w('Keine PDFs',go('sel','PDFs hinzufügen'));
- if(!st)return w('Stimmen noch nicht erkannt',go('cRec','Stimmen erkennen'));
+ if(!st)return bgReady(x)?w('Stimmen im Hintergrund erkannt, noch nicht überprüft',go('cRec',bgL(x))):w('Stimmen noch nicht erkannt',go('cRec',bgL(x)));
  if(st.x)return w(st.x===1?'1 Seite gehört zu keiner Stimme':st.x+' Seiten gehören zu keiner Stimme',go('cRec','Zuteilung prüfen'));
  if(stChanged(x))return w('PDFs seit der Erkennung geändert',go('cRec','Zuteilung prüfen'));
  const ms=vMissing(st.v);return[ms.length?`<small class="ist" title="${esc(ms.join(', '))}">${pl(st.v.length,'Stimme','Stimmen')} bereit, es ${ms.length===1?'fehlt':'fehlen'}: ${esc(ms.slice(0,3).join(', '))}${ms.length>3?` und ${ms.length-3} weitere`:''}</small>`:'<small class="ist isok">✓ Alle Stimmen bereit</small>','']}
@@ -74,7 +74,9 @@ Object.assign(A,{
   await work(wt+' wird gelöscht …',()=>c.dir.del());
   if(he){if(hw)delete H()[he[0]];else if(H()[he[0]])H()[he[0]].c=''}const pub=!!(S.M.concerts[c.name]||{}).mp;S.C=S.C.filter(k=>k!==c);delete S.M.concerts[c.name];S.cid=null;render();lgK(saveM(),c,`${wt} gelöscht (${pl(c.items.length,'Stück','Stücke')})`);toast(wt+' gelöscht');if(pub&&typeof mgPubBg==='function')mgPubBg()},
  // danach die Suche leeren, wenn sie sonst nichts mehr zu bieten hat
- async cpick(v){await addToC(S.cid,byId(v));if((S.cq||'').trim()&&!crHtml().includes('data-a=')){S.cq='';render()}},
+ async cpick(v){await addToC(S.cid,byId(v));if((S.cq||'').trim()&&!crHtml().includes('data-a=')){S.cq='';render()}
+  // gleich das nächste Stück suchen; auf Handy und Tablet nicht, sonst geht die Tastatur jedes Mal auf
+  const e=$('#cs');if(e&&!matchMedia('(pointer:coarse)').matches){e.focus({preventScroll:true});e.select()}},
  async rmc(v){const c=S.C.find(k=>k.name===v),x=byId(S.sel),it=c&&itemOf(c,x);if(!it||!await sure(kt(c,'Aus dem Konzert entfernen?','Aus der Mappe entfernen?'),`«${esc(m(x).title)}» wird aus ${kt(c,'dem Konzert','der Mappe')} «${esc(v)}» entfernt. Das Original im Archiv bleibt erhalten.`,'Entfernen'))return;return A.rmItem(c,it)},
  async rmItem(c,it){const h=c.h[it],x=byId(srcOf(c,it)),ti=x?m(x).title:base(it);if(h)await work(`«${ti}» wird entfernt …`,()=>h.del());c.items=c.items.filter(i=>i!==it);delete c.h[it];cmeta(c);render();lgK(ensureNum(c)||saveM(),c,'Aus dem Programm entfernt: '+ti,x?{x:[x.id]}:{});toast(kt(c,'Aus dem Konzert entfernt','Aus der Mappe entfernt'))},
  cmove(v){if(pliSwap(cur().items,v))cOrd()},

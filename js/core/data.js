@@ -81,7 +81,7 @@ async function mvMeta(l,f){for(const[k,o,n,d]of l)S.M[k][n]={...(d||S.M[k][o]),m
  try{await saveF()}catch(e){undo();throw e}
  try{return await f()}catch(e){if(e.status){undo();saveM()}throw e}}
 // Stück-ID überall nachführen: Konzerte und Statistik
-function idRefs(o,n){for(const c of[...S.C,...Object.values(S.M.concerts)])for(const b in c.src||{})if(c.src[b]===o)c.src[b]=n;if(typeof histRename==='function')histRename(o,n)}
+function idRefs(o,n){if(S.ms&&S.ms.delete(o))S.ms.add(n);for(const c of[...S.C,...Object.values(S.M.concerts)])for(const b in c.src||{})if(c.src[b]===o)c.src[b]=n;if(typeof histRename==='function')histRename(o,n)}
 function mvHeal(){let ch=false;const has={pieces:new Set(S.data.map(x=>x.id)),concerts:new Set(S.C.map(c=>c.name))};
  for(const k of['pieces','concerts'])for(const[n,d]of Object.entries(S.M[k])){if(!d||!d.mv||Date.now()-d.mv[1]<3e5)continue;ch=true;const o=d.mv[0],{mv,...q}=d;
   if(!has[k].has(n)){delete S.M[k][n];continue}

@@ -119,8 +119,14 @@ Wer die Adresse der Mitgliederseite kennt, kommt ohne Anmeldung an die Noten der
 
 ## Version
 
-Aktuell: **3.5.2** (28.12.2026)
+Aktuell: **3.7.2** (29.12.2026)
 
+- 3.7.2: Sind die Stimmen eines Stücks schon im Hintergrund vorbereitet, heisst der Knopf «Stimmen überprüfen» (Stückseite, Konzert, Druck), und die Stückseite zeigt «Stimmen im Hintergrund erkannt» mit der Anzahl gefundener Stimmen.
+- 3.7.1: «Speichern und nächstes» wieder entfernt. «← Abbrechen» steht beim Zuteilen der Stimmen links auf dem Balken, der beim Scrollen sichtbar bleibt. Liste der vorbereiteten Stücke (Übersicht › «Vorbereitete anzeigen», Filter «Stimmen vorbereitet»). Fehlermeldungen schliessen nach 15 Sekunden, ein Balken zeigt die Restzeit. «Angaben suchen» zeigt, ob die Suche noch läuft, worauf sie wartet und wann sie fertig ist.
+- 3.7.0: Weniger Klicks und neue Hilfe. «Speichern und nächstes» bei den Angaben und bei den Stimmen; «Alle vorbereiten» liest die Stimmen des ganzen Archivs im Hintergrund vor; «Auswählen» in der Stückliste setzt Besetzung und Schwierigkeit für mehrere Stücke oder legt sie zusammen in ein Konzert (Modul `serie.js`); neue Stücke erhalten die häufigste Besetzung als Vorschlag; im Konzert bleibt das Suchfeld nach «Hinzufügen» aktiv. Alle Hilfethemen überarbeitet (neu u. a. Seite teilen und Schnittlinie verschieben, PDFs benennen, gut scannen, Mitglied sieht falsche Noten, Tastenkürzel), mit «Siehe auch» und sechs kurzen Videos (`hilfe/*.mp4`, `core/hilfe-video.js`).
+- 3.6.2: Mitgliederseite: Demoaufnahmen mit der Abspielleiste des Geräts wie in der App, auf iPhone und iPad mit AirPlay.
+- 3.6.1: Mitgliederseite: Die Abspielleiste der Demoaufnahme erscheint direkt beim Stück statt unten am Bildschirm.
+- 3.6.0: Mitgliederseite: Demoaufnahmen spielen direkt auf der Seite, mit Leiste zum Anhalten und Springen (`js/mitglieder-ton.js`). Klappt es nicht, öffnet sich die Aufnahme wie bisher in OneDrive.
 - 3.5.2: Beim Verbinden löst die App den Freigabelink ein, damit auch ein allgemeiner Link («Jeder mit dem Link») dem angemeldeten Konto Zugriff gibt.
 - 3.5.1: Verständliche Meldung, wenn bei der Microsoft-Anmeldung die Zustimmung zu den Berechtigungen fehlt (bisher «access_denied …» auf Englisch).
 - 3.5.0: Mappen ohne Auftrittsdatum (z. B. Marschbuch, Unterhaltungsmappe): eigener Kasten «Mappen» unter den Konzerten, «Neue Mappe», bestehende Konzerte unter «Bearbeiten» umwandeln. Sonst wie ein Konzert; zählt nicht als Aufführung, auf der Mitgliederseite eigene Gruppe. Gespeichert als `concerts[name].mb`.

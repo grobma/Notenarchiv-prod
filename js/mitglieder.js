@@ -6,6 +6,7 @@
 // Aufbau: {v, t, ml, k:[{n, d, m: 1 = Mappe ohne Datum (z. B. Marschbuch), p:[{nr, t, k, a, du}], au:[{n, u, du, nr}], st:[{k, n, g, u, s:[{nr, t, u}]}], og:[{nr, t, f:[{n, u}]}]}]}
 // h bei Stimme, Stück und Original: Fassung der Datei (ändert sich mit dem Inhalt, der Link bleibt gleich), für die auf dem Gerät gespeicherten Noten.
 // Speichern auf dem Gerät und Ansicht ohne Internet: OFF (js/mitglieder-offline.js).
+// Demoaufnahmen direkt abspielen: TON (js/mitglieder-ton.js).
 // og: Stücke ohne Einzelstimmen (ganze Original-PDFs). Die Auswahl steht in der Adresse (#k=Konzert&s=Stimme) für Lesezeichen.
 (()=>{const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const rq=new URLSearchParams(location.search).get('r')||'',own=MG_REPO.split('/')[0].toLowerCase(),
@@ -47,10 +48,10 @@
   for(const a of au)if(a.nr&&p.some(x=>x.nr===a.nr)&&!auOf.has(a.nr)){auOf.set(a.nr,a);used.add(a)}
   for(const x of p){if(auOf.has(x.nr))continue;const t=nm(x.t);if(t.length<3)continue;const f=au.filter(a=>!used.has(a)&&!a.nr&&nm(a.n.replace(/^\d+\s*[-_.]?\s*/,'')).includes(t));if(f.length===1){auOf.set(x.nr,f[0]);used.add(f[0])}}
   const rest=au.filter(a=>!used.has(a));
-  const play=a=>`<a class="mgpb" href="${E(a.u)}" target="_blank" rel="noopener" title="Demoaufnahme «${E(a.n)}» anhören${a.du?' ('+dur(a.du)+')':''}" aria-label="Demoaufnahme anhören">${SV(IC.play,15)}</a>`;
-  const prog=p.length||au.length?`<section class="pan mgsec"><h3>${SV(IC.list)} ${c.m?'Stücke':'Programm'}${au.length?' und Demoaufnahmen':''}</h3>${p.length?`<ol class="mgprog">${p.map(x=>{const a=auOf.get(x.nr);return`<li><i>${x.nr}</i><span><b>${E(x.t)}</b><small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span><em>${x.du?dur(x.du):''}</em>${au.length?a?play(a):'<span class="mgpb mgpx" title="Keine Demoaufnahme"></span>':''}</li>`}).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}`:''}
+  const play=(a,x)=>`<a class="mgpb" data-au="${E(a.u)}" data-n="${E(x?x.t:a.n.replace(/\.[a-z0-9]{2,4}$/i,''))}" href="${E(a.u)}" target="_blank" rel="noopener" title="Demoaufnahme «${E(a.n)}» anhören${a.du?' ('+dur(a.du)+')':''}" aria-label="Demoaufnahme anhören">${SV(IC.play,15)}</a>`;
+  const prog=p.length||au.length?`<section class="pan mgsec"><h3>${SV(IC.list)} ${c.m?'Stücke':'Programm'}${au.length?' und Demoaufnahmen':''}</h3>${p.length?`<ol class="mgprog">${p.map(x=>{const a=auOf.get(x.nr);return`<li><i>${x.nr}</i><span><b>${E(x.t)}</b><small>${E([x.k,x.a&&'arr. '+x.a].filter(Boolean).join(' · '))}</small></span><em>${x.du?dur(x.du):''}</em>${au.length?a?play(a,x):'<span class="mgpb mgpx" title="Keine Demoaufnahme"></span>':''}</li>`}).join('')}</ol>${tot?`<p class="mu mgtot">Gesamt ${dur(tot)}${p.some(x=>!x.du)?' (ohne Stücke ohne Dauer)':''}</p>`:''}`:''}
    ${rest.length?`<h4 class="mgsub">${p.length?'Weitere Aufnahmen':'Aufnahmen'}</h4><ol class="mgprog">${rest.map(a=>`<li><i>${SV(IC.head,14)}</i><span><b>${E(a.n)}</b></span><em>${a.du?dur(a.du):''}</em>${play(a)}</li>`).join('')}</ol>`:''}
-   ${au.length?`<p class="mu mgsm">${SV(IC.play,12)} spielt die Demoaufnahme in OneDrive ab.</p>`:''}</section>`:'';
+   ${au.length?`<p class="mu mgsm">${SV(IC.play,12)} spielt die Demoaufnahme ab.</p>`:''}</section>`:'';
   // Noten der gewählten Stimme: ganze PDF mit ehrlicher Stückzahl, darunter, was nicht dabei ist und warum
   const nrs=new Set(v?v.s.map(x=>x.nr):[]),mis=v?(p.length?p:og).filter(x=>!nrs.has(x.nr)):[],ntot=nrs.size+mis.length,one=v&&v.s.length===1,big=OFF.saved(c.n)?'':'mgp';
   const whole=()=>one?pdf(v.s[0].u,E(v.s[0].t),mis.length?`Deine Stimme als PDF, 1 von ${ntot} Stücken`:'Deine Stimme als PDF',big)
@@ -80,7 +81,7 @@
  const tell=m=>{if(EMB&&window.parent!==window)try{window.parent.postMessage(m,'*')}catch{}};
  if(EMB){document.body.classList.add('mgemb');const h=()=>tell({notenHoehe:Math.ceil(root.getBoundingClientRect().bottom+window.scrollY)+8});
   if(window.ResizeObserver)new ResizeObserver(h).observe(root);addEventListener('load',h)}
- const draw=still=>{const s=st();root.innerHTML=view();const el=still!==1&&s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');
+ const draw=still=>{const s=st();root.innerHTML=view();TON.zeig();const el=still!==1&&s.s&&/[#&]s=[^-&]/.test(location.hash)&&document.getElementById('mgsel');
   if(el&&s.k===lastK){el.scrollIntoView({block:'start',behavior:'smooth'});tell({notenScroll:Math.max(0,el.getBoundingClientRect().top+window.scrollY-12)})}
   else if(s.k!==lastK&&lastK!==null){window.scrollTo(0,0);tell({notenScroll:0})}lastK=s.k};
  addEventListener('hashchange',draw);OFF.redraw=()=>draw(1);

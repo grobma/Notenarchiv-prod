@@ -187,12 +187,15 @@ const OFF=(()=>{
 // ohne Anmeldung: Besucher-Token holen, Freigabe damit abfragen, Datei über die kurz gültige Download-Adresse laden.
 // Microsoft dokumentiert diesen Weg nicht, er kann jederzeit wegfallen (Marcel hat ihn am 27.12.2026 trotzdem gewählt). Dann und bei
 // SharePoint-Links meldet die Funktion einen Fehler, und die Seite zeigt den Weg über «Herunterladen» und «Datei wählen».
-const offLoad=(()=>{let tk=null,at=0;
+// offItem: Adresse, Art und Grösse der Datei (auch für Demoaufnahmen, js/mitglieder-ton.js); offGet: Datei laden; offLoad: beides.
+const{offLoad,offItem,offGet}=(()=>{let tk=null,at=0;
  const req=async(u,o,ms)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),ms),{buf,...p}=o;try{const r=await fetch(u,{cache:'no-store',referrerPolicy:'no-referrer',signal:a.signal,...p});if(!r.ok)throw Object.assign(new Error('OneDrive '+r.status),{status:r.status,wait:+r.headers.get('Retry-After')||0});return await(buf?r.arrayBuffer():r.json())}finally{clearTimeout(t)}};
  const token=()=>{if(!tk||Date.now()-at>18e5){at=Date.now();const p=tk=req('https://api-badgerp.svc.ms/v1.0/token',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"appId":"5cbed6ac-a083-4e14-b191-b4ba07653de2"}'},2e4).then(j=>j.token);p.catch(()=>{if(tk===p)tk=null})}return tk};
- return async u=>{if(!/^(1drv\.ms|onedrive\.live\.com)$/i.test(new URL(u).hostname))throw Object.assign(new Error('kein persönliches OneDrive'),{fest:1});
+ const offItem=async u=>{if(!/^(1drv\.ms|onedrive\.live\.com)$/i.test(new URL(u).hostname))throw Object.assign(new Error('kein persönliches OneDrive'),{fest:1});
   const id='u!'+btoa(unescape(encodeURIComponent(u))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
   const item=async t=>req('https://my.microsoftpersonalcontent.com/_api/v2.0/shares/'+id+'/driveitem',{headers:{Authorization:'Badger '+t,Prefer:'autoredeem'}},3e4);
   const p=token();let j;try{j=await item(await p)}catch(e){if(e.status!==401)throw e;if(tk===p)tk=null;j=await item(await token())}
   const d=j['@content.downloadUrl']||j['@microsoft.graph.downloadUrl'];if(!d||!/^https:/.test(d))throw new Error('keine Download-Adresse');
-  return req(d,{buf:1},18e4)}})();
+  return{url:d,mime:(j.file&&j.file.mimeType)||'',size:j.size||0}};
+ const offGet=d=>req(d,{buf:1},18e4);
+ return{offItem,offGet,offLoad:async u=>offGet((await offItem(u)).url)}})();

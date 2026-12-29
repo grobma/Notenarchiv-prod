@@ -34,7 +34,7 @@ const drRaw=()=>DR.mode==='all'&&DR.raw==='pdf'?drPieces().xs.filter(x=>!stOf(x)
 
 /* ---------- Ansicht ---------- */
 const seg=(a,cur,opts)=>`<div class="seg" role="radiogroup">${opts.map(([v,l])=>`<button role="radio" aria-checked="${cur===v}" class="${cur===v?'on':''}" data-a="${a}" data-v="${v}">${l}</button>`).join('')}</div>`;
-const stTag=x=>({none:`<button class="b sm" data-a="drRec" data-v="${esc(x.id)}" title="Stimmen dieses Stücks jetzt erkennen">Stimmen erkennen</button>`,load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
+const stTag=x=>({none:`<button class="b sm" data-a="drRec" data-v="${esc(x.id)}" title="${bgReady(x)?'Im Hintergrund erkannt, noch nicht überprüft':'Stimmen dieses Stücks jetzt erkennen'}">${bgL(x)}</button>`,load:'<span class="mu">lädt …</span>',err:'<span class="tg">Fehler</span>'})[drState(x)]||'';
 const drHits=()=>pkHtml(DR.q,'drAdd',x=>DR.ids.includes(x.id),1);
 PLI.dr={mv:'drMv',rm:'drRm',set(o){DR.ids=drPieces().xs.map(x=>x.id);DR.ids=o.map(i=>DR.ids[i]);DR.out=null;render()}};
 function druck(){if(!DR)drInit();
