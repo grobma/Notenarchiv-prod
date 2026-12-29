@@ -528,13 +528,13 @@ nav h6,.clist h6{font-family:var(--hf);font-size:12px;font-weight:600;color:var(
 .stbig .vcut::after{content:"✂";position:absolute;top:-14px;left:-8px;color:var(--dg);font-size:14px}
 
 /* 3.6.0: Demoaufnahmen auf der Mitgliederseite */
-.mgton{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(680px,calc(100vw - 24px));box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh2)}
+.mgton{flex:1 0 100%;width:100%;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r);background:var(--soft)}.mgtoff .mgton{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(680px,calc(100vw - 24px));background:var(--card);box-shadow:var(--sh2)}li .mgtn{display:none}
 .mgtp{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--ac);color:var(--onac);display:grid;place-items:center;cursor:pointer}.mgtp:disabled{opacity:.5;cursor:default}
 .mgtm{flex:1;min-width:0}.mgtn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mgtr{display:flex;align-items:center;gap:10px}.mgtr input{flex:1;min-width:0;width:auto;height:24px;margin:0;padding:0;border:0;background:none;accent-color:var(--ac);cursor:pointer}
 .mgtz,.mgte{font-size:13px;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}.mgte{white-space:normal}.mgte:empty{display:none}.mgton:not([data-st=da]) .mgtr{display:none}
 .mgton a.b,.mgtx{flex:none}.mgton a.b:not(.p){color:var(--tx)}.mgton[data-st=fehler] .mgtp{display:none}
 .mgtoff .mg{padding-bottom:110px}.mgtoff #hfab{bottom:calc(92px + env(safe-area-inset-bottom))}
-.mgprog li:has(.mgton){flex-wrap:wrap}.mgemb .mgton{position:static;transform:none;flex:1 0 100%;width:100%;box-shadow:none;background:var(--soft)}.mgemb .mgmain>.mgton{margin-bottom:16px}
+.mgprog li:has(.mgton){flex-wrap:wrap}.mgemb .mg>.mgton{margin-bottom:16px}
 @media(max-width:480px){.mgton{flex-wrap:wrap;gap:8px 10px}.mgton[data-st=fehler] a.b{order:4;flex:1 0 100%;text-align:center}.mgton:not([data-st=fehler]) a.b{font-size:0;padding:6px 10px}.mgton:not([data-st=fehler]) a.b::after{content:"↗";font-size:15px}}
 .mgton a.b{display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:480px){.mgtoff:has(.mgton[data-st=fehler]) #hfab{bottom:calc(132px + env(safe-area-inset-bottom))}}

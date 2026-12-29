@@ -1,8 +1,8 @@
 // Mitgliederseite: Demoaufnahmen direkt auf der Seite abspielen. Die Datei kommt über denselben Besucher-Zugang wie die Noten zum
 // Speichern (offItem in js/mitglieder-offline.js). Klappt das nicht, öffnet sich die Aufnahme von selbst in OneDrive wie vor 3.6.0;
 // blockiert der Browser das neue Fenster, zeigt die Leiste dafür einen Knopf.
-// Das <audio> hängt nicht in der Seite, damit es beim Neuzeichnen weiterspielt. Die Leiste steht unten am Bildschirm, in der
-// eingebetteten Seite (iframe) in der Zeile der Aufnahme, weil «unten» dort das Ende der ganzen Seite wäre.
+// Das <audio> hängt nicht in der Seite, damit es beim Neuzeichnen weiterspielt. Die Leiste steht in der Zeile der Aufnahme. Ist diese
+// Zeile gerade nicht da (anderes Konzert, Liste), steht sie unten am Bildschirm; in der eingebetteten Seite (iframe) oben auf der Seite.
 const TON=(()=>{
  const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
  const SV=(d,w)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${d}</svg>`;
@@ -52,9 +52,9 @@ const TON=(()=>{
  function zeig(){const emb=document.body.classList.contains('mgemb'),an=T&&(T.st==='laedt'||(T.st==='da'&&!au.paused));let zeile=null;
   for(const b of document.querySelectorAll('.mgpb[data-au]')){const ich=!!T&&b.dataset.au===T.u,s=ich?an?'an':'halt':'';if(ich&&!zeile)zeile=b.closest('li');
    if((b.dataset.st||'')===s)continue;b.dataset.st=s;b.innerHTML=SV(s==='an'?PA:PL,15);b.setAttribute('aria-label',s==='an'?'Demoaufnahme anhalten':'Demoaufnahme anhören')}
-  document.body.classList.toggle('mgtoff',!!T&&!emb);
+  document.body.classList.toggle('mgtoff',!!T&&!emb&&!zeile);
   if(!T){if(bar)bar.remove();return}
-  if(!bar)bau();const ziel=emb?zeile||document.querySelector('.mgmain')||document.body:document.body;
+  if(!bar)bau();const ziel=zeile||(emb?document.getElementById('mg'):document.body);
   if(bar.parentNode!==ziel){if(emb&&!zeile)ziel.prepend(bar);else ziel.append(bar)}
   bar.dataset.st=T.st;bar.querySelector('.mgtn').textContent=T.n;const p=bar.querySelector('.mgtp');p.innerHTML=SV(an?PA:PL,18);p.disabled=T.st!=='da';p.setAttribute('aria-label',an?'Anhalten':'Abspielen');p.title=an?'Anhalten':'Abspielen';
   const a=bar.querySelector('a');a.href=T.u;a.classList.toggle('p',T.st==='fehler');a.textContent=T.st==='fehler'?'In OneDrive abspielen ↗':'OneDrive ↗';
