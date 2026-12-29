@@ -9,7 +9,7 @@
 const bgFile=x=>`entwurf-${String(x.dir.id).replace(/[^\w-]/g,'_')}.json`;
 // q: wartende Stück-IDs; cur: {id, done, total, p}; has: Stück-ID → Entwurf vorhanden und aktuell; fg: Vordergrund-Erkennung läuft
 // all: Stücke aus «Alle vorbereiten», kommen nach q dran; sum: {n, ok} davon; nm: Namen der Entwürfe im App-Ordner; tr: Versuche ohne Verbindung
-const BG={q:[],all:[],sum:null,nm:null,tr:new Map(),cur:null,run:false,has:new Map(),w:null,on:null,fg:false,scan:false};
+const BG={q:[],all:[],sum:null,nm:null,tr:new Map(),cur:null,run:false,has:new Map(),vn:new Map(),w:null,on:null,fg:false,scan:false,look:new Set()};
 const bgOk=()=>!matchMedia('(max-width:900px)').matches&&!(navigator.deviceMemory&&navigator.deviceMemory<4);
 const bgSleep=t=>new Promise(o=>setTimeout(o,t));
 // Text für die Anzeige unten (chip in data.js)
@@ -18,7 +18,7 @@ const bgChip=()=>{if(typeof chip==='function')chip();const e=$('#bgn');if(e&&BG.
 // Entwurf lesen; null, wenn keiner da ist oder er nicht mehr zu den PDFs passt
 async function bgDraft(x){if(!x||!x.dir)return null;let j=null;try{j=(await appRead(S.root,bgFile(x))).j}catch{}if(!j){BG.has.set(x.id,false);return null}
  const fs=j.files||[],ok=fs.length===x.pdfs.length&&x.pdfs.every(f=>{const fi=fs.find(q=>q.n===f.n);return fi&&(!fi.mod||!f.h.mod||f.h.mod<=fi.mod+60000)});
- BG.has.set(x.id,ok);return ok?j:null}
+ BG.has.set(x.id,ok);if(ok)BG.vn.set(x.id,(j.voices||[]).length);return ok?j:null}
 async function bgDrop(x){BG.has.set(x.id,false);if(BG.nm)BG.nm.delete(bgFile(x));try{await appDel(S.root,bgFile(x))}catch{}}
 // Stücke vormerken (ohne erkannte Stimmen, mit PDFs)
 function bgAdd(xs){if(!bgOk())return;for(const x of[].concat(xs).filter(Boolean)){if(!x.pdfs||!x.pdfs.length||stOf(x)||BG.has.get(x.id)||BG.q.includes(x.id)||(BG.cur&&BG.cur.id===x.id))continue;BG.all=BG.all.filter(i=>i!==x.id);BG.q.push(x.id)}
@@ -54,33 +54,39 @@ async function bgOne(x){
   // Zuteilung berechnen: läuft ohne Unterbruch (synchron), deshalb darf die Sitzung NT kurz getauscht werden
   const keep=NT;let j;try{NT=ntNew();NT.docs=docs;NT.pages=pages;docs.forEach((_,d)=>resolveDoc(d));rebuild();j=ntSerialize()}finally{NT=keep}
   const y=byId(x.id)||x;if(stOf(y))return;   // inzwischen im Vordergrund erkannt und gespeichert
-  await appPut(S.root,bgFile(y),JSON.stringify(j));BG.has.set(x.id,true);
-  if(S.view==='pieces'&&(S.sel===x.id&&!S.edit||!S.sel&&S.nst&&!S.fopen))render()}
+  await appPut(S.root,bgFile(y),JSON.stringify(j));BG.has.set(x.id,true);BG.vn.set(x.id,j.voices.length);
+  if(S.view!=='pieces'||S.sel===x.id)bgShow()}
  finally{for(const d of docs)try{d.pdf.destroy()}catch{}}}
 // vor «Stimmen erkennen»: läuft das Stück gerade im Hintergrund, darauf warten (mit Fortschritt); wartet es noch, aus der
 // Warteschlange nehmen (die Erkennung im Vordergrund ist schneller)
 async function bgWait(x){BG.q=BG.q.filter(i=>i!==x.id);BG.all=BG.all.filter(i=>i!==x.id);if(!BG.cur||BG.cur.id!==x.id||!BG.cur.p)return;const p=BG.cur.p;
  await work('Stimmen werden vorbereitet …',async()=>{prog(`Seite ${BG.cur?BG.cur.done:0} von ${BG.cur?BG.cur.total:'…'} gelesen …`,0);BG.on=(d,t)=>prog(`Seite ${d} von ${t} gelesen …`,d/t);try{await p}catch{}finally{BG.on=null}})}
+// Entwurf auf der Stückseite einmal wirklich lesen: passt er noch zu den PDFs, und wie viele Stimmen sind darin?
+function bgLook(x){if(BG.look.has(x.id)||BG.has.has(x.id)&&(!BG.has.get(x.id)||BG.vn.has(x.id)))return;BG.look.add(x.id);const w=!!bgHas(x);bgDraft(x).then(j=>{if((j||w)&&S.sel===x.id)bgShow()}).finally(()=>BG.look.delete(x.id))}
+// Anzeige nachführen, wo der Stand der Vorbereitung steht; nicht, während jemand etwas eingibt
+function bgShow(){if(document.querySelector('dialog[open]')||S.fopen||document.activeElement&&document.activeElement.matches('input:not(#cs),textarea,select'))return;if(S.view==='pieces'?S.sel?!S.edit:S.nst:['concerts','druck'].includes(S.view))render()}
+// Knopf: was schon gelesen ist, muss man nur noch überprüfen (auch in Konzert und Druck)
+const bgL=x=>{bgNames();return bgReady(x)?'Stimmen überprüfen':'Stimmen erkennen'};
+// Kasten auf der Stückseite für ein vorbereitetes Stück
+function bgCta(x){bgLook(x);const n=BG.vn.get(x.id);return`<div class="stcta"><div><b><span class="bgok">✓</span> Stimmen im Hintergrund erkannt</b><p class="mu">Die App hat die PDFs schon gelesen${n?` und ${pl(n,'Stimme','Stimmen')} gefunden`:''}. Bitte überprüfe die Zuteilung und speichere sie. Erst dann stehen die Stimmen zum Drucken und für die Mitglieder bereit.</p></div><button class="b p" data-a="stNew">Stimmen überprüfen</button></div>`}
 // Hinweis im Reiter «Noten» eines Stücks ohne erkannte Stimmen
-function bgNote(x){if(!bgOk())return'';
+function bgNote(x){bgLook(x);if(!bgOk())return'';
  if(BG.cur&&BG.cur.id===x.id)return`<p class="mu" id="bgn" data-id="${esc(x.id)}">Wird im Hintergrund gelesen: Seite ${BG.cur.done} von ${BG.cur.total||'…'}</p>`;
  if(BG.q.includes(x.id)||BG.all.includes(x.id))return'<p class="mu">Wartet auf die Erkennung im Hintergrund.</p>';
- if(BG.has.get(x.id))return'<p class="mu"><b>Vorauswahl bereit.</b> Sie öffnet sich sofort und muss nur noch geprüft und gespeichert werden.</p>';
- if(!BG.has.has(x.id)){BG.has.set(x.id,false);bgDraft(x).then(j=>{if(j&&S.view==='pieces'&&S.sel===x.id&&!S.edit)render()})}
  return''}
 
 /* ---------- Alle vorbereiten ---------- */
 // Entwurf schon da? Geprüft (BG.has) oder wenigstens dem Namen nach im App-Ordner (BG.nm)
 const bgHas=x=>BG.has.get(x.id)||!BG.has.has(x.id)&&!!(BG.nm&&x.dir&&BG.nm.has(bgFile(x)));
 async function bgNames(){const r=S.root;if(BG.nmR===r||S.stale||!r)return;BG.nmR=r;BG.nm=null;let l=[];try{l=(await rest(await r.getDirectoryHandle(APD))).map(e=>e[0])}catch{}
- if(S.root!==r)return;BG.nm=new Set(l.filter(n=>/^entwurf-/.test(n)));bgChip();if(S.view==='pieces'&&!S.sel&&S.nst)render()}
+ if(S.root!==r)return;BG.nm=new Set(l.filter(n=>/^entwurf-/.test(n)));bgChip();bgShow()}
 // Filter «Stimmen vorbereitet»: Entwurf da, noch nicht geprüft und gespeichert
 const bgReady=x=>!stOf(x)&&x.pdfs.length>0&&!!bgHas(x);
 function bgLeer(){bgNames();return BG.nm?'Zurzeit ist kein Stück vorbereitet.':'Vorbereitete Stücke werden gesucht …'}
 // Zeile auf der Übersicht (h: mit «Anzeigen») und über der Liste «Stimmen nicht erkannt»
 function bgLine(h){bgNames();const only=S.nst==='rd'&&!h;const l=S.data.filter(x=>x.pdfs.length&&!stOf(x)),rd=l.filter(bgHas).length,b=(a,v,t)=>`<button class="b sm" data-a="${a}" data-v="${v}">${t}</button>`,
  st=BG.sum?`Wird vorbereitet, noch ${pl(BG.all.length+(BG.cur?1:0),'Stück','Stücke')}. Lass die App offen und sichtbar.`:rd?`${rd===l.length?'Alle':rd} davon vorbereitet, öffnen sich sofort zum Prüfen.`:'';
- if(only)return`<span>Diese Stücke sind gelesen, aber noch nicht geprüft und gespeichert.<small>Stück öffnen und «Stimmen erkennen» wählen, die Zuteilung öffnet sich sofort.</small></span><span class="row">${b('nstf','no','Alle nicht erkannten')}</span>`;
+ if(only)return`<span>Diese Stücke sind gelesen, aber noch nicht geprüft und gespeichert.<small>Stück öffnen und «Stimmen überprüfen» wählen.</small></span><span class="row">${b('nstf','no','Alle nicht erkannten')}</span>`;
  return`<span>${pl(l.length,'Stück','Stücke')} ohne erkannte Stimmen${st?`<small>${st}</small>`:''}</span><span class="row">${BG.sum?b('bgStop','','Anhalten'):bgOk()&&rd<l.length?b('bgAll','','Alle vorbereiten'):''}${rd?b(h?'flt':'nstf','rd','Vorbereitete anzeigen'):''}${h?b('flt','nst','Alle anzeigen'):''}</span>`}
 Object.assign(A,{
  bgAll(){if(!bgOk())return toast('Das geht nur am Computer, die Texterkennung braucht viel Leistung.',1);

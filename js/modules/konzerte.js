@@ -8,7 +8,7 @@ function ensureNum(c){if(S.stale||!c||!c.items.some((o,i)=>o!==nn(o,i)))return n
 // Stand eines Stücks im Programm: sind die Stimmen für die Mitglieder bereit? Liefert [Text, Knopf für den nächsten Schritt]
 function itStat(x){if(typeof stOf!=='function')return['',''];const st=stOf(x),go=(a,l)=>`<button class="b sm ibt" data-a="${a}" data-v="${esc(x.id)}">${l}</button>`,w=(t,b)=>[`<small class="ist"><b class="brc">${t}</b></small>`,b];
  if(!x.pdfs.length)return w('Keine PDFs',go('sel','PDFs hinzufügen'));
- if(!st)return w('Stimmen noch nicht erkannt',go('cRec','Stimmen erkennen'));
+ if(!st)return bgReady(x)?w('Stimmen im Hintergrund erkannt, noch nicht überprüft',go('cRec',bgL(x))):w('Stimmen noch nicht erkannt',go('cRec',bgL(x)));
  if(st.x)return w(st.x===1?'1 Seite gehört zu keiner Stimme':st.x+' Seiten gehören zu keiner Stimme',go('cRec','Zuteilung prüfen'));
  if(stChanged(x))return w('PDFs seit der Erkennung geändert',go('cRec','Zuteilung prüfen'));
  const ms=vMissing(st.v);return[ms.length?`<small class="ist" title="${esc(ms.join(', '))}">${pl(st.v.length,'Stimme','Stimmen')} bereit, es ${ms.length===1?'fehlt':'fehlen'}: ${esc(ms.slice(0,3).join(', '))}${ms.length>3?` und ${ms.length-3} weitere`:''}</small>`:'<small class="ist isok">✓ Alle Stimmen bereit</small>','']}
